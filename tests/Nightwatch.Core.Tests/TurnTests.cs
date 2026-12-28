@@ -6,7 +6,7 @@ public class TurnTests
 {
     private static Battle Start(ulong seed) => Battle.Start(
         BattleMap.Load(Maps.Data("terrain.json"), Maps.Data("maps/test-building.json"), "test-building"),
-        Maps.Roster(), Maps.Rules(), Maps.Weapons(), 0, seed);
+        Maps.Roster(), Maps.Rules(), Maps.Armory(), 0, seed);
 
     [Fact]
     public void RecruitsRollStatsInRangeAndTheSameSeedRepeatsThem()
@@ -55,7 +55,7 @@ public class FarmMapTests
     public void EveryAlienSpawnCanBeReachedOnFoot()
     {
         var map = BattleMap.Load(Maps.Data("terrain.json"), Maps.Data("maps/farm.json"), "farm");
-        var battle = new Battle(map, [new Unit(1, Maps.Soldier(), map.Spawns[0])], Maps.Rules(), Maps.Weapons());
+        var battle = new Battle(map, [new Unit(1, Maps.Soldier(), map.Spawns[0])], Maps.Rules(), Maps.Armory());
 
         foreach (var spawn in map.AlienSpawns)
             Assert.NotNull(battle.PlanMove(battle.Units[0], spawn));

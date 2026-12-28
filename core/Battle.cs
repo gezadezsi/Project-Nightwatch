@@ -22,17 +22,26 @@ public sealed record Fired(Unit Unit, Point From, Point To, Unit? Hit, int Damag
 public sealed record Turned(Unit Unit, Facing Facing) : BattleEvent(Unit);
 
 /// <summary>The state of one tactical battle.</summary>
-public sealed class Battle
+public sealed partial class Battle
 {
     public Battle(BattleMap map, IReadOnlyList<Unit> units, CombatRules rules,
-        IReadOnlyDictionary<string, Weapon> weapons, GameRandom? random = null)
+        Armory armory, GameRandom? random = null)
     {
-        Weapons = weapons;
+        Armory = armory;
         _ai = new AlienAi(this);
         Map = map;
         Units = units;
         Rules = rules;
         Random = random ?? new GameRandom(1);
+        foreach (var (id, count) in armory.Items.Supply)
+            for (int i = 0; i < count; i++)
+                _supply.Add(armory.Items.Create(id));
+        foreach (var unit in units)
+        {
+            if (unit.Inventory.Items.Count == 0) Issue(unit);
+            unit.Tu = unit.MaxTu;
+        }
+
         UpdateSight();
     }
 
@@ -83,22 +92,28 @@ public sealed class Battle
     public BattleMap Map { get; }
     public IReadOnlyList<Unit> Units { get; }
     public CombatRules Rules { get; }
-    public IReadOnlyDictionary<string, Weapon> Weapons { get; }
+    public Armory Armory { get; }
 
     /// <summary>Narrows the firearm damage roll. Off means the original harsh values.</summary>
     public bool Eased { get; set; }
     public GameRandom Random { get; }
     public int Turn { get; private set; } = 1;
 
+    /// <summary>The squad gave up and left.</summary>
+    public bool Aborted { get; private set; }
+
+    public void Abort() => Aborted = true;
+
     /// <summary>The faction left standing, or null while the battle goes on.</summary>
     public Faction? Winner =>
-        !Units.Any(u => u.Alive && u.Faction == Faction.Player) ? Faction.Alien
+        Aborted ? Faction.Alien
+        : !Units.Any(u => u.Alive && u.Faction == Faction.Player) ? Faction.Alien
         : !Units.Any(u => u.Alive && u.Faction == Faction.Alien) ? Faction.Player
         : null;
 
     /// <summary>Random recruits on the player spawns and random aliens on some of the alien spawns.</summary>
     public static Battle Start(BattleMap map, UnitRoster roster, CombatRules rules,
-        IReadOnlyDictionary<string, Weapon> weapons, int aliens, ulong seed)
+        Armory armory, int aliens, ulong seed)
     {
         var random = new GameRandom(seed);
         var units = map.Spawns.Select((p, i) => new Unit(i + 1, roster.Recruit.Roll(random), p)).ToList();
@@ -112,7 +127,7 @@ public sealed class Battle
             units.Add(new Unit(units.Count + 1, type, at, Faction.Alien));
         }
 
-        return new Battle(map, units, rules, weapons, random);
+        return new Battle(map, units, rules, armory, random);
     }
 
     public Unit? UnitAt(Position position) => Units.FirstOrDefault(u => u.Alive && u.Position == position);
@@ -205,23 +220,10 @@ public sealed class Battle
         }
     }
 
-    public Weapon WeaponOf(Unit unit) => Weapons[unit.Type.Weapon];
-
-    public int AmmoOf(Unit unit) => WeaponOf(unit).Ammo - unit.ShotsFired;
-
-    /// <summary>Loads a full clip. Spare clips are not counted until there is an inventory.</summary>
-    public bool Reload(Unit unit)
-    {
-        if (unit.ShotsFired == 0 || unit.Tu < Rules.ReloadTu) return false;
-        unit.Tu -= Rules.ReloadTu;
-        unit.ShotsFired = 0;
-        return true;
-    }
-
     /// <summary>TU to turn towards the target and fire, or null if the weapon lacks that mode.</summary>
     public int? FireCost(Unit unit, Position target, FireModeKind kind)
     {
-        var mode = Shooting.ModeOf(WeaponOf(unit), kind);
+        var mode = WeaponOf(unit) is { } weapon ? Shooting.ModeOf(weapon, kind) : null;
         if (mode is null) return null;
         var turns = Facings.Turns(unit.Facing, Facings.Towards(unit.Position, target, unit.Facing));
         return turns * Rules.TurnTu + Shooting.Cost(unit, mode);
@@ -229,6 +231,16 @@ public sealed class Battle
 
     public bool CanFire(Unit unit, Position target, FireModeKind kind) =>
         unit.Alive && AmmoOf(unit) > 0 && FireCost(unit, target, kind) is { } cost && unit.Tu >= cost;
+
+    public bool OneHanded(Unit unit) =>
+        WeaponOf(unit) is { TwoHanded: true }
+        && unit.Inventory.In(Slot.RightHand) is not null && unit.Inventory.In(Slot.LeftHand) is not null;
+
+    /// <summary>Accuracy of the weapon in hand in this mode, or null if it lacks the mode.</summary>
+    public double? AccuracyOf(Unit unit, FireModeKind kind) =>
+        WeaponOf(unit) is { } weapon && Shooting.ModeOf(weapon, kind) is { } mode
+            ? Shooting.Accuracy(Rules, unit, mode, OneHanded(unit))
+            : null;
 
     /// <summary>Fires at a unit, turning towards it first. Nothing happens without the TU or ammunition.</summary>
     public IReadOnlyList<BattleEvent> Fire(Unit shooter, Unit target, FireModeKind kind)
@@ -246,20 +258,22 @@ public sealed class Battle
 
     private void Shoot(Unit shooter, Unit target, FireModeKind kind, List<BattleEvent> events)
     {
-        var mode = Shooting.ModeOf(WeaponOf(shooter), kind)!;
+        var item = ReadyWeapon(shooter)!;
+        var weapon = Armory.Weapons[item.Def.Id];
+        var mode = Shooting.ModeOf(weapon, kind)!;
         shooter.Tu -= Shooting.Cost(shooter, mode);
         // The aliens hear a soldier shoot.
         if (shooter.Faction == Faction.Player) _ai.Notice(shooter);
         var bullets = kind == FireModeKind.Auto ? Rules.AutoShots : 1;
         var aim = Point.At(target.Position, Sight.HeightOf(Rules, target) / 2);
 
-        for (int i = 0; i < bullets && AmmoOf(shooter) > 0 && shooter.Alive; i++)
+        for (int i = 0; i < bullets && item.Rounds > 0 && shooter.Active; i++)
         {
-            shooter.ShotsFired++;
+            item.Rounds--;
             var from = Point.At(shooter.Position, Sight.EyeOf(Rules, shooter));
-            var heading = Shooting.Stray(Rules, Shooting.Accuracy(Rules, shooter, mode), from, aim, Random);
+            var heading = Shooting.Stray(Rules, Shooting.Accuracy(Rules, shooter, mode, OneHanded(shooter)), from, aim, Random);
             var hit = Sight.Trace(this, from, heading, Rules.ShotRange, shooter);
-            var damage = hit.Unit is null ? 0 : Hurt(hit.Unit, WeaponOf(shooter).Power, shooter.Position);
+            var damage = hit.Unit is null ? 0 : Hurt(hit.Unit, weapon.Power, shooter.Position);
             Emit(events, new Fired(shooter, from, hit.Point, hit.Unit, damage, hit.Unit is { Alive: false }));
         }
     }
@@ -285,6 +299,7 @@ public sealed class Battle
             _ => target.Armour with { Rear = left },
         };
         target.Health = Math.Max(0, target.Health - loss);
+        if (!target.Alive) DropAll(target);
         return loss;
     }
 
@@ -302,7 +317,7 @@ public sealed class Battle
             var watcher = Units
                 .Where(w => w.Alive && w.Faction != actor.Faction
                     && ReactionScore(w) >= ReactionScore(actor)
-                    && AmmoOf(w) > 0 && w.Tu >= Shooting.Cost(w, WeaponOf(w).Snap)
+                    && AmmoOf(w) > 0 && WeaponOf(w)?.Snap is { } snap && w.Tu >= Shooting.Cost(w, snap)
                     && Sight.CanSee(this, w, actor))
                 .OrderByDescending(ReactionScore)
                 .FirstOrDefault();
@@ -329,7 +344,7 @@ public sealed class Battle
     {
         foreach (var unit in Units.Where(u => u.Faction == faction))
         {
-            unit.Tu = unit.Type.Tu;
+            unit.Tu = unit.MaxTu;
             unit.Energy = Math.Min(unit.Type.Energy, unit.Energy + unit.Type.Tu / 3);
         }
     }

@@ -7,14 +7,14 @@ public class ShootingTests
     private static Battle Duel(ulong seed, Faction second = Faction.Alien) => new(
         Maps.From(["...", "...", "...", "..."]),
         [new Unit(1, Maps.Soldier(firing: 60), new(1, 3, 0)), new Unit(2, Maps.Soldier(reactions: 0), new(1, 0, 0), second)],
-        Maps.Rules(), Maps.Weapons(), new GameRandom(seed));
+        Maps.Rules(), Maps.Armory(), new GameRandom(seed));
 
     [Fact]
     public void AccuracyCombinesSkillModeAndKneeling()
     {
         var battle = Duel(1);
         var soldier = battle.Units[0];
-        var aimed = battle.WeaponOf(soldier).Aimed;
+        var aimed = battle.WeaponOf(soldier)!.Aimed;
 
         Assert.Equal(66, (int)System.Math.Round(Shooting.Accuracy(battle.Rules, soldier, aimed) * 100));
         battle.ToggleKneel(soldier);
@@ -70,6 +70,8 @@ public class ShootingTests
         Assert.True(battle.Reload(soldier));
         Assert.Equal(20, battle.AmmoOf(soldier));
         Assert.Equal(55 - 13 - 15, soldier.Tu);
+        // The part-used clip stays with the soldier.
+        Assert.Contains(19, soldier.Inventory.Items.Select(p => p.Item.Rounds));
     }
 
     [Fact]

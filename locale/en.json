@@ -24,5 +24,7 @@
   "result.lost": "Defeat",
   "result.summary": "Turn {0}. Soldiers alive: {1} of {2}",
   "result.again": "New battle",
-  "result.menu": "Main menu"
+  "result.menu": "Main menu",
+  "battle.abort": "Abort mission",
+  "battle.abortConfirm": "Press again to abort"
 }

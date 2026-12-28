@@ -1,0 +1,128 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Nightwatch.Core;
+
+public sealed partial class Battle
+{
+    private readonly Dictionary<Position, List<Item>> _ground = new();
+    private readonly List<Item> _supply = new();
+
+    /// <summary>Kit not yet handed out, for the equip screen.</summary>
+    public IReadOnlyList<Item> Supply => _supply;
+
+    public IReadOnlyList<Item> GroundAt(Position p) => _ground.TryGetValue(p, out var items) ? items : [];
+
+    public IEnumerable<(Position Position, Item Item)> GroundItems =>
+        _ground.SelectMany(pair => pair.Value.Select(i => (pair.Key, i)));
+
+    private void AddToGround(Position p, Item item)
+    {
+        if (!_ground.TryGetValue(p, out var items)) _ground[p] = items = new List<Item>();
+        items.Add(item);
+    }
+
+    private void RemoveFromGround(Position p, Item item)
+    {
+        if (_ground.TryGetValue(p, out var items) && items.Remove(item) && items.Count == 0) _ground.Remove(p);
+    }
+
+    /// <summary>Takes an item out of the supply, or makes a new one once the supply is used up.</summary>
+    private Item Take(string id)
+    {
+        var item = _supply.FirstOrDefault(i => i.Def.Id == id);
+        if (item is null) return Armory.Items.Create(id);
+        _supply.Remove(item);
+        return item;
+    }
+
+    /// <summary>Gives a unit its loaded weapon and starting kit.</summary>
+    private void Issue(Unit unit)
+    {
+        var weapon = Take(unit.Type.Weapon);
+        weapon.Rounds = Armory.Weapons[unit.Type.Weapon].Ammo;
+        unit.Inventory.Put(weapon, Slot.RightHand, 0, 0);
+        var kit = unit.Type.Kit ?? (unit.Faction == Faction.Player ? Armory.Items.RecruitKit : []);
+        foreach (var id in kit) unit.Inventory.Add(Armory.Items, Take(id));
+    }
+
+    /// <summary>The weapon in hand, right hand first.</summary>
+    public Item? ReadyWeapon(Unit unit) =>
+        new[] { unit.Inventory.In(Slot.RightHand), unit.Inventory.In(Slot.LeftHand) }
+            .FirstOrDefault(i => i?.Def.Kind == ItemKind.Weapon);
+
+    public Weapon? WeaponOf(Unit unit) => ReadyWeapon(unit) is { } item ? Armory.Weapons[item.Def.Id] : null;
+
+    public int AmmoOf(Unit unit) => ReadyWeapon(unit)?.Rounds ?? 0;
+
+    private Placed? SpareClip(Unit unit) => ReadyWeapon(unit) is { } weapon
+        ? unit.Inventory.Items.FirstOrDefault(p => p.Item.Def.Id == weapon.Def.Clip && p.Item.Rounds > 0)
+        : null;
+
+    public bool CanReload(Unit unit) =>
+        unit.Active && unit.Tu >= Rules.ReloadTu && SpareClip(unit) is { } clip
+        && clip.Item.Rounds > AmmoOf(unit);
+
+    /// <summary>Swaps in a spare clip. What was left in the old one stays where the spare was.</summary>
+    public bool Reload(Unit unit)
+    {
+        if (!CanReload(unit)) return false;
+        var weapon = ReadyWeapon(unit)!;
+        var clip = SpareClip(unit)!.Item;
+        unit.Tu -= Rules.ReloadTu;
+        (weapon.Rounds, clip.Rounds) = (clip.Rounds, weapon.Rounds);
+        if (clip.Rounds == 0) unit.Inventory.Remove(clip);
+        return true;
+    }
+
+    /// <summary>
+    /// Moves an item the unit carries, or one lying at its feet, to a slot. False if it does not fit
+    /// there or the unit lacks the TU.
+    /// </summary>
+    public bool MoveItem(Unit unit, Item item, Slot to, int x = 0, int y = 0)
+    {
+        if (!unit.Active) return false;
+        var from = unit.Inventory.Find(item)?.Slot;
+        if (from is null && !GroundAt(unit.Position).Contains(item)) return false;
+
+        var cost = Armory.Items.MoveCost(from ?? Slot.Ground, to);
+        if (unit.Tu < cost || !unit.Inventory.Fits(Armory.Items, item, to, x, y)) return false;
+
+        unit.Tu -= cost;
+        if (from is null) RemoveFromGround(unit.Position, item);
+        else unit.Inventory.Remove(item);
+
+        if (to == Slot.Ground) AddToGround(unit.Position, item);
+        else unit.Inventory.Put(item, to, x, y);
+        return true;
+    }
+
+    /// <summary>Before the battle: moves an item between the supply and a soldier at no cost.</summary>
+    public bool Equip(Unit unit, Item item, Slot to, int x = 0, int y = 0)
+    {
+        var carried = unit.Inventory.Find(item) is not null;
+        if (Turn != 1 || (!carried && !_supply.Contains(item)) || !unit.Inventory.Fits(Armory.Items, item, to, x, y))
+            return false;
+
+        if (carried) unit.Inventory.Remove(item);
+        else _supply.Remove(item);
+
+        if (to == Slot.Ground) _supply.Add(item);
+        else unit.Inventory.Put(item, to, x, y);
+
+        // A weapon handed out before the battle is loaded.
+        if (item.Def.Kind == ItemKind.Weapon && item.Rounds == 0) item.Rounds = Armory.Weapons[item.Def.Id].Ammo;
+        unit.Tu = unit.MaxTu;
+        return true;
+    }
+
+    private void DropAll(Unit unit)
+    {
+        foreach (var placed in unit.Inventory.Items.ToList())
+        {
+            unit.Inventory.Remove(placed.Item);
+            AddToGround(unit.Position, placed.Item);
+        }
+    }
+}

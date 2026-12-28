@@ -16,11 +16,12 @@ public static class Shooting
     /// <summary>TU to fire once in this mode: a share of the unit's full TU.</summary>
     public static int Cost(Unit unit, FireMode mode) => unit.Type.Tu * mode.TuPercent / 100;
 
-    /// <summary>Accuracy as a fraction: skill x mode x kneeling x health.</summary>
-    public static double Accuracy(CombatRules rules, Unit unit, FireMode mode) =>
+    /// <summary>Accuracy as a fraction: skill x mode x kneeling x health, less if a two-handed weapon is held in one.</summary>
+    public static double Accuracy(CombatRules rules, Unit unit, FireMode mode, bool oneHanded = false) =>
         unit.Type.Firing / 100.0
         * (mode.Accuracy / 100.0)
         * (unit.Kneeling ? rules.KneelAccuracy : 1)
+        * (oneHanded ? rules.OneHandAccuracy : 1)
         * (rules.HealthAccuracyBase + rules.HealthAccuracyScale * unit.Health / unit.Type.Health);
 
     /// <summary>The widest a shot can stray, in degrees.</summary>

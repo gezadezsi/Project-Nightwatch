@@ -39,7 +39,7 @@ public class FullBattleTests
         {
             var battle = Battle.Start(
                 BattleMap.Load(Maps.Data("terrain.json"), Maps.Data("maps/farm.json"), "farm"),
-                Maps.Roster(), Maps.Rules(), Maps.Weapons(), 3, seed);
+                Maps.Roster(), Maps.Rules(), Maps.Armory(), 3, seed);
 
             for (int turn = 0; turn < 60 && battle.Winner is null; turn++)
             {
@@ -47,7 +47,14 @@ public class FullBattleTests
                 battle.EndTurn();
             }
 
-            Assert.NotNull(battle.Winner);
+            // With every clip empty the player has to abort.
+            if (battle.Winner is null)
+            {
+                Assert.True(battle.Units.Where(u => u.Alive)
+                    .All(u => u.Inventory.Items.Where(p => p.Item.Def.Kind is ItemKind.Weapon or ItemKind.Clip).All(p => p.Item.Rounds == 0)));
+                battle.Abort();
+            }
+
             wins[(int)battle.Winner!.Value]++;
         }
 

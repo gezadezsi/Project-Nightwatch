@@ -24,5 +24,7 @@
   "result.lost": "Vereség",
   "result.summary": "{0}. kör. Életben maradt katonák: {1} / {2}",
   "result.again": "Új csata",
-  "result.menu": "Főmenü"
+  "result.menu": "Főmenü",
+  "battle.abort": "Küldetés feladása",
+  "battle.abortConfirm": "Nyomd meg újra"
 }

@@ -81,6 +81,24 @@ public partial class BattleScene : Node3D
         endTurn.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomRight, Control.LayoutPresetMode.Minsize, 24);
         AddChild(_path);
 
+        // Two presses, so one stray click does not end the mission.
+        var abort = new Button { Text = _text.Text("battle.abort"), FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(160, 40) };
+        abort.Pressed += () =>
+        {
+            if (_busy) return;
+            if (abort.Text == _text.Text("battle.abort"))
+            {
+                abort.Text = _text.Text("battle.abortConfirm");
+                GetTree().CreateTimer(3).Timeout += () => abort.Text = _text.Text("battle.abort");
+                return;
+            }
+
+            _battle.Abort();
+            ShowResult(Faction.Alien);
+        };
+        layer.AddChild(abort);
+        abort.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.Minsize, 16);
+
         var fire = new HBoxContainer();
         layer.AddChild(fire);
         foreach (var kind in new[] { FireModeKind.Snap, FireModeKind.Aimed, FireModeKind.Auto })
@@ -120,18 +138,18 @@ public partial class BattleScene : Node3D
 
     private void UpdateStats() =>
         _statsLabel.Text = _selected is { } unit
-            ? _text.Text("battle.stats", unit.Tu, unit.Type.Tu, unit.Energy, unit.Type.Energy, unit.Health, unit.Type.Health, _battle.AmmoOf(unit))
+            ? _text.Text("battle.stats", unit.Tu, unit.MaxTu, unit.Energy, unit.Type.Energy, unit.Health, unit.Type.Health, _battle.AmmoOf(unit))
             : "";
 
     private void UpdateFireButtons()
     {
         foreach (var (kind, button) in _fireButtons)
         {
-            var mode = _selected is null ? null : Shooting.ModeOf(_battle.WeaponOf(_selected), kind);
+            var mode = _selected is not null && _battle.WeaponOf(_selected) is { } weapon ? Shooting.ModeOf(weapon, kind) : null;
             button.Visible = mode is not null;
             if (mode is null) continue;
 
-            var accuracy = Mathf.RoundToInt((float)Shooting.Accuracy(_battle.Rules, _selected!, mode) * 100);
+            var accuracy = Mathf.RoundToInt((float)_battle.AccuracyOf(_selected!, kind)!.Value * 100);
             var cost = Shooting.Cost(_selected!, mode);
             button.Text = _text.Text($"fire.{kind.ToString().ToLowerInvariant()}", accuracy, cost);
             button.Disabled = _selected!.Tu < cost || _battle.AmmoOf(_selected) == 0;
