@@ -191,6 +191,13 @@ Each cell shows accuracy % / TU %. Conventional and laser values are Checked aga
 - A two-handed weapon with the other hand full has 80% accuracy (Checked).
 - A squad with no ammunition can abort the mission, which counts as a defeat (Our call).
 
+### M3: grenades and destruction
+
+- Grenade: power 50, priming 50% and throwing 25% of TU (Checked, [grenade](https://www.ufopaedia.org/index.php/Grenade)). Blast falls 10 per tile and rolls 50-150% (Checked).
+- A primed grenade goes off at the end of this turn or of the next side's turn, once on the ground.
+- Throw range (2 x Strength / weight, at most 18), scatter and arc are Our call.
+- Terrain hardness: wall 20, door 15, brush 8 (Our call). Broken walls leave rubble. Floors do not break yet.
+
 ## Morale and psionics
 
 **Morale** (Checked, [morale](https://www.ufopaedia.org/index.php/Morale)): starts at 100 each mission and stays within 0–100.

@@ -58,6 +58,19 @@ public partial class MapView : Node3D
             _levels[i].Visible = i <= level;
     }
 
+    /// <summary>Redraws a tile that has changed.</summary>
+    public void Replace(Position p, string id)
+    {
+        if (!_tiles.TryGetValue(p, out var entry)) return;
+        foreach (var child in entry.Tile.GetChildren())
+        {
+            entry.Tile.RemoveChild(child);
+            child.QueueFree();
+        }
+
+        AddTile(entry.Tile, id, ToWorld(p));
+    }
+
     /// <summary>Unexplored tiles are black, explored ones out of sight are shaded.</summary>
     public void ShowFog(IReadOnlySet<Position> visible, IReadOnlySet<Position> explored)
     {
@@ -85,7 +98,7 @@ public partial class MapView : Node3D
         {
             "rough" => ("7d8a45", 0.2f),
             "brush" => ("3f7d3a", 0.2f),
-            "floor" or "door" or "landing" or "stairs" => ("a98f6b", 0.2f),
+            "floor" or "door" or "landing" or "stairs" or "rubble" => ("a98f6b", 0.2f),
             "lift" => ("5a6e8c", 0.2f),
             _ => ("8d8f99", 0.2f),
         };
@@ -100,6 +113,10 @@ public partial class MapView : Node3D
                 break;
             case "door":
                 Box(parent, "8a5a2b", new Vector3(TileSize - 0.3f, 0.12f, TileSize - 0.3f), at + new Vector3(0, 0.02f, 0));
+                break;
+            case "rubble":
+                Box(parent, "8f897c", new Vector3(0.6f, 0.35f, 0.5f), at + new Vector3(-0.4f, 0.17f, 0.3f));
+                Box(parent, "a39d8f", new Vector3(0.45f, 0.25f, 0.45f), at + new Vector3(0.45f, 0.12f, -0.35f));
                 break;
             case "brush":
                 Box(parent, "2f6b30", new Vector3(0.7f, 0.5f, 0.7f), at + new Vector3(0.3f, 0.25f, -0.3f));

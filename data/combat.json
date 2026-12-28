@@ -29,5 +29,22 @@
   "aiHuntTurn": 8,
   "reloadTu": 15,
   "aiEngageRange": 7,
-  "oneHandAccuracy": 0.8
+  "oneHandAccuracy": 0.8,
+  "primeTuPercent": 50,
+  "throwTuPercent": 25,
+  "throwPerStrength": 2,
+  "maxThrow": 18,
+  "throwScatter": 0.4,
+  "arcPerTile": 0.2,
+  "maxArc": 1.5,
+  "blastFalloff": 10,
+  "blastDamage": {
+    "min": 50,
+    "max": 150
+  },
+  "blastTerrainPercent": 50,
+  "bulletTerrainPercent": {
+    "min": 25,
+    "max": 75
+  }
 }

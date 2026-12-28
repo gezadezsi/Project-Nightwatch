@@ -51,5 +51,11 @@
   "item.plasma_pistol": "Plasma pistol",
   "item.rifle_clip": "Rifle clip",
   "item.pistol_clip": "Pistol clip",
-  "item.plasma_pistol_clip": "Plasma clip"
+  "item.plasma_pistol_clip": "Plasma clip",
+  "item.grenade": "Grenade",
+  "throw.now": "4  Prime  {0} TU",
+  "throw.later": "Prime, later fuse  {0} TU",
+  "throw.throw": "5  Throw {0}  {1} TU",
+  "battle.throwWhere": "Click where to throw",
+  "battle.noThrow": "Too far, or not enough TU"
 }

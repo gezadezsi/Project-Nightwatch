@@ -51,5 +51,11 @@
   "item.plasma_pistol": "Plazmapisztoly",
   "item.rifle_clip": "Puskatár",
   "item.pistol_clip": "Pisztolytár",
-  "item.plasma_pistol_clip": "Plazmatár"
+  "item.plasma_pistol_clip": "Plazmatár",
+  "item.grenade": "Gránát",
+  "throw.now": "4  Élesítés  {0} IE",
+  "throw.later": "Késleltetett élesítés  {0} IE",
+  "throw.throw": "5  Dobás: {0}  {1} IE",
+  "battle.throwWhere": "Kattints a célmezőre",
+  "battle.noThrow": "Túl messze, vagy nincs elég IE"
 }

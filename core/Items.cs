@@ -9,7 +9,13 @@ public enum ItemKind { Weapon, Clip, Grenade, Smoke, Flare, Medikit, Melee }
 public enum Slot { RightHand, LeftHand, RightShoulder, LeftShoulder, RightLeg, LeftLeg, Belt, Backpack, Ground }
 
 public sealed record ItemDef(string Id, ItemKind Kind, int Weight, int Width, int Height,
-    string? Clip = null, int Rounds = 0, int Power = 0);
+    string? Clip = null, int Rounds = 0, int Power = 0)
+{
+    public bool Throwable => Kind is ItemKind.Grenade or ItemKind.Smoke or ItemKind.Flare;
+
+    /// <summary>Needs its fuse set before it does anything.</summary>
+    public bool Primed => Kind is ItemKind.Grenade or ItemKind.Smoke;
+}
 
 /// <summary>One thing that can be carried or lie on the ground.</summary>
 public sealed class Item
