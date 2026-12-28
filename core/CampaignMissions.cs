@@ -9,31 +9,6 @@ public sealed record Outcome(bool Won, int Score, int Lost, int Returned, IReadO
 
 public sealed partial class Campaign
 {
-    private void AgeReports(List<Notice> news)
-    {
-        foreach (var offer in State.Offers.ToList())
-        {
-            if (--offer.DaysLeft > 0) continue;
-            State.Offers.Remove(offer);
-            if (offer.Mission == "terror") State.Score -= Rules.Score.TerrorIgnored;
-            news.Add(new Notice("news.expired", offer.Mission));
-        }
-
-        var reports = Rules.Reports;
-        if (State.Offers.Count >= reports.MaxOpen || _random.Range(1, 100) > reports.ChancePercent) return;
-
-        var roll = _random.Range(1, reports.Weights.Values.Sum());
-        var mission = reports.Weights.First(w => (roll -= w.Value) <= 0).Key;
-        State.Offers.Add(new Offer
-        {
-            Mission = mission,
-            Seed = _random.NextUInt64(),
-            DaysLeft = reports.Life.Roll(_random),
-            Night = _random.Range(1, 100) <= reports.NightPercent,
-        });
-        news.Add(new Notice("news.report", mission));
-    }
-
     public IEnumerable<SoldierState> Fit => State.Soldiers.Where(s => s.WoundedDays == 0);
 
     /// <summary>Who goes if a squad is sent now.</summary>
@@ -55,7 +30,7 @@ public sealed partial class Campaign
         var supply = State.Stores.Where(s => armory.Items.Items.Any(i => i.Id == s.Key)).ToDictionary(s => s.Key, s => s.Value);
         var locked = Rules.Goods.Where(g => g.Alien && !State.Researched.Contains(g.Id)).Select(g => g.Id).ToHashSet();
 
-        var battle = Battle.Start(book, offer.Mission, terrainJson, roster, combat, armory, offer.Seed, types, supply);
+        var battle = Battle.Start(book, offer.Mission, terrainJson, roster, combat, armory, offer.Seed, types, supply, offer.Craft);
         battle.Eased = State.Eased;
         battle.Night = offer.Night;
         battle.Locked = locked;
@@ -112,6 +87,7 @@ public sealed partial class Campaign
         if (State.Out is not { } squad) return;
         State.Offers.Add(squad.Offer);
         State.Out = null;
+        foreach (var craft in State.Craft.Where(c => c.Status == CraftStatus.Waiting)) craft.Status = CraftStatus.Returning;
     }
 
     /// <summary>A weapon with rounds left gives its clip back.</summary>
@@ -169,8 +145,8 @@ public sealed partial class Campaign
                 Unload(item, (id, count) => loot[id] = loot.GetValueOrDefault(id) + count);
             }
 
-            var alloys = Rules.Reports.Alloys.GetValueOrDefault(battle.Craft ?? "");
-            if (squad.Offer.Mission == "crashed") alloys = alloys * Rules.Reports.CrashedAlloyPercent / 100;
+            var alloys = Rules.Alloys.GetValueOrDefault(battle.Craft ?? "");
+            if (squad.Offer.Mission == "crashed") alloys = alloys * Rules.CrashedAlloyPercent / 100;
             if (alloys > 0) loot["alien_alloys"] = alloys;
             foreach (var (id, count) in loot) Store(id, count);
         }
@@ -185,6 +161,7 @@ public sealed partial class Campaign
         }
 
         State.Score += score;
+        CloseSite(squad.Offer, score);
         State.Out = null;
         Sync();
         return new Outcome(won, score, lost, squad.Soldiers.Count - lost, loot);

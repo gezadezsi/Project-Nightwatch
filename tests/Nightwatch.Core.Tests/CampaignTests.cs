@@ -6,33 +6,33 @@ public class CampaignTests
 {
     private static CampaignRules Rules() => CampaignRules.Load(Maps.Data("campaign.json"), "campaign.json");
 
-    private static Campaign New(ulong seed = 1) => Campaign.New(Rules(), Maps.Roster().Recruit, seed);
+    private static Campaign New(ulong seed = 1) => Campaign.New(Rules(), Maps.Roster().Recruit, World(), Coast(), seed);
 
     private static MissionBook Book() => MissionBook.Load(Maps.Data("blocks.json"), Maps.Data("missions.json"));
 
     private static Battle? Deploy(Campaign campaign, Offer offer) => campaign.Deploy(offer, campaign.Fit.Select(s => s.Number).ToList(),
         Book(), Maps.Data("terrain.json"), Maps.Roster(), Maps.Rules(), Maps.Armory());
 
-    private static Offer AnOffer(Campaign campaign, string? mission = null)
-    {
-        for (int day = 0; day < 200; day++)
-        {
-            var found = campaign.State.Offers.FirstOrDefault(o => mission is null || o.Mission == mission);
-            if (found is not null) return found;
-            campaign.NextDay();
-        }
+    private static WorldRules World() => WorldRules.Load(Maps.Data("world.json"), "world.json");
 
-        throw new System.Exception("no report in 200 days");
+    private static WorldMap Coast() => WorldMap.Load(Maps.Data("coast.json"), "coast.json");
+
+    private static Offer AnOffer(Campaign campaign)
+    {
+        var offer = new Offer { Mission = "landed", Craft = "scout", Seed = 5 };
+        campaign.State.Offers.Add(offer);
+        return offer;
     }
 
     [Fact]
     public void TheMonthEndPaysTheGrantAndTakesTheBills()
     {
         var campaign = New();
-        var expected = campaign.State.Money + campaign.State.Grant - campaign.Upkeep - campaign.Wages;
-        while (campaign.Date.Month == 1) campaign.NextDay();
-        // Ignored terror reports cost score, not money.
-        Assert.Equal(expected, campaign.State.Money);
+        while (campaign.Date.Day < 31) campaign.NextDay();
+        var money = campaign.State.Money;
+        campaign.NextDay();
+        // The countries have had their say by now, so their new total is what was paid.
+        Assert.Equal(money + campaign.Grant - campaign.Upkeep - campaign.Wages - campaign.CraftRent, campaign.State.Money);
     }
 
     [Fact]
@@ -174,7 +174,7 @@ public class CampaignTests
         campaign.BeginMission(battle);
         for (int turn = 0; turn < 6 && battle.Winner is null; turn++) battle.EndTurn();
 
-        var text = new SaveGame(1, campaign.State, battle.Save()).Write();
+        var text = new SaveGame(2, campaign.State, battle.Save()).Write();
         var loaded = SaveGame.Read(text);
         var copy = Battle.Restore(loaded.Battle!, Maps.Rules(), Maps.Armory());
 
@@ -197,13 +197,13 @@ public class CampaignTests
     {
         var campaign = New(3);
         for (int day = 0; day < 40; day++) campaign.NextDay();
-        var copy = new Campaign(Rules(), Maps.Roster().Recruit, SaveGame.Read(new SaveGame(1, campaign.State, null).Write()).Campaign!);
+        var copy = new Campaign(Rules(), Maps.Roster().Recruit, World(), Coast(), SaveGame.Read(new SaveGame(2, campaign.State, null).Write()).Campaign!);
         for (int day = 0; day < 40; day++)
         {
             campaign.NextDay();
             copy.NextDay();
         }
 
-        Assert.Equal(new SaveGame(1, campaign.State, null).Write(), new SaveGame(1, copy.State, null).Write());
+        Assert.Equal(new SaveGame(2, campaign.State, null).Write(), new SaveGame(2, copy.State, null).Write());
     }
 }

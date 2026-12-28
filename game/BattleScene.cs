@@ -701,7 +701,7 @@ public partial class BattleScene : Node3D
             Settings.Outcome = campaign.Finish(_battle);
             Saves.Write();
             var home = new Button { Text = _text.Text("result.base"), CustomMinimumSize = new Vector2(240, 56), SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
-            home.Pressed += () => GetTree().ChangeSceneToFile("res://BaseScreen.tscn");
+            home.Pressed += () => GetTree().ChangeSceneToFile("res://GlobeScene.tscn");
             column.AddChild(home);
             home.GrabFocus();
             return;

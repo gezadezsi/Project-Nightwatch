@@ -120,7 +120,7 @@ public sealed record SaveGame(int Version, CampaignState? Campaign, SavedBattle?
         try
         {
             var save = System.Text.Json.JsonSerializer.Deserialize<SaveGame>(json, Options);
-            return save is { Version: 1 } ? save : throw new DataException("This save is from another version of the game.");
+            return save is { Version: 2 } ? save : throw new DataException("This save is from another version of the game.");
         }
         catch (System.Text.Json.JsonException e)
         {

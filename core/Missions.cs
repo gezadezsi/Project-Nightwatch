@@ -174,10 +174,11 @@ public sealed partial class Battle
 {
     /// <summary>A generated mission: recruits in the transport, aliens in and around their craft.</summary>
     public static Battle Start(MissionBook book, string mission, string terrainJson, UnitRoster roster, CombatRules rules,
-        Armory armory, ulong seed, IReadOnlyList<UnitType>? squad = null, IReadOnlyDictionary<string, int>? supply = null)
+        Armory armory, ulong seed, IReadOnlyList<UnitType>? squad = null, IReadOnlyDictionary<string, int>? supply = null, string? craft = null)
     {
         var random = new GameRandom(seed);
         var type = book.Find(mission);
+        if (craft is not null) type = type with { Craft = [craft] };
         var plan = MapGenerator.Generate(book, type, terrainJson, random);
         // Without a squad given, fresh recruits fill every place.
         var units = squad is null

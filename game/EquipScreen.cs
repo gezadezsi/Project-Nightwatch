@@ -94,6 +94,6 @@ public partial class EquipScreen : Control
 
         _campaign.CancelDeployment();
         Settings.Battle = null;
-        GetTree().ChangeSceneToFile("res://BaseScreen.tscn");
+        GetTree().ChangeSceneToFile("res://GlobeScene.tscn");
     }
 }
