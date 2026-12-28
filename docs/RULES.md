@@ -14,10 +14,45 @@ A section’s status applies to every rule in it unless a line says otherwise. A
 
 ## Turns, time units, movement and energy
 
-- **Turn order (Memory, search excerpt only):** sides alternate. Before your turn, smoke and fire act, fatal wounds drain health, mind-controlled soldiers return, alien stun eases and time units (TU) refill. Civilians move after aliens (Our call).
-- **TU costs (Checked, [time units](https://www.ufopaedia.org/index.php/Time_Units)):** a tile costs between 4 and 18 depending on terrain, with diagonals half as much again. Kneeling takes 4, rising 8, a 45° turn 1 (free in reaction fire), and inventory moves vary. Firing takes 18–80% of maximum TU. A flat floor costs 4 (Memory).
-- **Energy (Checked, [time units](https://www.ufopaedia.org/index.php/Time_Units)):** only movement drains it, and each turn restores a third of starting TU, rounded down.
-- **Encumbrance (Memory):** when load exceeds Strength, maximum TU scales by Strength ÷ weight.
+**Turn order** (Memory, search excerpt only): sides alternate. Before your turn, smoke and fire act, fatal wounds drain health, mind-controlled soldiers return, alien stun eases and time units (TU) refill. Civilians move after aliens (Our call).
+
+### Tile costs
+
+Costs are TU to enter a tile. Categories are our own grouping of the values on [walking costs](https://www.ufopaedia.org/index.php/Walking_Costs_(UFO)).
+
+| Tile | TU | Status |
+| --- | --- | --- |
+| Flat floor, road, short grass | 4 | Checked |
+| Rough ground, garden bed | 5 | Checked |
+| Undergrowth, crops, shop clutter | 6 | Checked |
+| Raised ground, doorway, outdoor stairs, craft ramp | 8 | Checked |
+| Base stairs, broken heavy wall | 10 | Checked |
+| Indoor stairs, hay bales, heavy door | 12 | Checked |
+| Wall, large object, occupied tile | Blocked | Our call |
+
+### Movement
+
+| Rule | Value | Status |
+| --- | --- | --- |
+| Diagonal step | Tile cost x 1.5, rounded down (flat: 6) | +50% Checked; rounding Memory |
+| Energy per step | Half the TU spent, rounded down ([energy](https://www.ufopaedia.org/index.php/Energy)) | Checked |
+| Energy recovery per turn | Starting TU / 3, rounded down | Checked |
+| Kneel / stand up | 4 / 8 TU, no energy ([time units](https://www.ufopaedia.org/index.php/Time_Units)) | TU Checked; energy Memory |
+| Turn 45 degrees in place | 1 TU, no energy | Checked |
+| Turning while walking | No extra cost | Memory |
+| Walking while kneeling | Not possible; stand up first | Memory |
+| Not enough TU or energy for the next step | The unit stops on its current tile | Our call |
+| Diagonal past a wall corner | Not allowed | Our call |
+| Change of level | By stairs (cost of the stair tile) or a lift at 4 TU | Our call |
+| Inner doors | Open when walked through; cost is the doorway tile | Our call |
+
+### M1 test soldier
+
+TU 55, energy 55, so 18 energy returns per turn (Our call). TU refill to the maximum at the start of each turn.
+
+### Later rules
+
+Firing takes 18-80% of maximum TU (Checked). Inventory moves vary by slot (Checked). If load exceeds Strength, maximum TU scales by Strength / weight (Memory, M3).
 
 ## Soldiers
 
@@ -296,7 +331,6 @@ The ruleset is enough to build M1 and most of M2. These points need checking or 
 
 | Open point | Needed by |
 | --- | --- |
-| Walking costs per terrain type | M1 |
 | Recruit ranges and stat caps | M2 |
 | Auto fire and plasma mode values | M2 |
 | Item weights, inventory slot costs, reload cost | M3 |
