@@ -144,9 +144,32 @@ public sealed class Battle
             unit.Energy -= step.Energy;
             var before = _seenAliens;
             Emit(events, new Moved(unit, step.To, unit.Facing));
+            React(unit, events);
+            if (!unit.Alive) break;
             if (unit.Faction == Faction.Player && !_seenAliens.IsSubsetOf(before)) break;
         }
 
+        return events;
+    }
+
+    /// <summary>Kneels or stands up, and lets enemies react. False if the unit lacks the TU.</summary>
+    public IReadOnlyList<BattleEvent> Kneel(Unit unit)
+    {
+        var events = new List<BattleEvent>();
+        if (ToggleKneel(unit)) React(unit, events);
+        return events;
+    }
+
+    /// <summary>Turns towards a tile and lets enemies react.</summary>
+    public IReadOnlyList<BattleEvent> Face(Unit unit, Position target)
+    {
+        var events = new List<BattleEvent>();
+        var facing = unit.Facing;
+        TurnTo(unit, target);
+        if (unit.Facing == facing) return events;
+
+        Emit(events, new Turned(unit, unit.Facing));
+        React(unit, events);
         return events;
     }
 
@@ -200,6 +223,7 @@ public sealed class Battle
         TurnTo(shooter, target.Position);
         if (shooter.Facing != facing) Emit(events, new Turned(shooter, shooter.Facing));
         Shoot(shooter, target, kind, events);
+        React(shooter, events);
         return events;
     }
 
@@ -243,6 +267,30 @@ public sealed class Battle
         };
         target.Health = Math.Max(0, target.Health - loss);
         return loss;
+    }
+
+    /// <summary>How quickly a unit responds: reactions scaled by the TU it has left.</summary>
+    public static int ReactionScore(Unit unit) => unit.Type.Reactions * unit.Tu / unit.Type.Tu;
+
+    /// <summary>
+    /// After an action, enemies that see the actor and are at least as quick take snap shots,
+    /// quickest first, until none qualifies.
+    /// </summary>
+    private void React(Unit actor, List<BattleEvent> events)
+    {
+        while (actor.Alive)
+        {
+            var watcher = Units
+                .Where(w => w.Alive && w.Faction != actor.Faction
+                    && ReactionScore(w) >= ReactionScore(actor)
+                    && AmmoOf(w) > 0 && w.Tu >= Shooting.Cost(w, WeaponOf(w).Snap)
+                    && Sight.CanSee(this, w, actor))
+                .OrderByDescending(ReactionScore)
+                .FirstOrDefault();
+            if (watcher is null) return;
+
+            Shoot(watcher, actor, FireModeKind.Snap, events);
+        }
     }
 
     /// <summary>Ends the player's turn. The aliens then act and the player's next turn starts.</summary>

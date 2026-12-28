@@ -6,7 +6,7 @@ public class ShootingTests
 {
     private static Battle Duel(ulong seed, Faction second = Faction.Alien) => new(
         Maps.From(["...", "...", "...", "..."]),
-        [new Unit(1, Maps.Soldier(firing: 60), new(1, 3, 0)), new Unit(2, Maps.Soldier(), new(1, 0, 0), second)],
+        [new Unit(1, Maps.Soldier(firing: 60), new(1, 3, 0)), new Unit(2, Maps.Soldier(reactions: 0), new(1, 0, 0), second)],
         Maps.Rules(), Maps.Weapons(), new GameRandom(seed));
 
     [Fact]
