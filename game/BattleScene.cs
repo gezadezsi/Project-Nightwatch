@@ -14,6 +14,10 @@ public partial class BattleScene : Node3D
     private Label _unitLabel = null!;
     private Label _statsLabel = null!;
     private Unit? _selected;
+    private Label _costLabel = null!;
+    private readonly Node3D _path = new();
+    private Position? _goal;
+    private bool _moving;
     private MapView _view = null!;
     private CameraRig _camera = null!;
     private Localizer _text = null!;
@@ -56,8 +60,16 @@ public partial class BattleScene : Node3D
         _levelLabel = AddLabel();
         _unitLabel = AddLabel();
         _statsLabel = AddLabel();
+        _costLabel = AddLabel();
         var help = AddLabel();
         help.Text = _text.Text("battle.help");
+
+        // No keyboard focus, so game keys never press the button.
+        var endTurn = new Button { Text = _text.Text("battle.endTurn"), FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(160, 48) };
+        endTurn.Pressed += EndTurn;
+        layer.AddChild(endTurn);
+        endTurn.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomRight, Control.LayoutPresetMode.Minsize, 24);
+        AddChild(_path);
 
         foreach (var unit in _battle.Units)
         {
@@ -73,9 +85,116 @@ public partial class BattleScene : Node3D
     private void Select(Unit? unit)
     {
         _selected = unit;
+        ClearPath();
         foreach (var view in _units) view.Selected = view.Unit == unit;
         _unitLabel.Text = unit is null ? _text.Text("battle.none") : _text.Text("battle.unit", unit.Number);
-        _statsLabel.Text = unit is null ? "" : _text.Text("battle.stats", unit.Tu, unit.Type.Tu, unit.Energy, unit.Type.Energy);
+        _costLabel.Text = unit is null ? "" : _text.Text("battle.hint");
+        UpdateStats();
+    }
+
+    private void UpdateStats() =>
+        _statsLabel.Text = _selected is { } unit
+            ? _text.Text("battle.stats", unit.Tu, unit.Type.Tu, unit.Energy, unit.Type.Energy)
+            : "";
+
+    private void ClearPath()
+    {
+        _goal = null;
+        foreach (var child in _path.GetChildren()) child.QueueFree();
+    }
+
+    private void EndTurn()
+    {
+        if (_moving) return;
+        _battle.EndTurn();
+        Select(_selected);
+    }
+
+    private void Click(Vector2 mouse)
+    {
+        if (_moving) return;
+
+        var unit = UnitAt(mouse);
+        if (unit is not null || _selected is null || TileAt(mouse) is not { } tile)
+        {
+            Select(unit);
+            return;
+        }
+
+        if (tile == _goal)
+        {
+            Walk(_selected, tile);
+            return;
+        }
+
+        var path = _battle.PlanMove(_selected, tile);
+        if (path is null)
+        {
+            Select(_selected);
+            return;
+        }
+
+        ShowPath(_selected, path);
+        _goal = tile;
+    }
+
+    /// <summary>Yellow dots can be reached this turn, red ones cannot.</summary>
+    private void ShowPath(Unit unit, IReadOnlyList<Step> path)
+    {
+        ClearPath();
+        var reach = Battle.Affordable(unit, path);
+        for (int i = 0; i < path.Count; i++)
+        {
+            var material = new StandardMaterial3D
+            {
+                AlbedoColor = new Color(i < reach ? "ffd23f" : "e0483c"),
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                NoDepthTest = true,
+            };
+            _path.AddChild(new MeshInstance3D
+            {
+                Mesh = new SphereMesh { Radius = 0.2f, Height = 0.4f, Material = material },
+                Position = MapView.ToWorld(path[i].To) + new Vector3(0, 0.3f, 0),
+            });
+        }
+
+        var key = reach < path.Count ? "battle.partial" : "battle.cost";
+        _costLabel.Text = _text.Text(key, path.Sum(s => s.Tu), path.Sum(s => s.Energy));
+    }
+
+    private void Walk(Unit unit, Position goal)
+    {
+        var steps = _battle.Move(unit, goal);
+        Select(unit);
+        if (steps.Count == 0) return;
+
+        var view = _units.First(v => v.Unit == unit);
+        var tween = CreateTween();
+        foreach (var step in steps)
+        {
+            tween.TweenProperty(view, "position", MapView.ToWorld(step.To), 0.18);
+            tween.TweenCallback(Callable.From(() => view.Visible = step.To.Level <= _level));
+        }
+
+        _moving = true;
+        tween.Finished += () =>
+        {
+            _moving = false;
+            // Follow a soldier who changed floor.
+            ShowLevel(unit.Position.Level);
+        };
+    }
+
+    /// <summary>The tile under the mouse on the visible level.</summary>
+    private Position? TileAt(Vector2 mouse)
+    {
+        var camera = _camera.Camera;
+        var plane = new Plane(Vector3.Up, _level * MapView.LevelHeight);
+        if (plane.IntersectsRay(camera.ProjectRayOrigin(mouse), camera.ProjectRayNormal(mouse)) is not { } hit)
+            return null;
+
+        var p = new Position(Mathf.RoundToInt(hit.X / MapView.TileSize), Mathf.RoundToInt(hit.Z / MapView.TileSize), _level);
+        return _map.Contains(p) ? p : null;
     }
 
     /// <summary>The soldier under the mouse, among those on visible levels.</summary>
@@ -102,6 +221,7 @@ public partial class BattleScene : Node3D
     {
         _level = Mathf.Clamp(level, 0, _map.Levels - 1);
         _view.ShowUpTo(_level);
+        ClearPath();
         foreach (var view in _units) view.Visible = view.Unit.Position.Level <= _level;
         _levelLabel.Text = _text.Text("battle.level", _level + 1, _map.Levels);
     }
@@ -110,7 +230,7 @@ public partial class BattleScene : Node3D
     {
         if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
         {
-            Select(UnitAt(click.Position));
+            Click(click.Position);
             return;
         }
 
