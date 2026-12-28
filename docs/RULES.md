@@ -357,6 +357,28 @@ A base is a 6×6 grid (Memory), up to 8 bases (Memory). New facilities must touc
 4. Captured navigator → signal decoder.
 5. Captured leader → psi lab; captured commander → final mission.
 
+### In the game now (M5)
+
+The numbers are in `data/campaign.json`.
+
+**Base.** One base on a 6×6 grid, starting with the lift, living quarters, laboratory, workshop, stores, hangar and small radar. Everything must stay linked to the lift. Living quarters and stores hold 50 (Checked, [living quarters](https://www.ufopaedia.org/index.php/Living_Quarters), [stores](https://www.ufopaedia.org/index.php/General_Stores)). Radar, hangar and containment have no effect yet.
+
+**Start** (Our call): $3,000,000, 10 soldiers, 15 scientists, 10 engineers. One council grant of $1,200,000 a month stands in for the countries until the world map exists; it moves 5–20% with the month's score (over 200 up, below 0 down).
+
+**Research** (scientist-days, Checked, [research details](https://new.ufopaedia.org/Research_Technical_Details)): laser weapons 50, laser pistol 100, laser rifle 300, alien alloys 400, personal armour 180, plasma pistol 600, plasma clip 400, alien grenade 200. Captured weapons cannot be used until researched.
+
+**Buying and selling** (Checked, [buying](https://temp.ufopaedia.org/Buying)); personnel arrive in 3 days, goods in 1. How much room each item takes is our call.
+
+**Manufacture** (Checked, [profitability](https://temp.ufopaedia.org/Manufacturing_Profitability)): laser pistol $8,000 and 300 engineer-hours, laser rifle $20,000 and 400, personal armour $22,000, 800 hours and 4 alien alloys (the count is Memory). Engineers work around the clock.
+
+**Laser weapons** (Memory): pistol power 46, rifle 60, no ammunition.
+
+**Armour** (Memory): soldiers without armour 12 front, 8 sides, 5 rear; personal armour 50, 40, 30.
+
+**Mission reports** (Our call): a 40% chance each day, at most three open, each lasting 2–5 days. An ignored terror attack costs 500 points. A won mission brings home what lies on the field and alien alloys from the craft. Wounds keep a soldier out for half the lost health in days, plus 5 per fatal wound.
+
+**Losing** (Our call, after the original): debt over $1,000,000 at two month ends in a row, or a score of −500 or worse two months in a row.
+
 ## World map, radar and interception
 
 **Detection** (Checked, [UFO detection](https://www.ufopaedia.org/index.php/UFO_Detection)): checks run every 30 game minutes.

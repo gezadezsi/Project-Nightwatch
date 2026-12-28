@@ -1,0 +1,189 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Nightwatch.Core;
+
+/// <summary>What a finished mission brought back.</summary>
+public sealed record Outcome(bool Won, int Score, int Lost, int Returned, IReadOnlyDictionary<string, int> Loot);
+
+public sealed partial class Campaign
+{
+    private void AgeReports(List<Notice> news)
+    {
+        foreach (var offer in State.Offers.ToList())
+        {
+            if (--offer.DaysLeft > 0) continue;
+            State.Offers.Remove(offer);
+            if (offer.Mission == "terror") State.Score -= Rules.Score.TerrorIgnored;
+            news.Add(new Notice("news.expired", offer.Mission));
+        }
+
+        var reports = Rules.Reports;
+        if (State.Offers.Count >= reports.MaxOpen || _random.Range(1, 100) > reports.ChancePercent) return;
+
+        var roll = _random.Range(1, reports.Weights.Values.Sum());
+        var mission = reports.Weights.First(w => (roll -= w.Value) <= 0).Key;
+        State.Offers.Add(new Offer
+        {
+            Mission = mission,
+            Seed = _random.NextUInt64(),
+            DaysLeft = reports.Life.Roll(_random),
+            Night = _random.Range(1, 100) <= reports.NightPercent,
+        });
+        news.Add(new Notice("news.report", mission));
+    }
+
+    public IEnumerable<SoldierState> Fit => State.Soldiers.Where(s => s.WoundedDays == 0);
+
+    /// <summary>
+    /// Sends soldiers to a reported mission. They take what they took last time, as far as the stores allow;
+    /// the rest of the stores goes along as supply.
+    /// </summary>
+    public Battle? Deploy(Offer offer, IReadOnlyList<int> numbers, MissionBook book, string terrainJson, UnitRoster roster,
+        CombatRules combat, Armory armory)
+    {
+        var squad = numbers.Distinct().Select(n => Fit.FirstOrDefault(s => s.Number == n)).OfType<SoldierState>()
+            .Take(Rules.Personnel.MaxSquad).ToList();
+        if (State.Out is not null || squad.Count == 0 || !State.Offers.Contains(offer)) return null;
+
+        var types = squad.Select(s => new UnitType("soldier", s.Tu, s.Energy, s.Health, s.Reactions, s.Firing, Rules.Armour[s.Armour], "",
+            s.Strength, s.Bravery, s.Throwing, [])).ToList();
+        var supply = State.Stores.Where(s => armory.Items.Items.Any(i => i.Id == s.Key)).ToDictionary(s => s.Key, s => s.Value);
+        var locked = Rules.Goods.Where(g => g.Alien && !State.Researched.Contains(g.Id)).Select(g => g.Id).ToHashSet();
+
+        var battle = Battle.Start(book, offer.Mission, terrainJson, roster, combat, armory, offer.Seed, types, supply);
+        battle.Eased = State.Eased;
+        battle.Night = offer.Night;
+        battle.Locked = locked;
+
+        for (int i = 0; i < squad.Count; i++)
+            Equip(battle, battle.Units[i], squad[i]);
+
+        State.Offers.Remove(offer);
+        State.Out = new Deployment { Offer = offer, Soldiers = squad.Select(s => s.Number).ToList() };
+        return battle;
+    }
+
+    private static void Equip(Battle battle, Unit unit, SoldierState soldier)
+    {
+        if (soldier.Loadout.Count > 0)
+        {
+            foreach (var carried in soldier.Loadout)
+                if (battle.Supply.FirstOrDefault(i => i.Def.Id == carried.Id) is { } item)
+                    battle.Equip(unit, item, carried.Slot, carried.X, carried.Y);
+            return;
+        }
+
+        // A new soldier takes a rifle, two clips and a grenade.
+        foreach (var id in new[] { "rifle", "rifle_clip", "rifle_clip", "grenade" })
+            if (battle.Supply.FirstOrDefault(i => i.Def.Id == id) is { } item)
+            {
+                if (item.Def.Kind == ItemKind.Weapon) battle.Equip(unit, item, Slot.RightHand);
+                else
+                    for (int x = 0; x < 4; x++)
+                        if (battle.Equip(unit, item, Slot.Belt, x))
+                            break;
+            }
+    }
+
+    /// <summary>
+    /// To be called once the squad is equipped: loads each carried weapon from a clip in the supply and remembers
+    /// what every soldier took.
+    /// </summary>
+    public void BeginMission(Battle battle)
+    {
+        if (State.Out is not { } squad) return;
+        foreach (var unit in battle.Units.Where(u => u.Faction == Faction.Player))
+            battle.PayForAmmo(unit);
+
+        for (int i = 0; i < squad.Soldiers.Count; i++)
+            State.Soldiers.First(s => s.Number == squad.Soldiers[i]).Loadout = battle.Units[i].Inventory.Items
+                .Select(p => new CarriedItem { Id = p.Item.Def.Id, Slot = p.Slot, X = p.X, Y = p.Y })
+                .ToList();
+    }
+
+    /// <summary>Calls the squad back before the battle has begun.</summary>
+    public void CancelDeployment()
+    {
+        if (State.Out is not { } squad) return;
+        State.Offers.Add(squad.Offer);
+        State.Out = null;
+    }
+
+    /// <summary>A weapon with rounds left gives its clip back.</summary>
+    private static void Unload(Item item, Action<string, int> add)
+    {
+        add(item.Def.Id, 1);
+        if (item.Def is { Kind: ItemKind.Weapon, Clip: { } clip } && item.Rounds > 0) add(clip, 1);
+    }
+
+    /// <summary>Brings home the survivors and the spoils of a finished or abandoned battle.</summary>
+    public Outcome Finish(Battle battle)
+    {
+        var squad = State.Out ?? throw new InvalidOperationException("No squad is out.");
+        if (battle.Winner is not { } winner) throw new InvalidOperationException("The battle is not over.");
+        var won = winner == Faction.Player;
+        // A squad that gives up leaves behind those who cannot walk; a squad that is wiped out leaves everyone.
+        bool Returns(Unit u) => u.Alive && (won || (battle.Aborted && u.Active));
+
+        var soldiers = battle.Units.Where(u => u.Faction == Faction.Player).ToList();
+        var lost = 0;
+        var returned = new List<Item>();
+        for (int i = 0; i < squad.Soldiers.Count; i++)
+        {
+            var unit = soldiers[i];
+            var soldier = State.Soldiers.First(s => s.Number == squad.Soldiers[i]);
+            if (!Returns(unit))
+            {
+                State.Soldiers.Remove(soldier);
+                lost++;
+                continue;
+            }
+
+            returned.AddRange(unit.Inventory.Items.Select(p => p.Item));
+            soldier.Missions++;
+            soldier.WoundedDays = (unit.Type.Health - unit.Health) / 2 + unit.Wounds.Count * 5;
+            // Experience.
+            soldier.Firing = Math.Min(120, soldier.Firing + _random.Range(0, 3));
+            soldier.Reactions = Math.Min(100, soldier.Reactions + _random.Range(0, 2));
+            soldier.Bravery = Math.Min(100, soldier.Bravery + (_random.Range(1, 100) <= 20 ? 10 : 0));
+        }
+
+        // The stores that went along are replaced by what came back.
+        foreach (var id in State.Stores.Keys.Where(id => battle.Armory.Items.Items.Any(i => i.Id == id)).ToList())
+            State.Stores.Remove(id);
+        foreach (var item in returned) Unload(item, Store);
+        foreach (var item in battle.Supply) Store(item.Def.Id, 1);
+
+        var loot = new Dictionary<string, int>();
+        if (won)
+        {
+            foreach (var (_, item) in battle.GroundItems)
+            {
+                // Lit grenades and flares are used up.
+                if (item.Timer >= 0 || item.Def.Kind == ItemKind.Flare) continue;
+                Unload(item, (id, count) => loot[id] = loot.GetValueOrDefault(id) + count);
+            }
+
+            var alloys = Rules.Reports.Alloys.GetValueOrDefault(battle.Craft ?? "");
+            if (squad.Offer.Mission == "crashed") alloys = alloys * Rules.Reports.CrashedAlloyPercent / 100;
+            if (alloys > 0) loot["alien_alloys"] = alloys;
+            foreach (var (id, count) in loot) Store(id, count);
+        }
+
+        var score = 0;
+        foreach (var unit in battle.Units)
+        {
+            if (unit.Faction == Faction.Alien)
+                score += !unit.Alive ? Rules.Score.Kill : won && !unit.Active ? Rules.Score.Capture : 0;
+            if (unit.Faction == Faction.Civilian)
+                score += !unit.Alive ? -Rules.Score.CivilianLost : won ? Rules.Score.CivilianSaved : -Rules.Score.CivilianLost;
+        }
+
+        State.Score += score;
+        State.Out = null;
+        Sync();
+        return new Outcome(won, score, lost, squad.Soldiers.Count - lost, loot);
+    }
+}

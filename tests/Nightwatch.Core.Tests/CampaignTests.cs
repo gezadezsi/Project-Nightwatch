@@ -1,0 +1,189 @@
+using System.Linq;
+using Nightwatch.Core;
+using Xunit;
+
+public class CampaignTests
+{
+    private static CampaignRules Rules() => CampaignRules.Load(Maps.Data("campaign.json"), "campaign.json");
+
+    private static Campaign New(ulong seed = 1) => Campaign.New(Rules(), Maps.Roster().Recruit, seed);
+
+    private static MissionBook Book() => MissionBook.Load(Maps.Data("blocks.json"), Maps.Data("missions.json"));
+
+    private static Battle? Deploy(Campaign campaign, Offer offer) => campaign.Deploy(offer, campaign.Fit.Select(s => s.Number).ToList(),
+        Book(), Maps.Data("terrain.json"), Maps.Roster(), Maps.Rules(), Maps.Armory());
+
+    private static Offer AnOffer(Campaign campaign, string? mission = null)
+    {
+        for (int day = 0; day < 200; day++)
+        {
+            var found = campaign.State.Offers.FirstOrDefault(o => mission is null || o.Mission == mission);
+            if (found is not null) return found;
+            campaign.NextDay();
+        }
+
+        throw new System.Exception("no report in 200 days");
+    }
+
+    [Fact]
+    public void TheMonthEndPaysTheGrantAndTakesTheBills()
+    {
+        var campaign = New();
+        var expected = campaign.State.Money + campaign.State.Grant - campaign.Upkeep - campaign.Wages;
+        while (campaign.Date.Month == 1) campaign.NextDay();
+        // Ignored terror reports cost score, not money.
+        Assert.Equal(expected, campaign.State.Money);
+    }
+
+    [Fact]
+    public void FacilitiesMustTouchTheBaseAndTakeTimeToBuild()
+    {
+        var campaign = New();
+        Assert.False(campaign.Build("lab", 5, 5));
+        Assert.True(campaign.Build("lab", 4, 3));
+        var space = campaign.LabSpace;
+        for (int day = 0; day < 26; day++) campaign.NextDay();
+        Assert.Equal(space + 50, campaign.LabSpace);
+    }
+
+    [Fact]
+    public void TheLiftAndWhatIsInUseCannotBeTakenDown()
+    {
+        var campaign = New();
+        Assert.False(campaign.CanDismantle(campaign.FacilityAt(2, 2)!));
+        Assert.False(campaign.CanDismantle(campaign.FacilityAt(3, 2)!));
+        Assert.True(campaign.CanDismantle(campaign.FacilityAt(2, 1)!));
+    }
+
+    [Fact]
+    public void ResearchThenManufacturePutsALaserPistolInTheStores()
+    {
+        var campaign = New();
+        Assert.False(campaign.Produce("laser_pistol", 1));
+        Assert.True(campaign.Assign("laser_weapons", 15));
+        for (int day = 0; day < 10 && !campaign.State.Researched.Contains("laser_weapons"); day++) campaign.NextDay();
+        Assert.True(campaign.Assign("laser_pistol", 15));
+        for (int day = 0; day < 20 && !campaign.State.Researched.Contains("laser_pistol"); day++) campaign.NextDay();
+
+        Assert.True(campaign.Produce("laser_pistol", 1));
+        Assert.True(campaign.Staff("laser_pistol", 10));
+        for (int day = 0; day < 3; day++) campaign.NextDay();
+
+        Assert.Equal(1, campaign.Stock("laser_pistol"));
+    }
+
+    [Fact]
+    public void WorkshopSpaceLimitsEngineers()
+    {
+        var campaign = New();
+        campaign.State.Researched.Add("personal_armour");
+        campaign.State.Engineers = 60;
+        Assert.True(campaign.Produce("personal_armour", 1));
+        Assert.False(campaign.Staff("personal_armour", 39));
+        Assert.True(campaign.Staff("personal_armour", 38));
+    }
+
+    [Fact]
+    public void AnAbortedMissionKeepsTheSquadAndTheStores()
+    {
+        var campaign = New();
+        var offer = AnOffer(campaign);
+        var soldiers = campaign.State.Soldiers.Count;
+        var rifles = campaign.Stock("rifle");
+        var clips = campaign.Stock("rifle_clip");
+        var battle = Deploy(campaign, offer)!;
+        campaign.BeginMission(battle);
+        Assert.True(battle.Units[0].Inventory.In(Slot.RightHand)!.Def.Id == "rifle");
+
+        battle.Abort();
+        var outcome = campaign.Finish(battle);
+
+        Assert.False(outcome.Won);
+        Assert.Equal(soldiers, campaign.State.Soldiers.Count);
+        Assert.Equal(rifles, campaign.Stock("rifle"));
+        // Loaded clips come home too.
+        Assert.Equal(clips, campaign.Stock("rifle_clip"));
+        Assert.True(campaign.State.Out is null);
+    }
+
+    [Fact]
+    public void UnresearchedAlienWeaponsCannotBeFired()
+    {
+        var campaign = New();
+        campaign.State.Stores["plasma_pistol"] = 1;
+        var battle = Deploy(campaign, AnOffer(campaign))!;
+        var unit = battle.Units[0];
+        Assert.True(battle.Equip(unit, unit.Inventory.In(Slot.RightHand)!, Slot.Ground));
+        var plasma = battle.Supply.First(i => i.Def.Id == "plasma_pistol");
+        Assert.True(battle.Equip(unit, plasma, Slot.RightHand));
+
+        Assert.False(battle.CanFire(unit, unit.Position with { Y = unit.Position.Y - 3 }, FireModeKind.Snap));
+    }
+
+    [Fact]
+    public void AResearchedSquadFiresLasersInArmour()
+    {
+        var campaign = New();
+        campaign.State.Stores["laser_rifle"] = 1;
+        campaign.State.Stores["personal_armour"] = 1;
+        var soldier = campaign.State.Soldiers[0];
+        soldier.Tu = 60;
+        Assert.True(campaign.SetArmour(soldier, "personal_armour"));
+        soldier.Loadout.Add(new CarriedItem { Id = "laser_rifle", Slot = Slot.RightHand });
+
+        var save = Deploy(campaign, AnOffer(campaign))!.Save();
+        // Put the first alien right in front of the soldier.
+        var index = save.Units.FindIndex(u => u.Faction == Faction.Alien);
+        var near = save.Units[0].Position with { Y = save.Units[0].Position.Y - 2 };
+        save.Units[index] = save.Units[index] with { Position = near };
+        var battle = Battle.Restore(save, Maps.Rules(), Maps.Armory());
+        var unit = battle.Units[0];
+
+        Assert.Equal(50, unit.Armour.Front);
+        var rounds = battle.AmmoOf(unit);
+        Assert.True(battle.CanFire(unit, near, FireModeKind.Snap));
+        Assert.True(battle.Fire(unit, battle.Units[index], FireModeKind.Snap).Count > 0);
+        Assert.Equal(rounds, battle.AmmoOf(unit));
+    }
+
+    [Fact]
+    public void ASaveInTheMiddleOfABattleCarriesOnTheSameWay()
+    {
+        var campaign = New(7);
+        var battle = Deploy(campaign, AnOffer(campaign))!;
+        campaign.BeginMission(battle);
+        for (int turn = 0; turn < 6 && battle.Winner is null; turn++) battle.EndTurn();
+
+        var text = new SaveGame(1, campaign.State, battle.Save()).Write();
+        var loaded = SaveGame.Read(text);
+        var copy = Battle.Restore(loaded.Battle!, Maps.Rules(), Maps.Armory());
+
+        Assert.Equal(campaign.State.Money, loaded.Campaign!.Money);
+        Assert.Equal(campaign.State.Out!.Soldiers.Count, loaded.Campaign!.Out!.Soldiers.Count);
+        static string Picture(Battle b) => string.Join(";", b.Units.Select(u => $"{u.Position} {u.Health} {u.Tu} {u.Inventory.Items.Count}"))
+            + string.Join(",", b.SeenAliens.OrderBy(n => n)) + b.ExploredTiles.Count + b.GroundItems.Count();
+        Assert.Equal(Picture(battle), Picture(copy));
+        for (int turn = 0; turn < 5 && battle.Winner is null; turn++)
+        {
+            battle.EndTurn();
+            copy.EndTurn();
+        }
+
+        Assert.Equal(Picture(battle), Picture(copy));
+    }
+
+    [Fact]
+    public void ADayByDayCampaignSurvivesASaveAndCarriesOnTheSameWay()
+    {
+        var campaign = New(3);
+        for (int day = 0; day < 40; day++) campaign.NextDay();
+        var copy = new Campaign(Rules(), Maps.Roster().Recruit, SaveGame.Read(new SaveGame(1, campaign.State, null).Write()).Campaign!);
+        for (int day = 0; day < 40; day++)
+        {
+            campaign.NextDay();
+            copy.NextDay();
+        }
+
+        Assert.Equal(new SaveGame(1, campaign.State, null).Write(), new SaveGame(1, copy.State, null).Write());
+    }
+}
