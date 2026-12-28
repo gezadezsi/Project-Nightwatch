@@ -30,6 +30,12 @@ public sealed record Destroyed(Unit Unit, Position At, string Terrain) : BattleE
 
 public sealed record Burned(Unit Unit, int Damage, bool Killed) : BattleEvent(Unit);
 
+public sealed record Bled(Unit Unit, int Damage, bool Killed) : BattleEvent(Unit);
+
+public sealed record Panicked(Unit Unit, PanicKind Kind) : BattleEvent(Unit);
+
+public sealed record Stunned(Unit Unit, Unit Target, int Stun, bool Out) : BattleEvent(Unit);
+
 public sealed record Turned(Unit Unit, Facing Facing) : BattleEvent(Unit);
 
 /// <summary>The state of one tactical battle.</summary>
@@ -54,7 +60,7 @@ public sealed partial class Battle
         foreach (var unit in units)
         {
             if (unit.Inventory.Items.Count == 0) Issue(unit);
-            unit.Tu = unit.MaxTu;
+            unit.Tu = unit.Active ? unit.MaxTu : 0;
         }
 
         UpdateSight();
@@ -79,7 +85,7 @@ public sealed partial class Battle
     {
         // New sets each time, so events keep their own picture.
         var visible = new HashSet<Position>();
-        var soldiers = Units.Where(u => u.Alive && u.Faction == Faction.Player).ToList();
+        var soldiers = Units.Where(u => u.Active && u.Faction == Faction.Player).ToList();
         for (int level = 0; level < Map.Levels; level++)
             for (int y = 0; y < Map.Depth; y++)
                 for (int x = 0; x < Map.Width; x++)
@@ -122,8 +128,8 @@ public sealed partial class Battle
     /// <summary>The faction left standing, or null while the battle goes on.</summary>
     public Faction? Winner =>
         Aborted ? Faction.Alien
-        : !Units.Any(u => u.Alive && u.Faction == Faction.Player) ? Faction.Alien
-        : !Units.Any(u => u.Alive && u.Faction == Faction.Alien) ? Faction.Player
+        : !Units.Any(u => u.Active && u.Faction == Faction.Player) ? Faction.Alien
+        : !Units.Any(u => u.Active && u.Faction == Faction.Alien) ? Faction.Player
         : null;
 
     /// <summary>Random recruits on the player spawns and random aliens on some of the alien spawns.</summary>
@@ -145,7 +151,7 @@ public sealed partial class Battle
         return new Battle(map, units, rules, armory, random);
     }
 
-    public Unit? UnitAt(Position position) => Units.FirstOrDefault(u => u.Alive && u.Position == position);
+    public Unit? UnitAt(Position position) => Units.FirstOrDefault(u => u.Active && u.Position == position);
 
     public bool IsFree(Position position) => Map.Walkable(position) && UnitAt(position) is null;
 
@@ -183,7 +189,7 @@ public sealed partial class Battle
             var before = _seenAliens;
             Emit(events, new Moved(unit, step.To, unit.Facing));
             React(unit, events);
-            if (!unit.Alive) break;
+            if (!unit.Active) break;
             if (unit.Faction == Faction.Player && !_seenAliens.IsSubsetOf(before)) break;
         }
 
@@ -245,7 +251,7 @@ public sealed partial class Battle
     }
 
     public bool CanFire(Unit unit, Position target, FireModeKind kind) =>
-        unit.Alive && AmmoOf(unit) > 0 && FireCost(unit, target, kind) is { } cost && unit.Tu >= cost;
+        unit.Active && AmmoOf(unit) > 0 && FireCost(unit, target, kind) is { } cost && unit.Tu >= cost;
 
     public bool OneHanded(Unit unit) =>
         WeaponOf(unit) is { TwoHanded: true }
@@ -261,7 +267,7 @@ public sealed partial class Battle
     public IReadOnlyList<BattleEvent> Fire(Unit shooter, Unit target, FireModeKind kind)
     {
         var events = new List<BattleEvent>();
-        if (!target.Alive || target == shooter || !CanFire(shooter, target.Position, kind)) return events;
+        if (!target.Active || target == shooter || !CanFire(shooter, target.Position, kind)) return events;
 
         var facing = shooter.Facing;
         TurnTo(shooter, target.Position);
@@ -283,23 +289,28 @@ public sealed partial class Battle
         var aim = Point.At(target.Position, Sight.HeightOf(Rules, target) / 2);
 
         for (int i = 0; i < bullets && item.Rounds > 0 && shooter.Active; i++)
+            FireBullet(shooter, item, mode, aim, events);
+    }
+
+    private void FireBullet(Unit shooter, Item item, FireMode mode, Point aim, List<BattleEvent> events)
+    {
+        var weapon = Armory.Weapons[item.Def.Id];
+        item.Rounds--;
+        var from = Point.At(shooter.Position, Sight.EyeOf(Rules, shooter));
+        var heading = Shooting.Stray(Rules, Shooting.Accuracy(Rules, shooter, mode, OneHanded(shooter)), from, aim, Random);
+        var hit = Sight.Trace(this, from, heading, Rules.ShotRange, shooter);
+        var damage = hit.Unit is null ? 0 : Hurt(hit.Unit, weapon.Power, shooter.Position, Eased ? Rules.EasedDamage : Rules.Damage, shooter);
+        Emit(events, new Fired(shooter, from, hit.Point, hit.Unit, damage, hit.Unit is { Alive: false }));
+        if (hit.Obstacle == Obstacle.Wall)
         {
-            item.Rounds--;
-            var from = Point.At(shooter.Position, Sight.EyeOf(Rules, shooter));
-            var heading = Shooting.Stray(Rules, Shooting.Accuracy(Rules, shooter, mode, OneHanded(shooter)), from, aim, Random);
-            var hit = Sight.Trace(this, from, heading, Rules.ShotRange, shooter);
-            var damage = hit.Unit is null ? 0 : Hurt(hit.Unit, weapon.Power, shooter.Position, Eased ? Rules.EasedDamage : Rules.Damage);
-            Emit(events, new Fired(shooter, from, hit.Point, hit.Unit, damage, hit.Unit is { Alive: false }));
-            if (hit.Obstacle == Obstacle.Wall)
-            {
-                var wall = new Position((int)Math.Floor(hit.Point.X + 0.5), (int)Math.Floor(hit.Point.Y + 0.5), (int)Math.Floor(hit.Point.Z));
-                Damage(shooter, wall, weapon.Power * Rules.BulletTerrainPercent.Roll(Random) / 100, events);
-            }
+            var wall = new Position((int)Math.Floor(hit.Point.X + 0.5), (int)Math.Floor(hit.Point.Y + 0.5), (int)Math.Floor(hit.Point.Z));
+            Damage(shooter, wall, weapon.Power * Rules.BulletTerrainPercent.Roll(Random) / 100, events);
         }
     }
 
-    private int Hurt(Unit target, int power, Position from, Range roll)
+    private int Hurt(Unit target, int power, Position from, Range roll, Unit? by)
     {
+        var was = target.Active;
         var impact = power * roll.Roll(Random) / 100;
         var side = Shooting.SideHit(target, from);
         var armour = side switch
@@ -318,8 +329,10 @@ public sealed partial class Battle
             ArmourSide.Sides => target.Armour with { Sides = left },
             _ => target.Armour with { Rear = left },
         };
+        var alive = target.Alive;
         target.Health = Math.Max(0, target.Health - loss);
-        if (!target.Alive) DropAll(target);
+        Suffer(target, loss);
+        if ((alive && !target.Alive) || (was && !target.Active)) Fall(target, by);
         return loss;
     }
 
@@ -332,10 +345,10 @@ public sealed partial class Battle
     /// </summary>
     private void React(Unit actor, List<BattleEvent> events)
     {
-        while (actor.Alive)
+        while (actor.Active)
         {
             var watcher = Units
-                .Where(w => w.Alive && w.Faction != actor.Faction
+                .Where(w => w.Active && w.Faction != actor.Faction
                     && ReactionScore(w) >= ReactionScore(actor)
                     && AmmoOf(w) > 0 && WeaponOf(w)?.Snap is { } snap && w.Tu >= Shooting.Cost(w, snap)
                     && Sight.CanSee(this, w, actor))
@@ -353,11 +366,15 @@ public sealed partial class Battle
         var events = new List<BattleEvent>();
         BurnFuses(Units[0], events);
         Refill(Faction.Alien);
+        Recover(Faction.Alien, events);
+        CheckPanic(Faction.Alien, events);
         foreach (var alien in Units.Where(u => u.Faction == Faction.Alien).ToList())
-            if (Winner is null) _ai.Act(alien, events);
+            if (Winner is null && alien.Active) _ai.Act(alien, events);
         BurnFuses(Units[0], events);
         AgeHazards(events);
         Refill(Faction.Player);
+        Recover(Faction.Player, events);
+        CheckPanic(Faction.Player, events);
         Turn++;
         return events;
     }
@@ -367,7 +384,7 @@ public sealed partial class Battle
     {
         foreach (var unit in Units.Where(u => u.Faction == faction))
         {
-            unit.Tu = unit.MaxTu;
+            unit.Tu = unit.Active ? unit.MaxTu : 0;
             unit.Energy = Math.Min(unit.Type.Energy, unit.Energy + unit.Type.Tu / 3);
         }
     }

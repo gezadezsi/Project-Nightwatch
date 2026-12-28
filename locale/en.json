@@ -58,5 +58,20 @@
   "throw.throw": "5  Throw {0}  {1} TU",
   "battle.throwWhere": "Click where to throw",
   "battle.noThrow": "Too far, or not enough TU",
-  "item.smoke_grenade": "Smoke grenade"
+  "item.smoke_grenade": "Smoke grenade",
+  "battle.condition": "Morale {0}   Stun {1}   Fatal wounds {2}",
+  "item.medikit": "Medikit",
+  "item.stun_rod": "Stun rod",
+  "aid.heal": "6  Heal ({0})  {1} TU",
+  "aid.stimulant": "7  Stimulant ({0})  {1} TU",
+  "aid.painkiller": "8  Painkiller ({0})  {1} TU",
+  "aid.stun": "9  Stun  {0} TU",
+  "battle.aidWho": "Click yourself or a soldier next to you",
+  "battle.stunWho": "Click an alien next to you",
+  "battle.outOfReach": "Out of reach, or not enough TU",
+  "battle.treated": "Treated",
+  "battle.noTreat": "Nothing to treat there, or out of reach",
+  "panic.freeze": "Frozen!",
+  "panic.flee": "Panic!",
+  "panic.berserk": "Berserk!"
 }

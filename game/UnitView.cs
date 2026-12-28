@@ -39,6 +39,13 @@ public partial class UnitView : Node3D
         tween.Parallel().TweenProperty(_body, "position:y", 0.4f, 0.3);
     }
 
+    /// <summary>Gets a unit that came round back on its feet.</summary>
+    public void Rise()
+    {
+        _body.Position = Vector3.Zero;
+        Show(Unit.Facing, Unit.Kneeling);
+    }
+
     public void Show(Facing facing, bool kneeling)
     {
         _body.Rotation = new Vector3(0, -(int)facing * Mathf.Pi / 4, 0);

@@ -44,7 +44,8 @@ public sealed partial class Battle
             {
                 var damage = Math.Min(unit.Health, Rules.FireDamage.Roll(Random));
                 unit.Health -= damage;
-                if (!unit.Alive) DropAll(unit);
+                Suffer(unit, damage);
+                if (!unit.Alive) Fall(unit, null);
                 Emit(events, new Burned(unit, damage, !unit.Alive));
             }
 
@@ -52,6 +53,10 @@ public sealed partial class Battle
                 if (Random.Range(1, 100) <= Rules.FireSpreadPercent)
                     Ignite(tile with { X = tile.X + dx, Y = tile.Y + dy });
         }
+
+        // Smoke slowly chokes soldiers without sealed armour. Aliens are unharmed.
+        foreach (var unit in Units.Where(u => u.Faction == Faction.Player && u.Active && _smoke.ContainsKey(u.Position)).ToList())
+            AddStun(unit, Rules.SmokeStun.Roll(Random), null);
 
         foreach (var cloud in new[] { _smoke, _fire })
             foreach (var tile in cloud.Keys.ToList())

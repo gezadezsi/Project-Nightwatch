@@ -32,6 +32,9 @@ public partial class BattleScene : Node3D
     private readonly HashSet<int> _fallen = new();
     private readonly Dictionary<string, Button> _throwButtons = new();
     private bool _throwing;
+    private readonly Dictionary<string, Button> _aidButtons = new();
+    private MedikitUse? _aid;
+    private bool _stunning;
     private CanvasLayer _layer = null!;
     private Control? _inventory;
     private readonly Node3D _items = new();
@@ -122,16 +125,35 @@ public partial class BattleScene : Node3D
             _fireButtons[kind] = button;
         }
 
+        // Actions with what is in hand sit above the fire modes, clear of the End turn button.
+        var held = new HBoxContainer();
+        layer.AddChild(held);
         foreach (var (name, action) in new (string, System.Action)[] { ("prime0", () => Prime(0)), ("prime1", () => Prime(1)), ("throw", ChooseThrow) })
         {
             var button = new Button { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(150, 48), Visible = false };
             button.Pressed += action;
-            fire.AddChild(button);
+            held.AddChild(button);
             _throwButtons[name] = button;
+        }
+
+        foreach (var (name, action) in new (string, System.Action)[]
+        {
+            ("heal", () => ChooseAid(MedikitUse.Heal)),
+            ("stimulant", () => ChooseAid(MedikitUse.Stimulant)),
+            ("painkiller", () => ChooseAid(MedikitUse.Painkiller)),
+            ("stun", ChooseStun),
+        })
+        {
+            var button = new Button { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(190, 48), Visible = false };
+            button.Pressed += action;
+            held.AddChild(button);
+            _aidButtons[name] = button;
         }
 
         fire.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft, Control.LayoutPresetMode.Minsize, 12);
         fire.Position += new Vector2(0, -36);
+        held.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft, Control.LayoutPresetMode.Minsize, 12);
+        held.Position += new Vector2(0, -140);
 
         foreach (var unit in _battle.Units)
         {
@@ -150,6 +172,8 @@ public partial class BattleScene : Node3D
         _selected = unit;
         _fireMode = null;
         _throwing = false;
+        _aid = null;
+        _stunning = false;
         ClearPath();
         foreach (var view in _units) view.Selected = view.Unit == unit;
         _unitLabel.Text = unit is null ? _text.Text("battle.none") : _text.Text("battle.unit", unit.Number);
@@ -161,6 +185,7 @@ public partial class BattleScene : Node3D
     private void UpdateStats() =>
         _statsLabel.Text = _selected is { } unit
             ? _text.Text("battle.stats", unit.Tu, unit.MaxTu, unit.Energy, unit.Type.Energy, unit.Health, unit.Type.Health, _battle.AmmoOf(unit))
+              + "\n" + _text.Text("battle.condition", unit.Morale, unit.Stun, unit.Wounds.Count)
             : "";
 
     private void UpdateThrowButtons()
@@ -179,6 +204,73 @@ public partial class BattleScene : Node3D
 
         _throwButtons["throw"].Text = _text.Text("throw.throw", _text.Text($"item.{item.Def.Id}"), _battle.ThrowCost(_selected!));
         _throwButtons["throw"].Disabled = _selected!.Tu < _battle.ThrowCost(_selected);
+    }
+
+    private void UpdateAidButtons()
+    {
+        var kit = _selected is null ? null : _battle.Held(_selected, ItemKind.Medikit);
+        foreach (var (name, key, left) in new[]
+        {
+            ("heal", "aid.heal", kit?.Heals), ("stimulant", "aid.stimulant", kit?.Stimulants), ("painkiller", "aid.painkiller", kit?.Painkillers),
+        })
+        {
+            _aidButtons[name].Visible = kit is not null;
+            if (kit is null) continue;
+            _aidButtons[name].Text = _text.Text(key, left!.Value, _battle.Rules.MedikitTu);
+            _aidButtons[name].Disabled = left == 0 || _selected!.Tu < _battle.Rules.MedikitTu;
+        }
+
+        var rod = _selected is not null && _battle.Held(_selected, ItemKind.Melee) is not null;
+        _aidButtons["stun"].Visible = rod;
+        if (!rod) return;
+        _aidButtons["stun"].Text = _text.Text("aid.stun", _battle.StunRodCost(_selected!));
+        _aidButtons["stun"].Disabled = _selected!.Tu < _battle.StunRodCost(_selected);
+    }
+
+    private void ChooseAid(MedikitUse use)
+    {
+        if (_busy || _selected is null || _battle.Held(_selected, ItemKind.Medikit) is null) return;
+        Select(_selected);
+        _aid = use;
+        _costLabel.Text = _text.Text("battle.aidWho");
+    }
+
+    private void ChooseStun()
+    {
+        if (_busy || _selected is null || _battle.Held(_selected, ItemKind.Melee) is null) return;
+        Select(_selected);
+        _stunning = true;
+        _costLabel.Text = _text.Text("battle.stunWho");
+    }
+
+    /// <summary>The next click after choosing a medikit use or the stun rod.</summary>
+    private void ApplyTo(Unit? target)
+    {
+        var user = _selected!;
+        if (_stunning)
+        {
+            var events = target is null ? new List<BattleEvent>() : _battle.Stun(user, target);
+            Select(user);
+            if (events.Count == 0) _costLabel.Text = _text.Text("battle.outOfReach");
+            else Play(events);
+            return;
+        }
+
+        var done = target is not null && _battle.UseMedikit(user, target, _aid!.Value);
+        Select(user);
+        _costLabel.Text = _text.Text(done ? "battle.treated" : "battle.noTreat");
+        foreach (var view in _units) Settle(view);
+        Refresh();
+    }
+
+    /// <summary>Lays down whoever is out and lifts whoever has come round.</summary>
+    private void Settle(UnitView view)
+    {
+        if (!view.Unit.Active)
+        {
+            if (_fallen.Add(view.Unit.Number)) view.Die();
+        }
+        else if (_fallen.Remove(view.Unit.Number)) view.Rise();
     }
 
     private void Prime(int timer)
@@ -214,6 +306,7 @@ public partial class BattleScene : Node3D
     private void UpdateFireButtons()
     {
         UpdateThrowButtons();
+        UpdateAidButtons();
         foreach (var (kind, button) in _fireButtons)
         {
             var mode = _selected is not null && _battle.WeaponOf(_selected) is { } weapon ? Shooting.ModeOf(weapon, kind) : null;
@@ -359,6 +452,11 @@ public partial class BattleScene : Node3D
         }
 
         var unit = UnitAt(mouse);
+        if (_selected is not null && (_aid is not null || _stunning))
+        {
+            ApplyTo(unit);
+            return;
+        }
         if (unit is { Faction: Faction.Alien })
         {
             if (_selected is not null && _fireMode is { } kind) Shoot(_selected, unit, kind);
@@ -366,7 +464,8 @@ public partial class BattleScene : Node3D
         }
         if (unit is not null || _selected is null || TileAt(mouse) is not { } tile)
         {
-            Select(unit);
+            // The unconscious can be treated but not ordered about.
+            Select(unit is { Active: true } ? unit : null);
             return;
         }
 
@@ -470,6 +569,20 @@ public partial class BattleScene : Node3D
                         ShowDamage(burned.Unit, ViewOf(burned.Unit).Position, burned.Damage, burned.Killed)));
                     tween.TweenInterval(0.3);
                     break;
+                case Bled bled:
+                    tween.TweenCallback(Callable.From(() =>
+                        ShowDamage(bled.Unit, ViewOf(bled.Unit).Position, bled.Damage, bled.Killed)));
+                    tween.TweenInterval(0.3);
+                    break;
+                case Panicked panic:
+                    tween.TweenCallback(Callable.From(() => ShowPanic(panic)));
+                    tween.TweenInterval(1.0);
+                    break;
+                case Stunned stunned:
+                    tween.TweenCallback(Callable.From(() =>
+                        ShowDamage(stunned.Target, ViewOf(stunned.Target).Position, stunned.Stun, false)));
+                    tween.TweenInterval(0.4);
+                    break;
                 case Exploded blast:
                     tween.TweenCallback(Callable.From(() => ShowBlast(blast)));
                     tween.TweenInterval(0.7);
@@ -494,7 +607,8 @@ public partial class BattleScene : Node3D
             _busy = false;
             // Follow a soldier who changed floor.
             ShowLevel(follow?.Position.Level ?? _level);
-            if (_selected is { Alive: false }) Select(null);
+            foreach (var view in _units) Settle(view);
+            if (_selected is { Active: false }) Select(null);
             else Select(_selected);
             Refresh();
             if (_battle.Winner is { } winner) ShowResult(winner);
@@ -577,7 +691,26 @@ public partial class BattleScene : Node3D
         };
         AddChild(number);
         GetTree().CreateTimer(1.0).Timeout += number.QueueFree;
-        if (killed && _fallen.Add(hit.Number)) ViewOf(hit).Die();
+        if ((killed || !hit.Active) && _fallen.Add(hit.Number)) ViewOf(hit).Die();
+    }
+
+    private void ShowPanic(Panicked panic)
+    {
+        // Aliens nobody can see panic unnoticed.
+        var view = ViewOf(panic.Unit);
+        if (!IsShown(view)) return;
+        var sign = new Label3D
+        {
+            Text = _text.Text($"panic.{panic.Kind.ToString().ToLowerInvariant()}"),
+            Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+            NoDepthTest = true,
+            FontSize = 72,
+            OutlineSize = 20,
+            Modulate = new Color("ffd23f"),
+            Position = view.Position + new Vector3(0, 2.4f, 0),
+        };
+        AddChild(sign);
+        GetTree().CreateTimer(1.2).Timeout += sign.QueueFree;
     }
 
     private void ShowThrow(Thrown thrown)
@@ -725,5 +858,9 @@ public partial class BattleScene : Node3D
         else if (key.PhysicalKeycode == Key.Key3) ChooseFire(FireModeKind.Auto);
         else if (key.PhysicalKeycode == Key.Key4) Prime(0);
         else if (key.PhysicalKeycode == Key.Key5) ChooseThrow();
+        else if (key.PhysicalKeycode == Key.Key6) ChooseAid(MedikitUse.Heal);
+        else if (key.PhysicalKeycode == Key.Key7) ChooseAid(MedikitUse.Stimulant);
+        else if (key.PhysicalKeycode == Key.Key8) ChooseAid(MedikitUse.Painkiller);
+        else if (key.PhysicalKeycode == Key.Key9) ChooseStun();
     }
 }

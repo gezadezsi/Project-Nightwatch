@@ -69,7 +69,7 @@ public static class Sight
             if (!units) continue;
             foreach (var unit in battle.Units)
             {
-                if (unit == self || !unit.Alive || unit.Position.Level != cell.Level) continue;
+                if (unit == self || !unit.Active || unit.Position.Level != cell.Level) continue;
                 double ux = point.X - unit.Position.X, uy = point.Y - unit.Position.Y;
                 if (ux * ux + uy * uy <= battle.Rules.UnitRadius * battle.Rules.UnitRadius
                     && point.Z - unit.Position.Level <= HeightOf(battle.Rules, unit))
@@ -95,7 +95,7 @@ public static class Sight
 
     public static bool CanSee(Battle battle, Unit observer, Unit target)
     {
-        if (!observer.Alive || !target.Alive || !InView(battle.Rules, observer, target.Position)) return false;
+        if (!observer.Active || !target.Active || !InView(battle.Rules, observer, target.Position)) return false;
 
         var eye = Point.At(observer.Position, EyeOf(battle.Rules, observer));
         var height = HeightOf(battle.Rules, target);
