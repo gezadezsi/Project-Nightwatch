@@ -53,7 +53,7 @@ public partial class TitleScreen : Control
         column.MoveChild(language, quit.GetIndex());
 
         var text = GameFiles.LoadText();
-        text.Use(OS.GetLocaleLanguage());
+        text.Use(Settings.Language);
 
         void Refresh()
         {
@@ -65,6 +65,7 @@ public partial class TitleScreen : Control
         language.Pressed += () =>
         {
             text.Next();
+            Settings.Language = text.Language;
             Refresh();
         };
         Refresh();

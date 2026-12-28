@@ -2,5 +2,7 @@
   "language.name": "English",
   "title.start": "Test map",
   "title.quit": "Quit",
-  "title.language": "Language: {0}"
+  "title.language": "Language: {0}",
+  "battle.level": "Level {0} of {1}",
+  "battle.help": "Right-drag, Q/E: rotate   WASD: move   Wheel: zoom   R/F: level   Esc: menu"
 }
