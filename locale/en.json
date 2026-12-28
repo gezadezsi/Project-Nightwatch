@@ -19,5 +19,10 @@
   "battle.target": "Click an alien to fire",
   "battle.noTu": "Not enough TU to turn and fire",
   "title.eased": "Softer firearm damage",
-  "battle.alienTurn": "Alien turn..."
+  "battle.alienTurn": "Alien turn...",
+  "result.won": "Victory",
+  "result.lost": "Defeat",
+  "result.summary": "Turn {0}. Soldiers alive: {1} of {2}",
+  "result.again": "New battle",
+  "result.menu": "Main menu"
 }

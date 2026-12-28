@@ -127,7 +127,7 @@ R = \lfloor \text{Reactions} \times \text{TU}_{current} / \text{TU}_{max} \rfloo
 - A soldier stops when a new alien comes into sight (Memory).
 - A shot is aimed at a unit, not at an empty tile.
 - Reloading costs 15 TU (key L). Spare clips are not counted until the M3 inventory.
-- Alien AI: shoot what it sees (auto up to 4 tiles, aimed from 10, else snap), else walk to where a soldier was seen or heard, else patrol. From turn 8 aliens with no lead go looking for the squad.
+- Alien AI: shoot what it sees (auto up to 4 tiles, aimed from 10, else snap; from more than 7 tiles first step closer), else walk to where a soldier was seen or heard, else patrol. From turn 8 aliens with no lead go looking for the squad.
 
 ## Damage, armour, wounds and recovery
 

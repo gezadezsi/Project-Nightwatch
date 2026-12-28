@@ -25,6 +25,8 @@ internal sealed class AlienAi(Battle battle)
 
             if (Target(alien) is { } target)
             {
+                // Close in from far away first, then shoot with the TU kept back.
+                if (Distance(alien.Position, target.Position) > battle.Rules.AiEngageRange && Advance(alien, events)) continue;
                 if (!ShootAt(alien, target, events)) return;
             }
             else if (!Advance(alien, events))
