@@ -69,7 +69,7 @@ public static class GameFiles
     public static Campaign ResumeCampaign(CampaignState state) =>
         new(LoadCampaignRules(), LoadRoster().Recruit, LoadWorld(), LoadCoast(), state);
 
-    public static Battle? Deploy(Campaign campaign, Offer offer) => campaign.Deploy(offer, campaign.Squad, LoadMissions(),
+    public static Battle? Deploy(Campaign campaign, Offer offer) => campaign.Deploy(offer, campaign.SquadFor(offer), LoadMissions(),
         Read("data/terrain.json"), LoadRoster(), LoadCombat(), LoadArmory());
 
     private static string Read(string name)

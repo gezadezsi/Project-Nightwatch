@@ -290,5 +290,6 @@
   "hint.base": "Research opens new equipment, the workshop builds it, and everything costs money at the end of the month. Buy clips before you run out.",
   "hint.equip": "Pick a soldier, click an item, then click where it should go. Spare clips matter.",
   "hint.battle": "Every action costs time units (TU). Keep some back and your soldiers may fire during the alien turn. Kneeling improves aim. Night and smoke hide both sides.",
-  "hint.psi": "This soldier can attack minds. Fear drains morale; control turns an alien against its own side. The weak-minded are easier targets."
+  "hint.psi": "This soldier can attack minds. Fear drains morale; control turns an alien against its own side. The weak-minded are easier targets.",
+  "globe.overrun": "Nobody can fight: the base is lost"
 }

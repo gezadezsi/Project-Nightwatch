@@ -107,4 +107,30 @@ public class WarTests
         for (int day = 0; day < 60; day++) campaign.NextDay();
         Assert.True(campaign.State.Soldiers.All(s => s.PsiSkill > 0));
     }
+
+    [Fact]
+    public void ABaseWithNobodyAbleToStandFallsInsteadOfWaitingForEver()
+    {
+        var c = New();
+        c.LaunchAssault();
+        for (int i = 0; i < 100000 && c.State.Assault == 0; i++) c.Advance(60);
+        foreach (var soldier in c.State.Soldiers) soldier.WoundedDays = 5;
+
+        Assert.Equal(0, c.SquadFor(c.SiteReached!).Count);
+        c.Overrun();
+
+        Assert.Equal("lost.base", c.State.Lost);
+        Assert.Null(c.SiteReached);
+    }
+
+    [Fact]
+    public void ReservesDefendTheBaseWhenNobodyElseCan()
+    {
+        var c = New();
+        c.LaunchAssault();
+        for (int i = 0; i < 100000 && c.State.Assault == 0; i++) c.Advance(60);
+        foreach (var soldier in c.State.Soldiers) soldier.Reserve = true;
+
+        Assert.True(c.SquadFor(c.SiteReached!).Count > 0);
+    }
 }

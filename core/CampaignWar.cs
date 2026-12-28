@@ -47,6 +47,21 @@ public sealed partial class Campaign
             LaunchAssault();
     }
 
+    /// <summary>Who goes on a mission. To defend the base, reserves fight too if nobody else can.</summary>
+    public IReadOnlyList<int> SquadFor(Offer offer) => offer.Mission == "base_defence" && Squad.Count == 0
+        ? Fit.Take(Rules.Personnel.MaxSquad).Select(s => s.Number).ToList()
+        : Squad;
+
+    /// <summary>The base is attacked and not one soldier can stand: it falls without a fight.</summary>
+    public void Overrun()
+    {
+        if (State.Assault == 0 || State.Out is not null || Fit.Any()) return;
+        State.Offers.RemoveAll(o => o.Ufo == State.Assault);
+        State.Ufos.RemoveAll(u => u.Number == State.Assault);
+        State.Assault = 0;
+        State.Lost = "lost.base";
+    }
+
     /// <summary>A destroyer heads for our base. It can still be shot down on the way.</summary>
     public UfoState LaunchAssault()
     {
