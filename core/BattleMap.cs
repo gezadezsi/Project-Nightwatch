@@ -15,11 +15,14 @@ public sealed record Terrain(string Id, string Symbol, int Tu, string? Link = nu
 public sealed class BattleMap
 {
     private sealed record TerrainFile(int Version, List<Terrain> Terrain);
-    private sealed record MapFile(int Version, List<List<string>> Levels);
+    private sealed record MapFile(int Version, List<List<string>> Levels, List<Position>? Spawns = null);
 
     private readonly Terrain[,,] _tiles;
 
     private BattleMap(Terrain[,,] tiles) => _tiles = tiles;
+
+    /// <summary>Where the player's soldiers start.</summary>
+    public IReadOnlyList<Position> Spawns { get; private set; } = [];
 
     public int Width => _tiles.GetLength(0);
     public int Depth => _tiles.GetLength(1);
@@ -58,6 +61,11 @@ public sealed class BattleMap
                         ? t
                         : throw new DataException($"{source}: unknown symbol '{map.Levels[level][y][x]}'.");
 
-        return new BattleMap(tiles);
+        var result = new BattleMap(tiles);
+        result.Spawns = map.Spawns ?? [];
+        if (result.Spawns.Any(p => !result.Walkable(p)) || result.Spawns.Distinct().Count() != result.Spawns.Count)
+            throw new DataException($"{source}: every spawn must be its own walkable tile.");
+
+        return result;
     }
 }

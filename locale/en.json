@@ -4,5 +4,8 @@
   "title.quit": "Quit",
   "title.language": "Language: {0}",
   "battle.level": "Level {0} of {1}",
-  "battle.help": "Right-drag, Q/E: rotate   WASD: move   Wheel: zoom   R/F: level   Esc: menu"
+  "battle.help": "Right-drag, Q/E: rotate   WASD: move   Wheel: zoom   R/F: level   Esc: menu",
+  "battle.unit": "Soldier {0}",
+  "battle.stats": "TU {0}/{1}   Energy {2}/{3}",
+  "battle.none": "Click a soldier to select"
 }
