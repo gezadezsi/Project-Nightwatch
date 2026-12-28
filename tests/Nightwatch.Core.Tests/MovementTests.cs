@@ -4,10 +4,10 @@ using Xunit;
 
 public class MovementTests
 {
-    private static readonly UnitType Soldier = new("test", 55, 55);
+    private static readonly UnitType Soldier = Maps.Soldier();
 
     private static Battle Start(BattleMap map, params Position[] at) =>
-        new(map, at.Select((p, i) => new Unit(i + 1, Soldier, p)).ToList());
+        new(map, at.Select((p, i) => new Unit(i + 1, Soldier, p)).ToList(), Maps.Rules());
 
     [Fact]
     public void StraightAndDiagonalStepsCostTuAndHalfAsEnergy()

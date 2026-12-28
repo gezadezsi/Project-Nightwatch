@@ -5,7 +5,7 @@ using Nightwatch.Core;
 
 namespace Nightwatch.Game;
 
-/// <summary>The tactical view of the M1 test building.</summary>
+/// <summary>The tactical view of a battle.</summary>
 public partial class BattleScene : Node3D
 {
     private Battle _battle = null!;
@@ -17,7 +17,7 @@ public partial class BattleScene : Node3D
     private Label _costLabel = null!;
     private readonly Node3D _path = new();
     private Position? _goal;
-    private bool _moving;
+    private bool _busy;
     private MapView _view = null!;
     private CameraRig _camera = null!;
     private Localizer _text = null!;
@@ -27,7 +27,7 @@ public partial class BattleScene : Node3D
 
     public override void _Ready()
     {
-        _battle = GameFiles.LoadBattle("test-building");
+        _battle = GameFiles.LoadBattle("farm", 3, Settings.NewSeed());
         _map = _battle.Map;
         _view = new MapView();
         AddChild(_view);
@@ -49,7 +49,7 @@ public partial class BattleScene : Node3D
         var max = new Vector2((_map.Width - 1) * MapView.TileSize, (_map.Depth - 1) * MapView.TileSize);
         _camera = new CameraRig();
         AddChild(_camera);
-        _camera.Setup(new Vector3(max.X / 2, 0, max.Y / 2), Vector2.Zero, max);
+        _camera.Setup(new Vector3(max.X / 2, 0, max.Y * 0.65f), Vector2.Zero, max);
 
         _text = GameFiles.LoadText();
         _text.Use(Settings.Language);
@@ -61,8 +61,9 @@ public partial class BattleScene : Node3D
         _unitLabel = AddLabel();
         _statsLabel = AddLabel();
         _costLabel = AddLabel();
-        var help = AddLabel();
-        help.Text = _text.Text("battle.help");
+        var help = new Label { Text = _text.Text("battle.help") };
+        layer.AddChild(help);
+        help.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft, Control.LayoutPresetMode.Minsize, 12);
 
         // No keyboard focus, so game keys never press the button.
         var endTurn = new Button { Text = _text.Text("battle.endTurn"), FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(160, 48) };
@@ -97,6 +98,8 @@ public partial class BattleScene : Node3D
             ? _text.Text("battle.stats", unit.Tu, unit.Type.Tu, unit.Energy, unit.Type.Energy)
             : "";
 
+    private UnitView ViewOf(Unit unit) => _units.First(v => v.Unit == unit);
+
     private void ClearPath()
     {
         _goal = null;
@@ -105,16 +108,18 @@ public partial class BattleScene : Node3D
 
     private void EndTurn()
     {
-        if (_moving) return;
-        _battle.EndTurn();
+        if (_busy) return;
+        var events = _battle.EndTurn();
         Select(_selected);
+        Play(events);
     }
 
     private void Click(Vector2 mouse)
     {
-        if (_moving) return;
+        if (_busy) return;
 
         var unit = UnitAt(mouse);
+        if (unit is { Faction: Faction.Alien }) return;
         if (unit is not null || _selected is null || TileAt(mouse) is not { } tile)
         {
             Select(unit);
@@ -164,25 +169,51 @@ public partial class BattleScene : Node3D
 
     private void Walk(Unit unit, Position goal)
     {
-        var steps = _battle.Move(unit, goal);
+        var events = _battle.Move(unit, goal);
         Select(unit);
-        if (steps.Count == 0) return;
+        Play(events);
+    }
 
-        var view = _units.First(v => v.Unit == unit);
+    /// <summary>Shows what happened, one event after another. Input waits until it is done.</summary>
+    private void Play(IReadOnlyList<BattleEvent> events)
+    {
+        if (events.Count == 0) return;
+
         var tween = CreateTween();
-        foreach (var step in steps)
-        {
-            tween.TweenProperty(view, "position", MapView.ToWorld(step.To), 0.18);
-            tween.TweenCallback(Callable.From(() => view.Visible = step.To.Level <= _level));
-        }
+        foreach (var e in events)
+            switch (e)
+            {
+                case Moved moved:
+                    var view = ViewOf(moved.Unit);
+                    tween.TweenCallback(Callable.From(() => view.Show(moved.Facing, false)));
+                    tween.TweenProperty(view, "position", MapView.ToWorld(moved.To), 0.18);
+                    tween.TweenCallback(Callable.From(() => view.Visible = moved.To.Level <= _level));
+                    break;
+            }
 
-        _moving = true;
+        _busy = true;
+        var follow = events[^1] is Moved last && last.Unit == _selected ? _selected : null;
         tween.Finished += () =>
         {
-            _moving = false;
+            _busy = false;
             // Follow a soldier who changed floor.
-            ShowLevel(unit.Position.Level);
+            ShowLevel(follow?.Position.Level ?? _level);
         };
+    }
+
+    private void Kneel()
+    {
+        if (_busy || _selected is null || !_battle.ToggleKneel(_selected)) return;
+        ViewOf(_selected).Show(_selected.Facing, _selected.Kneeling);
+        Select(_selected);
+    }
+
+    private void TurnToMouse()
+    {
+        if (_busy || _selected is null || TileAt(GetViewport().GetMousePosition()) is not { } tile) return;
+        _battle.TurnTo(_selected, tile);
+        ViewOf(_selected).Show(_selected.Facing, _selected.Kneeling);
+        Select(_selected);
     }
 
     /// <summary>The tile under the mouse on the visible level.</summary>
@@ -239,5 +270,7 @@ public partial class BattleScene : Node3D
         if (key.Keycode == Key.Escape) GetTree().ChangeSceneToFile("res://TitleScreen.tscn");
         else if (key.PhysicalKeycode == Key.R) ShowLevel(_level + 1);
         else if (key.PhysicalKeycode == Key.F) ShowLevel(_level - 1);
+        else if (key.PhysicalKeycode == Key.K) Kneel();
+        else if (key.PhysicalKeycode == Key.T) TurnToMouse();
     }
 }

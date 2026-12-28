@@ -15,7 +15,7 @@ public sealed record Terrain(string Id, string Symbol, int Tu, string? Link = nu
 public sealed class BattleMap
 {
     private sealed record TerrainFile(int Version, List<Terrain> Terrain);
-    private sealed record MapFile(int Version, List<List<string>> Levels, List<Position>? Spawns = null);
+    private sealed record MapFile(int Version, List<List<string>> Levels, List<Position>? Spawns = null, List<Position>? AlienSpawns = null);
 
     private readonly Terrain[,,] _tiles;
 
@@ -23,6 +23,9 @@ public sealed class BattleMap
 
     /// <summary>Where the player's soldiers start.</summary>
     public IReadOnlyList<Position> Spawns { get; private set; } = [];
+
+    /// <summary>Places where aliens may start.</summary>
+    public IReadOnlyList<Position> AlienSpawns { get; private set; } = [];
 
     public int Width => _tiles.GetLength(0);
     public int Depth => _tiles.GetLength(1);
@@ -63,7 +66,9 @@ public sealed class BattleMap
 
         var result = new BattleMap(tiles);
         result.Spawns = map.Spawns ?? [];
-        if (result.Spawns.Any(p => !result.Walkable(p)) || result.Spawns.Distinct().Count() != result.Spawns.Count)
+        result.AlienSpawns = map.AlienSpawns ?? [];
+        var all = result.Spawns.Concat(result.AlienSpawns).ToList();
+        if (all.Any(p => !result.Walkable(p)) || all.Distinct().Count() != all.Count)
             throw new DataException($"{source}: every spawn must be its own walkable tile.");
 
         return result;

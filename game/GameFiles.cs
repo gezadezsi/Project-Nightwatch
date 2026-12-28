@@ -21,8 +21,12 @@ public static class GameFiles
     public static BattleMap LoadMap(string name) =>
         BattleMap.Load(Read("data/terrain.json"), Read($"data/maps/{name}.json"), $"data/maps/{name}.json");
 
-    public static Battle LoadBattle(string map) =>
-        Battle.Start(LoadMap(map), UnitType.Load(Read("data/units.json"), "data/units.json")["test_soldier"]);
+    public static Battle LoadBattle(string map, int aliens, ulong seed) => Battle.Start(
+        LoadMap(map),
+        UnitRoster.Load(Read("data/units.json"), "data/units.json"),
+        CombatRules.Load(Read("data/combat.json"), "data/combat.json"),
+        aliens,
+        seed);
 
     private static string Read(string name)
     {
