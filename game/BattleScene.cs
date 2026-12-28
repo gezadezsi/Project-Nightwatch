@@ -31,11 +31,13 @@ public partial class BattleScene : Node3D
     private FireModeKind? _fireMode;
     private readonly HashSet<int> _fallen = new();
     private CanvasLayer _layer = null!;
+    private Control? _inventory;
+    private readonly Node3D _items = new();
 
     public override void _Ready()
     {
-        _battle = GameFiles.LoadBattle("farm", 3, Settings.NewSeed());
-        _battle.Eased = Settings.Eased;
+        _battle = Settings.Battle ?? GameFiles.LoadBattle("farm", 3, Settings.NewSeed());
+        Settings.Battle = null;
         _map = _battle.Map;
         _view = new MapView();
         AddChild(_view);
@@ -80,6 +82,13 @@ public partial class BattleScene : Node3D
         layer.AddChild(endTurn);
         endTurn.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomRight, Control.LayoutPresetMode.Minsize, 24);
         AddChild(_path);
+        AddChild(_items);
+
+        var bag = new Button { Text = _text.Text("battle.inventory"), FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(160, 40) };
+        bag.Pressed += ToggleInventory;
+        layer.AddChild(bag);
+        bag.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.Minsize, 16);
+        bag.Position += new Vector2(0, 48);
 
         // Two presses, so one stray click does not end the mission.
         var abort = new Button { Text = _text.Text("battle.abort"), FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(160, 40) };
@@ -181,7 +190,47 @@ public partial class BattleScene : Node3D
         _seen = seen;
         _view.ShowFog(visible, _battle.ExploredTiles);
         foreach (var view in _units) view.Visible = IsShown(view);
+        ShowItems();
         _sightLabel.Text = seen.Count == 0 ? "" : _text.Text("battle.seen", seen.Count);
+    }
+
+    /// <summary>Marks the tiles where something lies.</summary>
+    private void ShowItems()
+    {
+        foreach (var child in _items.GetChildren()) child.QueueFree();
+        var material = new StandardMaterial3D { AlbedoColor = new Color("e8b23a") };
+        foreach (var position in _battle.GroundItems.Select(g => g.Position).Distinct())
+            if (position.Level <= _level && _battle.ExploredTiles.Contains(position))
+                _items.AddChild(new MeshInstance3D
+                {
+                    Mesh = new BoxMesh { Size = new Vector3(0.45f, 0.2f, 0.45f), Material = material },
+                    Position = MapView.ToWorld(position) + new Vector3(-0.5f, 0.1f, 0.5f),
+                });
+    }
+
+    private void ToggleInventory()
+    {
+        if (_inventory is not null)
+        {
+            _inventory.QueueFree();
+            _inventory = null;
+            Select(_selected);
+            Refresh();
+            return;
+        }
+
+        if (_busy || _selected is null) return;
+
+        var shade = new ColorRect { Color = new Color(0.02f, 0.03f, 0.1f, 0.96f) };
+        _layer.AddChild(shade);
+        shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        var column = new VBoxContainer { Position = new Vector2(24, 24) };
+        shade.AddChild(column);
+        column.AddChild(new InventoryPanel(_battle, _selected, _text, equipping: false));
+        var close = new Button { Text = _text.Text("inv.close"), FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(200, 48), SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin };
+        close.Pressed += ToggleInventory;
+        column.AddChild(close);
+        _inventory = shade;
     }
 
     // The dead stay where they fell.
@@ -365,7 +414,7 @@ public partial class BattleScene : Node3D
         });
 
         var again = new Button { Text = _text.Text("result.again"), CustomMinimumSize = new Vector2(240, 56), SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
-        again.Pressed += () => GetTree().ReloadCurrentScene();
+        again.Pressed += () => GetTree().ChangeSceneToFile("res://EquipScreen.tscn");
         column.AddChild(again);
         var menu = new Button { Text = _text.Text("result.menu"), CustomMinimumSize = new Vector2(240, 56), SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
         menu.Pressed += () => GetTree().ChangeSceneToFile("res://TitleScreen.tscn");
@@ -481,6 +530,13 @@ public partial class BattleScene : Node3D
 
     public override void _UnhandledInput(InputEvent @event)
     {
+        // While the inventory is open only I and Esc reach the battle.
+        if (_inventory is not null)
+        {
+            if (@event is InputEventKey { Pressed: true, Echo: false } k && (k.PhysicalKeycode == Key.I || k.Keycode == Key.Escape)) ToggleInventory();
+            return;
+        }
+
         if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
         {
             Click(click.Position);
@@ -494,6 +550,7 @@ public partial class BattleScene : Node3D
         else if (key.PhysicalKeycode == Key.F) ShowLevel(_level - 1);
         else if (key.PhysicalKeycode == Key.K) Kneel();
         else if (key.PhysicalKeycode == Key.L) Reload();
+        else if (key.PhysicalKeycode == Key.I) ToggleInventory();
         else if (key.PhysicalKeycode == Key.T) TurnToMouse();
         else if (key.PhysicalKeycode == Key.Key1) ChooseFire(FireModeKind.Snap);
         else if (key.PhysicalKeycode == Key.Key2) ChooseFire(FireModeKind.Aimed);

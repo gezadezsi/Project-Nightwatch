@@ -35,7 +35,11 @@ public sealed partial class Battle
         Random = random ?? new GameRandom(1);
         foreach (var (id, count) in armory.Items.Supply)
             for (int i = 0; i < count; i++)
-                _supply.Add(armory.Items.Create(id));
+            {
+                var item = armory.Items.Create(id);
+                if (item.Def.Kind == ItemKind.Weapon) item.Rounds = armory.Weapons[id].Ammo;
+                _supply.Add(item);
+            }
         foreach (var unit in units)
         {
             if (unit.Inventory.Items.Count == 0) Issue(unit);
