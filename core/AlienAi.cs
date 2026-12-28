@@ -23,6 +23,8 @@ internal sealed class AlienAi(Battle battle)
 
     public void Act(Unit alien, List<BattleEvent> events)
     {
+        MindAttack(alien, events);
+
         // The limit only guards against a loop that makes no progress.
         for (int action = 0; action < 60 && alien.Active; action++)
         {
@@ -53,6 +55,19 @@ internal sealed class AlienAi(Battle battle)
         }
 
         FaceThreat(alien, events);
+    }
+
+    /// <summary>A leader reaches for the weakest mind among the soldiers the aliens know of, once a turn.</summary>
+    private void MindAttack(Unit alien, List<BattleEvent> events)
+    {
+        if (alien.Type.PsiSkill <= 0 || !alien.Active) return;
+        var target = battle.Units.Where(u => u.Faction == Faction.Player && battle.CanPsi(alien, u) && _known.ContainsKey(u.Number))
+            .OrderBy(u => u.Type.PsiStrength + u.Type.PsiSkill / 5)
+            .FirstOrDefault();
+        if (target is null) return;
+
+        var kind = target.Morale <= 60 ? PsiAttackKind.Control : PsiAttackKind.Panic;
+        events.AddRange(battle.PsiAttack(alien, target, kind));
     }
 
     /// <summary>Whom this alien sees: soldiers first, nearest first.</summary>

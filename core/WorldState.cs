@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace Nightwatch.Core;
 
-public enum UfoStatus { Flying, Landed, Crashed, Terror }
+public enum UfoStatus { Flying, Landed, Crashed, Terror, Base }
 
 public sealed class UfoState
 {

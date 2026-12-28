@@ -17,7 +17,7 @@ public static class Texts
             "news.arrived" or "news.made" or "news.stalled" => text.Text($"item.{n.Id}"),
             "news.researched" => text.Text($"research.{n.Id}"),
             "news.report" or "news.expired" => text.Text($"mission.{n.Id}"),
-            "news.fundingUp" or "news.fundingDown" => text.Text($"country.{n.Id}"),
+            "news.fundingUp" or "news.fundingDown" or "news.pact" => text.Text($"country.{n.Id}"),
             "news.destroyed" or "news.downed" or "news.sank" => text.Text($"ufo.{n.Id}"),
             "news.craftLost" or "news.recalled" => text.Text($"craft.{n.Id}"),
             "fight.hit" => text.Text($"weapon.{n.Id}"),

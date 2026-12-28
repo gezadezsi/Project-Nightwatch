@@ -3,79 +3,355 @@
   "startMoney": 3000000,
   "baseSize": 6,
   "startBase": [
-    { "id": "lift", "x": 2, "y": 2 },
-    { "id": "quarters", "x": 3, "y": 2 },
-    { "id": "lab", "x": 2, "y": 3 },
-    { "id": "workshop", "x": 3, "y": 3 },
-    { "id": "stores", "x": 1, "y": 2 },
-    { "id": "hangar", "x": 2, "y": 1 },
-    { "id": "hangar", "x": 3, "y": 1 },
-    { "id": "small_radar", "x": 1, "y": 3 }
+    {
+      "id": "lift",
+      "x": 2,
+      "y": 2
+    },
+    {
+      "id": "quarters",
+      "x": 3,
+      "y": 2
+    },
+    {
+      "id": "lab",
+      "x": 2,
+      "y": 3
+    },
+    {
+      "id": "workshop",
+      "x": 3,
+      "y": 3
+    },
+    {
+      "id": "stores",
+      "x": 1,
+      "y": 2
+    },
+    {
+      "id": "hangar",
+      "x": 2,
+      "y": 1
+    },
+    {
+      "id": "hangar",
+      "x": 3,
+      "y": 1
+    },
+    {
+      "id": "small_radar",
+      "x": 1,
+      "y": 3
+    }
   ],
   "startSoldiers": 10,
   "startScientists": 15,
   "startEngineers": 10,
   "startStores": {
-    "rifle": 10, "rifle_clip": 30, "pistol": 4, "pistol_clip": 8, "grenade": 16, "smoke_grenade": 8,
-    "flare": 16, "medikit": 3, "stun_rod": 2
+    "rifle": 10,
+    "rifle_clip": 30,
+    "pistol": 4,
+    "pistol_clip": 8,
+    "grenade": 16,
+    "smoke_grenade": 8,
+    "flare": 16,
+    "medikit": 3,
+    "stun_rod": 2
   },
   "facilities": [
-    { "id": "lift", "cost": 300000, "days": 1, "upkeep": 4000, "unique": true },
-    { "id": "quarters", "cost": 400000, "days": 16, "upkeep": 10000, "quarters": 50 },
-    { "id": "lab", "cost": 750000, "days": 26, "upkeep": 30000, "labs": 50 },
-    { "id": "workshop", "cost": 800000, "days": 32, "upkeep": 35000, "workshop": 50 },
-    { "id": "stores", "cost": 150000, "days": 10, "upkeep": 5000, "stores": 50 },
-    { "id": "containment", "cost": 400000, "days": 18, "upkeep": 15000 },
-    { "id": "hangar", "cost": 200000, "days": 25, "upkeep": 25000 },
-    { "id": "small_radar", "cost": 500000, "days": 12, "upkeep": 10000 },
-    { "id": "large_radar", "cost": 800000, "days": 25, "upkeep": 15000 }
+    {
+      "id": "lift",
+      "cost": 300000,
+      "days": 1,
+      "upkeep": 4000,
+      "unique": true
+    },
+    {
+      "id": "quarters",
+      "cost": 400000,
+      "days": 16,
+      "upkeep": 10000,
+      "quarters": 50
+    },
+    {
+      "id": "lab",
+      "cost": 750000,
+      "days": 26,
+      "upkeep": 30000,
+      "labs": 50
+    },
+    {
+      "id": "workshop",
+      "cost": 800000,
+      "days": 32,
+      "upkeep": 35000,
+      "workshop": 50
+    },
+    {
+      "id": "stores",
+      "cost": 150000,
+      "days": 10,
+      "upkeep": 5000,
+      "stores": 50
+    },
+    {
+      "id": "containment",
+      "cost": 400000,
+      "days": 18,
+      "upkeep": 15000
+    },
+    {
+      "id": "hangar",
+      "cost": 200000,
+      "days": 25,
+      "upkeep": 25000
+    },
+    {
+      "id": "small_radar",
+      "cost": 500000,
+      "days": 12,
+      "upkeep": 10000
+    },
+    {
+      "id": "large_radar",
+      "cost": 800000,
+      "days": 25,
+      "upkeep": 15000
+    },
+    {
+      "id": "psi_lab",
+      "cost": 750000,
+      "days": 24,
+      "upkeep": 16000,
+      "requires": "psionics"
+    }
   ],
   "personnel": {
-    "soldier": { "hire": 40000, "wage": 20000 },
-    "scientist": { "hire": 60000, "wage": 30000 },
-    "engineer": { "hire": 50000, "wage": 25000 },
+    "soldier": {
+      "hire": 40000,
+      "wage": 20000
+    },
+    "scientist": {
+      "hire": 60000,
+      "wage": 30000
+    },
+    "engineer": {
+      "hire": 50000,
+      "wage": 25000
+    },
     "deliveryDays": 3,
     "maxSquad": 8
   },
   "goods": [
-    { "id": "pistol", "buy": 800, "sell": 600, "space": 0.4 },
-    { "id": "pistol_clip", "buy": 70, "sell": 52, "space": 0.1 },
-    { "id": "rifle", "buy": 3000, "sell": 2250, "space": 0.6 },
-    { "id": "rifle_clip", "buy": 200, "sell": 150, "space": 0.1 },
-    { "id": "grenade", "buy": 300, "sell": 240, "space": 0.1 },
-    { "id": "smoke_grenade", "buy": 150, "sell": 120, "space": 0.1 },
-    { "id": "flare", "buy": 60, "sell": 40, "space": 0.1 },
-    { "id": "medikit", "buy": 28000, "sell": 46500, "space": 0.4 },
-    { "id": "stun_rod", "buy": 1260, "sell": 945, "space": 0.6 },
-    { "id": "laser_pistol", "sell": 20000, "space": 0.4 },
-    { "id": "laser_rifle", "sell": 36900, "space": 0.6 },
-    { "id": "personal_armour", "sell": 54000, "space": 1.5 },
-    { "id": "alien_alloys", "sell": 6500, "space": 0.2 },
-    { "id": "plasma_pistol", "sell": 84000, "space": 0.4, "alien": true },
-    { "id": "plasma_pistol_clip", "sell": 4440, "space": 0.1, "alien": true },
-    { "id": "alien_grenade", "sell": 14850, "space": 0.1, "alien": true }
+    {
+      "id": "pistol",
+      "buy": 800,
+      "sell": 600,
+      "space": 0.4
+    },
+    {
+      "id": "pistol_clip",
+      "buy": 70,
+      "sell": 52,
+      "space": 0.1
+    },
+    {
+      "id": "rifle",
+      "buy": 3000,
+      "sell": 2250,
+      "space": 0.6
+    },
+    {
+      "id": "rifle_clip",
+      "buy": 200,
+      "sell": 150,
+      "space": 0.1
+    },
+    {
+      "id": "grenade",
+      "buy": 300,
+      "sell": 240,
+      "space": 0.1
+    },
+    {
+      "id": "smoke_grenade",
+      "buy": 150,
+      "sell": 120,
+      "space": 0.1
+    },
+    {
+      "id": "flare",
+      "buy": 60,
+      "sell": 40,
+      "space": 0.1
+    },
+    {
+      "id": "medikit",
+      "buy": 28000,
+      "sell": 46500,
+      "space": 0.4
+    },
+    {
+      "id": "stun_rod",
+      "buy": 1260,
+      "sell": 945,
+      "space": 0.6
+    },
+    {
+      "id": "laser_pistol",
+      "sell": 20000,
+      "space": 0.4
+    },
+    {
+      "id": "laser_rifle",
+      "sell": 36900,
+      "space": 0.6
+    },
+    {
+      "id": "personal_armour",
+      "sell": 54000,
+      "space": 1.5
+    },
+    {
+      "id": "alien_alloys",
+      "sell": 6500,
+      "space": 0.2
+    },
+    {
+      "id": "plasma_pistol",
+      "sell": 84000,
+      "space": 0.4,
+      "alien": true
+    },
+    {
+      "id": "plasma_pistol_clip",
+      "sell": 4440,
+      "space": 0.1,
+      "alien": true
+    },
+    {
+      "id": "alien_grenade",
+      "sell": 14850,
+      "space": 0.1,
+      "alien": true
+    },
+    {
+      "id": "captive_soldier",
+      "sell": 0,
+      "space": 0
+    },
+    {
+      "id": "captive_leader",
+      "sell": 0,
+      "space": 0
+    },
+    {
+      "id": "captive_commander",
+      "sell": 0,
+      "space": 0
+    }
   ],
   "research": [
-    { "id": "laser_weapons", "days": 50 },
-    { "id": "laser_pistol", "days": 100, "requires": ["laser_weapons"] },
-    { "id": "laser_rifle", "days": 300, "requires": ["laser_pistol"] },
-    { "id": "alien_alloys", "days": 400, "needs": "alien_alloys" },
-    { "id": "personal_armour", "days": 180, "requires": ["alien_alloys"] },
-    { "id": "plasma_pistol", "days": 600, "needs": "plasma_pistol" },
-    { "id": "plasma_pistol_clip", "days": 400, "needs": "plasma_pistol_clip" },
-    { "id": "alien_grenade", "days": 200, "needs": "alien_grenade" }
+    {
+      "id": "laser_weapons",
+      "days": 50
+    },
+    {
+      "id": "laser_pistol",
+      "days": 100,
+      "requires": [
+        "laser_weapons"
+      ]
+    },
+    {
+      "id": "laser_rifle",
+      "days": 300,
+      "requires": [
+        "laser_pistol"
+      ]
+    },
+    {
+      "id": "alien_alloys",
+      "days": 400,
+      "needs": "alien_alloys"
+    },
+    {
+      "id": "personal_armour",
+      "days": 180,
+      "requires": [
+        "alien_alloys"
+      ]
+    },
+    {
+      "id": "plasma_pistol",
+      "days": 600,
+      "needs": "plasma_pistol"
+    },
+    {
+      "id": "plasma_pistol_clip",
+      "days": 400,
+      "needs": "plasma_pistol_clip"
+    },
+    {
+      "id": "alien_grenade",
+      "days": 200,
+      "needs": "alien_grenade"
+    },
+    {
+      "id": "psionics",
+      "days": 400,
+      "needs": "captive_leader"
+    },
+    {
+      "id": "alien_command",
+      "days": 500,
+      "needs": "captive_commander"
+    }
   ],
   "researchVariancePercent": 50,
   "manufacture": [
-    { "id": "laser_pistol", "research": "laser_pistol", "cost": 8000, "hours": 300, "space": 2 },
-    { "id": "laser_rifle", "research": "laser_rifle", "cost": 20000, "hours": 400, "space": 3 },
-    { "id": "personal_armour", "research": "personal_armour", "cost": 22000, "hours": 800, "space": 12, "materials": { "alien_alloys": 4 } }
+    {
+      "id": "laser_pistol",
+      "research": "laser_pistol",
+      "cost": 8000,
+      "hours": 300,
+      "space": 2
+    },
+    {
+      "id": "laser_rifle",
+      "research": "laser_rifle",
+      "cost": 20000,
+      "hours": 400,
+      "space": 3
+    },
+    {
+      "id": "personal_armour",
+      "research": "personal_armour",
+      "cost": 22000,
+      "hours": 800,
+      "space": 12,
+      "materials": {
+        "alien_alloys": 4
+      }
+    }
   ],
   "armour": {
-    "none": { "front": 12, "sides": 8, "rear": 5 },
-    "personal_armour": { "front": 50, "sides": 40, "rear": 30 }
+    "none": {
+      "front": 12,
+      "sides": 8,
+      "rear": 5
+    },
+    "personal_armour": {
+      "front": 50,
+      "sides": 40,
+      "rear": 30
+    }
   },
-  "alloys": { "scout": 6, "harvester": 12, "destroyer": 24 },
+  "alloys": {
+    "scout": 6,
+    "harvester": 12,
+    "destroyer": 24
+  },
   "crashedAlloyPercent": 50,
   "score": {
     "monthlyBonus": 400,
@@ -85,9 +361,61 @@
     "civilianLost": 30,
     "terrorIgnored": 300,
     "good": 200,
-    "poor": 0,
-    "defeatAt": -500
+    "poor": 0
   },
-  "grantChange": { "min": 5, "max": 20 },
-  "debtLimit": 1000000
+  "grantChange": {
+    "min": 5,
+    "max": 20
+  },
+  "debtLimit": 1000000,
+  "difficulties": [
+    {
+      "id": "beginner",
+      "extraAliens": -1,
+      "skillPercent": 85,
+      "defeatAt": -900
+    },
+    {
+      "id": "experienced",
+      "extraAliens": 0,
+      "skillPercent": 100,
+      "defeatAt": -800
+    },
+    {
+      "id": "veteran",
+      "extraAliens": 1,
+      "skillPercent": 110,
+      "defeatAt": -700
+    },
+    {
+      "id": "genius",
+      "extraAliens": 2,
+      "skillPercent": 120,
+      "defeatAt": -600
+    },
+    {
+      "id": "superhuman",
+      "extraAliens": 3,
+      "skillPercent": 130,
+      "defeatAt": -500
+    }
+  ],
+  "escalation": {
+    "monthsPerExtraAlien": 2,
+    "maxExtraAliens": 3,
+    "leadersFromMonth": 1,
+    "baseFromMonth": 2,
+    "basePercent": 50,
+    "maxBases": 2,
+    "baseDailyPoints": 5,
+    "baseFoundPercent": 5,
+    "assaultFromMonth": 2,
+    "assaultPercent": 30,
+    "pactPercent": 50,
+    "baseDestroyed": 500,
+    "captiveSpace": 10,
+    "psiStartMin": 16,
+    "psiStartMax": 24,
+    "psiGainMax": 3
+  }
 }

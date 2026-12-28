@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Nightwatch.Core;
 
 namespace Nightwatch.Game;
@@ -36,9 +37,11 @@ public static class GameFiles
     public static Battle LoadMission(string? mission, ulong seed)
     {
         var book = LoadMissions();
+        // Chance picks only among the everyday missions.
+        var usual = book.Missions.Where(m => !m.Special).ToList();
         return Battle.Start(
         book,
-        mission ?? book.Missions[new GameRandom(seed).Range(0, book.Missions.Count - 1)].Id,
+        mission ?? usual[new GameRandom(seed).Range(0, usual.Count - 1)].Id,
         Read("data/terrain.json"),
         UnitRoster.Load(Read("data/units.json"), "data/units.json"),
         CombatRules.Load(Read("data/combat.json"), "data/combat.json"),
@@ -60,8 +63,8 @@ public static class GameFiles
 
     public static WorldMap LoadCoast() => WorldMap.Load(Read("data/coast.json"), "data/coast.json");
 
-    public static Campaign NewCampaign(ulong seed, bool eased) =>
-        Campaign.New(LoadCampaignRules(), LoadRoster().Recruit, LoadWorld(), LoadCoast(), seed, eased);
+    public static Campaign NewCampaign(ulong seed, bool eased, int difficulty) =>
+        Campaign.New(LoadCampaignRules(), LoadRoster().Recruit, LoadWorld(), LoadCoast(), seed, eased, difficulty);
 
     public static Campaign ResumeCampaign(CampaignState state) =>
         new(LoadCampaignRules(), LoadRoster().Recruit, LoadWorld(), LoadCoast(), state);

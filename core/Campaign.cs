@@ -20,6 +20,11 @@ public sealed partial class Campaign
         _recruit = recruit;
         State = state;
         _random = new GameRandom(state.Random);
+
+        // Saves from before psionics have soldiers with no mind strength yet.
+        var unrolled = state.Soldiers.Where(s => s.PsiStrength == 0).ToList();
+        foreach (var soldier in unrolled) soldier.PsiStrength = _random.Range(10, 90);
+        if (unrolled.Count > 0) Sync();
     }
 
     public CampaignRules Rules { get; }
@@ -27,7 +32,7 @@ public sealed partial class Campaign
     public CampaignState State { get; }
     public DateOnly Date => Start.AddDays(State.Day);
 
-    public static Campaign New(CampaignRules rules, RecruitStats recruit, WorldRules world, WorldMap map, ulong seed, bool eased = false)
+    public static Campaign New(CampaignRules rules, RecruitStats recruit, WorldRules world, WorldMap map, ulong seed, bool eased = false, int difficulty = 1)
     {
         var state = new CampaignState
         {
@@ -38,6 +43,7 @@ public sealed partial class Campaign
             Facilities = rules.StartBase.Select(p => new FacilityState { Id = p.Id, X = p.X, Y = p.Y }).ToList(),
             Random = seed,
             Eased = eased,
+            Difficulty = Math.Clamp(difficulty, 0, rules.Difficulties.Count - 1),
         };
         var campaign = new Campaign(rules, recruit, world, map, state);
         campaign.FoundWorld();
@@ -56,7 +62,7 @@ public sealed partial class Campaign
         {
             Number = State.NextSoldier++,
             Tu = type.Tu, Energy = type.Energy, Health = type.Health, Reactions = type.Reactions, Firing = type.Firing,
-            Strength = type.Strength, Bravery = type.Bravery, Throwing = type.Throwing,
+            Strength = type.Strength, Bravery = type.Bravery, Throwing = type.Throwing, PsiStrength = _random.Range(10, 90),
         });
     }
 
@@ -86,10 +92,12 @@ public sealed partial class Campaign
 
     private static bool Touching(FacilityState a, int x, int y) => Math.Abs(a.X - x) + Math.Abs(a.Y - y) == 1;
 
+    public bool Unlocked(FacilityType type) => type.Requires is null || State.Researched.Contains(type.Requires);
+
     public bool CanBuild(string id, int x, int y)
     {
         var type = Rules.Facility(id);
-        return !type.Unique && x >= 0 && y >= 0 && x < Rules.BaseSize && y < Rules.BaseSize && FacilityAt(x, y) is null
+        return !type.Unique && Unlocked(type) && x >= 0 && y >= 0 && x < Rules.BaseSize && y < Rules.BaseSize && FacilityAt(x, y) is null
             && State.Money >= type.Cost && State.Facilities.Any(f => Touching(f, x, y));
     }
 
@@ -241,6 +249,7 @@ public sealed partial class Campaign
 
         DoResearch(news);
         DoManufacturing(news);
+        WatchBases(news);
         if (Date.Month != month) EndMonth(news);
     }
 
@@ -256,7 +265,7 @@ public sealed partial class Campaign
         State.Money += balance;
         news.Add(new Notice("news.month", "", balance));
 
-        State.BadMonths = score <= Rules.Score.DefeatAt ? State.BadMonths + 1 : 0;
+        State.BadMonths = score <= Rules.Difficulties[State.Difficulty].DefeatAt ? State.BadMonths + 1 : 0;
         State.DebtWarnings = State.Money < -Rules.DebtLimit ? State.DebtWarnings + 1 : 0;
         if (State.DebtWarnings == 1) news.Add(new Notice("news.debt"));
         if (State.BadMonths >= 2) State.Lost = "lost.score";
@@ -264,5 +273,7 @@ public sealed partial class Campaign
 
         State.LastScore = score;
         State.Score = 0;
+        TrainPsi(news);
+        Escalate(news);
     }
 }

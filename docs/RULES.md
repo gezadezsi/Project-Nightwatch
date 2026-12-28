@@ -361,7 +361,7 @@ A base is a 6×6 grid (Memory), up to 8 bases (Memory). New facilities must touc
 
 The numbers are in `data/campaign.json`.
 
-**Base.** One base on a 6×6 grid, starting with the lift, living quarters, laboratory, workshop, stores, hangar and small radar. Everything must stay linked to the lift. Living quarters and stores hold 50 (Checked, [living quarters](https://www.ufopaedia.org/index.php/Living_Quarters), [stores](https://www.ufopaedia.org/index.php/General_Stores)). A second hangar holds the transport. Containment has no effect yet.
+**Base.** One base on a 6×6 grid, starting with the lift, living quarters, laboratory, workshop, stores, hangar and small radar. Everything must stay linked to the lift. Living quarters and stores hold 50 (Checked, [living quarters](https://www.ufopaedia.org/index.php/Living_Quarters), [stores](https://www.ufopaedia.org/index.php/General_Stores)). A second hangar holds the transport. Containment holds captured aliens (from M7).
 
 **Start** (Our call): $3,000,000, 10 soldiers, 15 scientists, 10 engineers, one interceptor and one transport.
 
@@ -457,3 +457,17 @@ The ruleset is enough to build M1 and most of M2. These points need checking or 
 | Alien campaign timing and difficulty levels | M7 |
 
 Two Ufopaedia pages failed to load (the main weapons list and wound recovery), and several others are brief or marked incomplete. A further check against a second source, such as the open-source [OpenXcom](https://openxcom.org) rules, would settle most Memory items.
+
+### In the game now (M7)
+
+Everything here is our call unless marked. The numbers are in `data/campaign.json`, `combat.json` and `units.json`.
+
+- **Difficulty:** five levels, chosen at New campaign. They change the number of aliens (-1 to +3), their firing and reaction skill (85% to 130%) and the monthly score that loses the campaign if reached twice running (-900 to -500). The default, Experienced, now uses -800; earlier builds used -500.
+- **Escalation:** one extra alien every 2 months (at most 3). Leaders appear from the second month. From the third, alien bases can be founded and your base can be attacked.
+- **Alien bases:** at most 2. They cost score every day until destroyed; radar-equipped craft and daily chance reveal them.
+- **Base defence:** fought at your base with no retreat. Losing it ends the campaign.
+- **Countries** (Memory): a badly infiltrated country can sign its own pact and stop paying.
+- **Psionics** (Memory formula, simplified): attack = skill x strength / 50, against the target's strength + skill / 5, less distance, plus a random roll. Fear drains morale. Control makes the target shoot at its own side if it can, and it loses its next turn. An attack costs 25% of TU. Soldiers gain skill monthly in the psi lab.
+- **Captives:** stunned aliens are kept if containment has room. A captive leader unlocks psionics; a captive commander unlocks the alien command research.
+- **Final mission:** after the alien command research, launched from the world map. Winning it wins the campaign; losing it ends it.
+- **Old saves** load; their soldiers are given a mind strength on loading.

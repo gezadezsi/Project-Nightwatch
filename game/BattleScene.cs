@@ -36,6 +36,7 @@ public partial class BattleScene : Node3D
     private readonly Dictionary<string, Button> _aidButtons = new();
     private MedikitUse? _aid;
     private bool _stunning;
+    private PsiAttackKind? _psi;
     private CanvasLayer _layer = null!;
     private Control? _inventory;
     private readonly Node3D _items = new();
@@ -156,6 +157,8 @@ public partial class BattleScene : Node3D
             ("stimulant", () => ChooseAid(MedikitUse.Stimulant)),
             ("painkiller", () => ChooseAid(MedikitUse.Painkiller)),
             ("stun", ChooseStun),
+            ("panic", () => ChoosePsi(PsiAttackKind.Panic)),
+            ("control", () => ChoosePsi(PsiAttackKind.Control)),
         })
         {
             var button = new Button { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(190, 48), Visible = false };
@@ -190,6 +193,7 @@ public partial class BattleScene : Node3D
         _throwing = false;
         _aid = null;
         _stunning = false;
+        _psi = null;
         ClearPath();
         foreach (var view in _units) view.Selected = view.Unit == unit;
         _unitLabel.Text = unit is null ? _text.Text("battle.none") : _text.Text("battle.unit", unit.Number);
@@ -237,6 +241,15 @@ public partial class BattleScene : Node3D
             _aidButtons[name].Disabled = left == 0 || _selected!.Tu < _battle.Rules.MedikitTu;
         }
 
+        var mind = _selected is { Type.PsiSkill: > 0 };
+        foreach (var (name, key) in new[] { ("panic", "psi.panic"), ("control", "psi.control") })
+        {
+            _aidButtons[name].Visible = mind;
+            if (!mind) continue;
+            _aidButtons[name].Text = _text.Text(key, _battle.PsiCost(_selected!));
+            _aidButtons[name].Disabled = _selected!.Tu < _battle.PsiCost(_selected);
+        }
+
         var rod = _selected is not null && _battle.Held(_selected, ItemKind.Melee) is not null;
         _aidButtons["stun"].Visible = rod;
         if (!rod) return;
@@ -258,6 +271,14 @@ public partial class BattleScene : Node3D
         Select(_selected);
         _stunning = true;
         _costLabel.Text = _text.Text("battle.stunWho");
+    }
+
+    private void ChoosePsi(PsiAttackKind kind)
+    {
+        if (_busy || _selected is not { Type.PsiSkill: > 0 }) return;
+        Select(_selected);
+        _psi = kind;
+        _costLabel.Text = _text.Text("battle.psiWho");
     }
 
     /// <summary>The next click after choosing a medikit use or the stun rod.</summary>
@@ -453,6 +474,9 @@ public partial class BattleScene : Node3D
         && (view.Unit.Faction == Faction.Player || _seen.Contains(view.Unit.Number) || _fallen.Contains(view.Unit.Number)
             || (view.Unit.Faction == Faction.Civilian && _inView.Contains(view.Unit.Position)));
 
+    private string NameOf(Unit unit) =>
+        unit.Faction == Faction.Player ? _text.Text("battle.unit", unit.Number) : _text.Text("psi.alien");
+
     private UnitView ViewOf(Unit unit) => _units.First(v => v.Unit == unit);
 
     private void ClearPath()
@@ -484,6 +508,15 @@ public partial class BattleScene : Node3D
         }
 
         var unit = UnitAt(mouse);
+        if (_selected is not null && _psi is { } attack)
+        {
+            var user = _selected;
+            var events = unit is null ? new List<BattleEvent>() : _battle.PsiAttack(user, unit, attack);
+            Select(user);
+            if (events.Count == 0) _costLabel.Text = _text.Text("battle.psiNo");
+            else Play(events);
+            return;
+        }
         if (_selected is not null && (_aid is not null || _stunning))
         {
             ApplyTo(unit);
@@ -614,6 +647,11 @@ public partial class BattleScene : Node3D
                 case Panicked panic:
                     tween.TweenCallback(Callable.From(() => ShowPanic(panic)));
                     tween.TweenInterval(1.0);
+                    break;
+                case MindAttacked mind:
+                    tween.TweenCallback(Callable.From(() =>
+                        _costLabel.Text = _text.Text(mind.Success ? "psi.success" : "psi.failed", NameOf(mind.Target))));
+                    tween.TweenInterval(1.4);
                     break;
                 case Stunned stunned:
                     tween.TweenCallback(Callable.From(() =>

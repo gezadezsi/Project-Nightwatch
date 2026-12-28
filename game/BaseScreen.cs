@@ -184,7 +184,7 @@ public partial class BaseScreen : Control
         var side = new VBoxContainer();
         row.AddChild(side);
         side.AddChild(new Label { Text = _text.Text("base.build") });
-        foreach (var type in _campaign.Rules.Facilities.Where(f => !f.Unique))
+        foreach (var type in _campaign.Rules.Facilities.Where(f => !f.Unique && _campaign.Unlocked(f)))
         {
             var button = Press(side, _text.Text("base.facility", _text.Text($"facility.{type.Id}"), Money(type.Cost), type.Days), () =>
             {
@@ -207,7 +207,7 @@ public partial class BaseScreen : Control
         {
             var row = Row();
             Cell(row, _text.Text("battle.unit", s.Number), 130);
-            Cell(row, _text.Text("equip.stats", s.Tu, s.Health, s.Strength, s.Reactions, s.Firing, s.Throwing, s.Bravery), 700);
+            Cell(row, _text.Text("equip.stats", s.Tu, s.Health, s.Strength, s.Reactions, s.Firing, s.Throwing, s.Bravery) + (s.PsiSkill > 0 ? "\n" + _text.Text("base.psi", s.PsiStrength, s.PsiSkill) : ""), 700);
             if (s.WoundedDays > 0) Cell(row, _text.Text("base.wounded", s.WoundedDays), 170);
             else
                 Do(row, _text.Text(s.Reserve ? "base.stays" : "base.goes"), () => { s.Reserve = !s.Reserve; return true; }, 170);

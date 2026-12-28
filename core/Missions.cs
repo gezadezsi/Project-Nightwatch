@@ -14,7 +14,11 @@ public sealed record Block(string Id, string Theme, string Base, List<string> Gr
 /// </summary>
 public sealed record Wreck(int HullBreakPercent, int DebrisPercent, int Fires, Range Wounds);
 
-public sealed record Mission(string Id, int Side, List<string> Themes, List<string> Craft, Range Aliens, Wreck? Wreck = null, Range? Civilians = null);
+public sealed record Mission(string Id, int Side, List<string> Themes, List<string> Craft, Range Aliens, Wreck? Wreck = null, Range? Civilians = null,
+    string Start = "transport", bool Special = false);
+
+/// <summary>How hard the aliens of a mission are: more of them, ranked leaders, better skills.</summary>
+public sealed record Threat(int ExtraAliens = 0, int Leaders = 0, bool Commander = false, int SkillPercent = 100);
 
 /// <summary>The blocks and mission types, read from data/blocks.json and data/missions.json.</summary>
 public sealed class MissionBook
@@ -46,7 +50,7 @@ public sealed class MissionBook
 
         foreach (var mission in missions.Missions)
         {
-            var needed = mission.Themes.Append("transport").All(t => blocks.Blocks.Any(b => b.Theme == t))
+            var needed = mission.Themes.Append(mission.Start).All(t => blocks.Blocks.Any(b => b.Theme == t))
                 && mission.Craft.All(c => blocks.Blocks.Any(b => b.Id == c));
             if (!needed) throw new DataException($"missions.json: '{mission.Id}' names blocks that do not exist.");
         }
@@ -108,7 +112,7 @@ public static class MapGenerator
             }
         }
 
-        Place(book.Blocks.First(b => b.Theme == "transport"), random.Range(0, side - 1), side - 1, 0, fieldSpawns);
+        Place(book.Blocks.First(b => b.Theme == mission.Start), random.Range(0, side - 1), side - 1, 0, fieldSpawns);
         var span = craft.Ground.Count / size;
         var craftX = random.Range(0, side - span);
         var craftY = random.Range(0, Math.Max(0, side / 2 - span));
@@ -174,7 +178,7 @@ public sealed partial class Battle
 {
     /// <summary>A generated mission: recruits in the transport, aliens in and around their craft.</summary>
     public static Battle Start(MissionBook book, string mission, string terrainJson, UnitRoster roster, CombatRules rules,
-        Armory armory, ulong seed, IReadOnlyList<UnitType>? squad = null, IReadOnlyDictionary<string, int>? supply = null, string? craft = null)
+        Armory armory, ulong seed, IReadOnlyList<UnitType>? squad = null, IReadOnlyDictionary<string, int>? supply = null, string? craft = null, Threat? threat = null)
     {
         var random = new GameRandom(seed);
         var type = book.Find(mission);
@@ -186,7 +190,8 @@ public sealed partial class Battle
             : squad.Zip(plan.Map.Spawns).Select((pair, i) => new Unit(i + 1, pair.First, pair.Second)).ToList();
 
         // Half the aliens stay with their craft, as far as it has room.
-        var count = type.Aliens.Roll(random) + plan.Craft.ExtraAliens;
+        threat ??= new Threat();
+        var count = Math.Max(2, type.Aliens.Roll(random) + plan.Craft.ExtraAliens + threat.ExtraAliens);
         var inside = plan.CraftSpawns.ToList();
         var outside = plan.FieldSpawns.ToList();
         // One species leads each mission, so missions differ.
@@ -197,6 +202,12 @@ public sealed partial class Battle
             var at = from[random.Range(0, from.Count - 1)];
             from.Remove(at);
             var alien = random.Range(1, 100) <= rules.AiLeadSpeciesPercent ? lead : roster.Aliens[random.Range(0, roster.Aliens.Count - 1)];
+            // The first aliens placed carry the ranks; the first place is in the craft.
+            if (i == 0 && threat.Commander && roster.Commanders is { Count: > 0 } commanders) alien = commanders[0];
+            else if (i < threat.Leaders + (threat.Commander ? 1 : 0) && roster.Leaders is { Count: > 0 } leaders)
+                alien = leaders[random.Range(0, leaders.Count - 1)];
+            if (threat.SkillPercent != 100)
+                alien = alien with { Firing = alien.Firing * threat.SkillPercent / 100, Reactions = alien.Reactions * threat.SkillPercent / 100 };
             units.Add(new Unit(units.Count + 1, alien, at, Faction.Alien));
         }
 

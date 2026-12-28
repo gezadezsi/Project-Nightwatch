@@ -121,5 +121,78 @@
     "bravery": 50,
     "throwing": 0,
     "kit": []
-  }
+  },
+  "leaders": [
+    {
+      "id": "wisp_leader",
+      "tu": 55,
+      "energy": 90,
+      "health": 40,
+      "reactions": 63,
+      "firing": 65,
+      "armour": {
+        "front": 4,
+        "sides": 3,
+        "rear": 2
+      },
+      "weapon": "plasma_pistol",
+      "strength": 30,
+      "bravery": 80,
+      "throwing": 58,
+      "kit": [
+        "alien_grenade",
+        "plasma_pistol_clip",
+        "plasma_pistol_clip"
+      ],
+      "psiSkill": 45,
+      "psiStrength": 60
+    },
+    {
+      "id": "carapace_leader",
+      "tu": 60,
+      "energy": 80,
+      "health": 85,
+      "reactions": 45,
+      "firing": 65,
+      "armour": {
+        "front": 14,
+        "sides": 10,
+        "rear": 8
+      },
+      "weapon": "plasma_pistol",
+      "strength": 50,
+      "bravery": 100,
+      "throwing": 50,
+      "kit": [
+        "plasma_pistol_clip",
+        "plasma_pistol_clip"
+      ]
+    }
+  ],
+  "commanders": [
+    {
+      "id": "wisp_commander",
+      "tu": 55,
+      "energy": 90,
+      "health": 55,
+      "reactions": 63,
+      "firing": 75,
+      "armour": {
+        "front": 20,
+        "sides": 15,
+        "rear": 12
+      },
+      "weapon": "plasma_pistol",
+      "strength": 30,
+      "bravery": 80,
+      "throwing": 58,
+      "kit": [
+        "alien_grenade",
+        "plasma_pistol_clip",
+        "plasma_pistol_clip"
+      ],
+      "psiSkill": 70,
+      "psiStrength": 75
+    }
+  ]
 }
