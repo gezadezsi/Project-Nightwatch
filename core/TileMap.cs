@@ -1,0 +1,63 @@
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Nightwatch.Core;
+
+/// <summary>A tile position. X runs east, Y runs south, Level runs up.</summary>
+public readonly record struct Position(int X, int Y, int Level);
+
+/// <summary>TU is the cost to enter the tile; 0 means it cannot be entered.</summary>
+public sealed record Terrain(string Id, string Symbol, int Tu, string? Link = null)
+{
+    public bool Walkable => Tu > 0;
+}
+
+public sealed class TileMap
+{
+    private sealed record TerrainFile(int Version, List<Terrain> Terrain);
+    private sealed record MapFile(int Version, List<List<string>> Levels);
+
+    private readonly Terrain[,,] _tiles;
+
+    private TileMap(Terrain[,,] tiles) => _tiles = tiles;
+
+    public int Width => _tiles.GetLength(0);
+    public int Depth => _tiles.GetLength(1);
+    public int Levels => _tiles.GetLength(2);
+
+    public Terrain this[Position p] => _tiles[p.X, p.Y, p.Level];
+
+    public bool Contains(Position p) =>
+        p.X >= 0 && p.X < Width && p.Y >= 0 && p.Y < Depth && p.Level >= 0 && p.Level < Levels;
+
+    public bool Walkable(Position p) => Contains(p) && this[p].Walkable;
+
+    public static TileMap Load(string terrainJson, string mapJson, string source)
+    {
+        var terrain = Json.Read<TerrainFile>(terrainJson, "terrain.json");
+        var map = Json.Read<MapFile>(mapJson, source);
+        if (terrain.Version != 1 || map.Version != 1) throw new DataException($"{source}: version must be 1.");
+
+        var bySymbol = new Dictionary<char, Terrain>();
+        foreach (var t in terrain.Terrain)
+            if (t.Symbol.Length != 1 || t.Tu < 0 || !bySymbol.TryAdd(t.Symbol[0], t))
+                throw new DataException($"terrain.json: bad or repeated entry '{t.Id}'.");
+
+        if (map.Levels.Count == 0 || map.Levels[0].Count == 0 || map.Levels[0][0].Length == 0)
+            throw new DataException($"{source}: the map is empty.");
+
+        int depth = map.Levels[0].Count, width = map.Levels[0][0].Length;
+        if (map.Levels.Any(l => l.Count != depth || l.Any(row => row.Length != width)))
+            throw new DataException($"{source}: all levels and rows must have the same size.");
+
+        var tiles = new Terrain[width, depth, map.Levels.Count];
+        for (int level = 0; level < map.Levels.Count; level++)
+            for (int y = 0; y < depth; y++)
+                for (int x = 0; x < width; x++)
+                    tiles[x, y, level] = bySymbol.TryGetValue(map.Levels[level][y][x], out var t)
+                        ? t
+                        : throw new DataException($"{source}: unknown symbol '{map.Levels[level][y][x]}'.");
+
+        return new TileMap(tiles);
+    }
+}

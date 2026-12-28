@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "terrain": [
+    { "id": "air",     "symbol": " ", "tu": 0 },
+    { "id": "floor",   "symbol": ".", "tu": 4 },
+    { "id": "rough",   "symbol": ",", "tu": 5 },
+    { "id": "brush",   "symbol": "\"", "tu": 6 },
+    { "id": "door",    "symbol": "D", "tu": 8 },
+    { "id": "wall",    "symbol": "#", "tu": 0 },
+    { "id": "stairs",  "symbol": "S", "tu": 12, "link": "stairs" },
+    { "id": "landing", "symbol": "L", "tu": 4, "link": "landing" },
+    { "id": "lift",    "symbol": "T", "tu": 4, "link": "lift" }
+  ]
+}

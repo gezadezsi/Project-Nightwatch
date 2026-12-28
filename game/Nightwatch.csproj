@@ -8,6 +8,7 @@
   <ItemGroup>
     <EmbeddedResource Include="../locale/*.json" LogicalName="locale/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../data/*.json" LogicalName="data/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../data/maps/*.json" LogicalName="data/maps/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../core/Nightwatch.Core.csproj" />

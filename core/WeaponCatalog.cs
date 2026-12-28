@@ -9,8 +9,6 @@ public sealed record FireMode(int Accuracy, int TuPercent);
 
 public sealed record Weapon(string Id, int Power, int Ammo, FireMode? Snap = null, FireMode? Aimed = null, FireMode? Auto = null);
 
-public sealed class DataException(string message, Exception? inner = null) : Exception(message, inner);
-
 public static class WeaponCatalog
 {
     private sealed record WeaponFile(int Version, List<Weapon?> Weapons);
