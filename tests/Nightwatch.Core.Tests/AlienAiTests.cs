@@ -47,3 +47,40 @@ public class AlienAiTests
         Assert.Equal(Run(), Run());
     }
 }
+
+public class AlienTacticsTests
+{
+    private static UnitType Wisp => Maps.Roster().Aliens[0];
+
+    [Fact]
+    public void AliensThrowAGrenadeAtSoldiersWhoBunchUp()
+    {
+        var battle = new Battle(Maps.From(Enumerable.Repeat(".....", 12).ToArray()),
+            [
+                new Unit(1, Maps.Soldier(reactions: 0, health: 200), new(1, 11, 0)),
+                new Unit(2, Maps.Soldier(reactions: 0, health: 200), new(2, 11, 0)),
+                new Unit(3, Wisp, new(1, 0, 0), Faction.Alien),
+            ],
+            Maps.Rules(), Maps.Armory(), new GameRandom(1));
+
+        var thrown = false;
+        for (int turn = 0; turn < 6 && !thrown; turn++)
+            thrown = battle.EndTurn().OfType<Thrown>().Any(t => t.Item == "alien_grenade");
+
+        Assert.True(thrown);
+    }
+
+    [Fact]
+    public void AnAlienDucksOutOfSightAfterShooting()
+    {
+        var battle = new Battle(Maps.From([".....", ".....", ".....", "..#..", ".....", ".....", ".....", "....."]),
+            [
+                new Unit(1, Maps.Soldier(reactions: 0, health: 200), new(1, 7, 0)),
+                new Unit(2, Wisp with { Kit = [] }, new(1, 1, 0), Faction.Alien),
+            ],
+            Maps.Rules(), Maps.Armory(), new GameRandom(3));
+
+        Assert.True(battle.EndTurn().OfType<Fired>().Any());
+        Assert.False(Sight.CanSee(battle, battle.Units[0], battle.Units[1]));
+    }
+}

@@ -220,6 +220,13 @@ Each cell shows accuracy % / TU %. Conventional and laser values are Checked aga
 - At night soldiers see 9 tiles (Memory) and aliens 20. Anything lit is seen at up to 20.
 - A flare (weight 3, Checked) is thrown without priming and lights 5 tiles around it for the rest of the mission. Fire lights 3 tiles (both radii Our call).
 
+### M3: alien behaviour (all Our call)
+
+- From turn 3 an alien throws its grenade (50 HE) when two or more soldiers it sees stand within 2 tiles and no alien is in the blast.
+- After shooting it moves out of sight if it can. It steps out of fire.
+- At half health or less it stops advancing until the hunt starts (turn 8).
+- It ends its turn facing the nearest soldier it knows of.
+
 ## Morale and psionics
 
 **Morale** (Checked, [morale](https://www.ufopaedia.org/index.php/Morale)): starts at 100 each mission and stays within 0–100.

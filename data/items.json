@@ -8,6 +8,7 @@
     { "id": "pistol_clip", "kind": "clip", "weight": 3, "width": 1, "height": 1, "rounds": 12 },
     { "id": "plasma_pistol_clip", "kind": "clip", "weight": 3, "width": 1, "height": 1, "rounds": 26 },
     { "id": "grenade", "kind": "grenade", "weight": 3, "width": 1, "height": 1, "power": 50 },
+    { "id": "alien_grenade", "kind": "grenade", "weight": 3, "width": 1, "height": 1, "power": 50 },
     { "id": "smoke_grenade", "kind": "smoke", "weight": 3, "width": 1, "height": 1 },
     { "id": "flare", "kind": "flare", "weight": 3, "width": 1, "height": 1 },
     { "id": "medikit", "kind": "medikit", "weight": 5, "width": 1, "height": 2, "rounds": 10 },
