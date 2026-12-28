@@ -285,6 +285,9 @@ Psi TU cost (Memory): 25% of maximum per attempt.
 - Half the aliens start in their craft, the rest around the map. They go hunting from turn 12.
 - The same seed gives the same map.
 
+- Landed craft come in three sizes (scout, harvester, destroyer); larger ones carry more aliens.
+- A crashed craft has a torn hull, debris and fires. Fewer aliens survive, and those in the craft are hurt by up to 40%.
+
 ## Aliens and missions
 
 **Alien species** (Our call, names are working titles):

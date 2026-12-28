@@ -4,9 +4,45 @@
     {
       "id": "landed",
       "side": 4,
-      "themes": ["farm", "forest"],
-      "craft": ["scout"],
-      "aliens": { "min": 6, "max": 8 }
+      "themes": [
+        "farm",
+        "forest"
+      ],
+      "craft": [
+        "scout",
+        "harvester",
+        "destroyer"
+      ],
+      "aliens": {
+        "min": 5,
+        "max": 7
+      }
+    },
+    {
+      "id": "crashed",
+      "side": 4,
+      "themes": [
+        "farm",
+        "forest"
+      ],
+      "craft": [
+        "scout",
+        "harvester",
+        "destroyer"
+      ],
+      "aliens": {
+        "min": 3,
+        "max": 5
+      },
+      "wreck": {
+        "hullBreakPercent": 35,
+        "debrisPercent": 18,
+        "fires": 8,
+        "wounds": {
+          "min": 0,
+          "max": 40
+        }
+      }
     }
   ]
 }

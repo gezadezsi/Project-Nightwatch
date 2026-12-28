@@ -6,9 +6,15 @@ using System.Text.Json;
 namespace Nightwatch.Core;
 
 /// <summary>A hand-made square of map. Rows use terrain symbols and the spawn marks a/A (alien) and p (soldier).</summary>
-public sealed record Block(string Id, string Theme, string Base, List<string> Ground, List<string>? Upper = null);
+public sealed record Block(string Id, string Theme, string Base, List<string> Ground, List<string>? Upper = null, int ExtraAliens = 0);
 
-public sealed record Mission(string Id, int Side, List<string> Themes, List<string> Craft, Range Aliens);
+/// <summary>
+/// Damage done by a crash: how much of the hull is torn open, how much debris lies around, how many fires
+/// burn and what share of their health the aliens in the craft have lost.
+/// </summary>
+public sealed record Wreck(int HullBreakPercent, int DebrisPercent, int Fires, Range Wounds);
+
+public sealed record Mission(string Id, int Side, List<string> Themes, List<string> Craft, Range Aliens, Wreck? Wreck = null);
 
 /// <summary>The blocks and mission types, read from data/blocks.json and data/missions.json.</summary>
 public sealed class MissionBook
@@ -52,7 +58,8 @@ public sealed class MissionBook
 }
 
 /// <summary>A generated map with the places where each side can start.</summary>
-public sealed record MapPlan(BattleMap Map, string Theme, string Craft, IReadOnlyList<Position> CraftSpawns, IReadOnlyList<Position> FieldSpawns);
+public sealed record MapPlan(BattleMap Map, string Theme, Block Craft, IReadOnlyList<Position> CraftSpawns,
+    IReadOnlyList<Position> FieldSpawns, IReadOnlyList<Position> CraftGround);
 
 /// <summary>Puts a map together from blocks: the transport at the south edge, a craft in the north half.</summary>
 public static class MapGenerator
@@ -64,7 +71,8 @@ public static class MapGenerator
         var size = book.BlockSize;
         var side = mission.Side;
         var theme = mission.Themes[random.Range(0, mission.Themes.Count - 1)];
-        var craft = book.Blocks.First(b => b.Id == mission.Craft[random.Range(0, mission.Craft.Count - 1)]);
+        var craftId = mission.Craft[random.Range(0, mission.Craft.Count - 1)];
+        var craft = book.Blocks.First(b => b.Id == craftId);
         var rows = new char[Levels][][];
         for (int level = 0; level < Levels; level++)
             rows[level] = Enumerable.Range(0, side * size).Select(_ => new string(' ', side * size).ToCharArray()).ToArray();
@@ -100,7 +108,9 @@ public static class MapGenerator
 
         Place(book.Blocks.First(b => b.Theme == "transport"), random.Range(0, side - 1), side - 1, 0, fieldSpawns);
         var span = craft.Ground.Count / size;
-        Place(craft, random.Range(0, side - span), random.Range(0, side / 2 - span < 0 ? 0 : side / 2 - span), random.Range(0, 3), craftSpawns);
+        var craftX = random.Range(0, side - span);
+        var craftY = random.Range(0, Math.Max(0, side / 2 - span));
+        Place(craft, craftX, craftY, random.Range(0, 3), craftSpawns);
 
         var pool = book.Blocks.Where(b => b.Theme == theme).ToList();
         var used = new Dictionary<string, int>();
@@ -116,6 +126,21 @@ public static class MapGenerator
                 Place(block, x, y, random.Range(0, 3), fieldSpawns);
             }
 
+        var around = new List<Position>();
+        for (int y = craftY * size; y < (craftY + span) * size; y++)
+            for (int x = craftX * size; x < (craftX + span) * size; x++)
+                around.Add(new Position(x, y, 0));
+
+        if (mission.Wreck is { } wreck)
+            foreach (var at in around)
+            {
+                var symbol = rows[0][at.Y][at.X];
+                // The hull tears open, and pieces of it lie around.
+                var chance = symbol == 'H' ? wreck.HullBreakPercent : wreck.DebrisPercent;
+                if (random.Range(1, 100) <= chance && !players.Contains(at))
+                    rows[0][at.Y][at.X] = ':';
+            }
+
         var json = JsonSerializer.Serialize(new
         {
             version = 1,
@@ -123,7 +148,7 @@ public static class MapGenerator
         });
         var map = BattleMap.Load(terrainJson, json, $"{mission.Id} map");
         map.SetSpawns(players, craftSpawns.Concat(fieldSpawns).ToList());
-        return new MapPlan(map, theme, craft.Id, craftSpawns, fieldSpawns);
+        return new MapPlan(map, theme, craft, craftSpawns, fieldSpawns, around);
     }
 
     /// <summary>Turns a square of rows clockwise by quarter turns.</summary>
@@ -155,7 +180,7 @@ public sealed partial class Battle
         var units = plan.Map.Spawns.Select((p, i) => new Unit(i + 1, roster.Recruit.Roll(random), p)).ToList();
 
         // Half the aliens stay with their craft, as far as it has room.
-        var count = type.Aliens.Roll(random);
+        var count = type.Aliens.Roll(random) + plan.Craft.ExtraAliens;
         var inside = plan.CraftSpawns.ToList();
         var outside = plan.FieldSpawns.ToList();
         for (int i = 0; i < count && inside.Count + outside.Count > 0; i++)
@@ -167,6 +192,26 @@ public sealed partial class Battle
             units.Add(new Unit(units.Count + 1, alien, at, Faction.Alien));
         }
 
-        return new Battle(plan.Map, units, rules, armory, random);
+        if (type.Wreck is not null)
+            foreach (var unit in units.Where(u => plan.CraftSpawns.Contains(u.Position)))
+                unit.Health -= unit.Health * type.Wreck.Wounds.Roll(random) / 100;
+
+        var battle = new Battle(plan.Map, units, rules, armory, random);
+        if (type.Wreck is not null) battle.SetAlight(plan.CraftGround, type.Wreck.Fires);
+        return battle;
+    }
+
+    /// <summary>Starts fires on some of the flammable tiles given.</summary>
+    private void SetAlight(IReadOnlyList<Position> area, int count)
+    {
+        var fuel = area.Where(p => Map[p].Flammable && UnitAt(p) is null).ToList();
+        for (int i = 0; i < count && fuel.Count > 0; i++)
+        {
+            var at = fuel[Random.Range(0, fuel.Count - 1)];
+            fuel.Remove(at);
+            Ignite(at);
+        }
+
+        UpdateSight();
     }
 }

@@ -42,7 +42,7 @@ public partial class BattleScene : Node3D
 
     public override void _Ready()
     {
-        _battle = Settings.Battle ?? GameFiles.LoadMission("landed", Settings.NewSeed());
+        _battle = Settings.Battle ?? GameFiles.LoadMission(null, Settings.NewSeed());
         Settings.Battle = null;
         _map = _battle.Map;
         _view = new MapView();
