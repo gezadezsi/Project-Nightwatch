@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 
 namespace Nightwatch.Core;
 
@@ -22,7 +23,9 @@ public static class Shooting
         * (mode.Accuracy / 100.0)
         * (unit.Kneeling ? rules.KneelAccuracy : 1)
         * (oneHanded ? rules.OneHandAccuracy : 1)
-        * (rules.HealthAccuracyBase + rules.HealthAccuracyScale * unit.Health / unit.Type.Health);
+        * Math.Max(rules.MinConditionAccuracy,
+            rules.HealthAccuracyBase + rules.HealthAccuracyScale * unit.Health / unit.Type.Health
+            - rules.WoundAccuracy * unit.Wounds.Count(Unit.SpoilsAim));
 
     /// <summary>The widest a shot can stray, in degrees.</summary>
     public static double Spread(CombatRules rules, double accuracy) => accuracy >= 1

@@ -19,7 +19,7 @@ internal sealed class AlienAi(Battle battle)
     public void Act(Unit alien, List<BattleEvent> events)
     {
         // The limit only guards against a loop that makes no progress.
-        for (int action = 0; action < 60 && alien.Alive; action++)
+        for (int action = 0; action < 60 && alien.Active; action++)
         {
             if (battle.AmmoOf(alien) == 0) battle.Reload(alien);
 

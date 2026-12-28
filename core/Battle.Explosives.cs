@@ -146,9 +146,10 @@ public sealed partial class Battle
             var power = def.Power - (int)Math.Round(distance) * Rules.BlastFalloff;
             if (power <= 0) continue;
 
-            if (UnitAt(tile) is { } unit)
+            // The unconscious lie there too.
+            foreach (var unit in Units.Where(u => u.Alive && u.Position == tile).ToList())
             {
-                var damage = Hurt(unit, power, tile == centre ? BehindOf(unit) : centre, Rules.BlastDamage);
+                var damage = Hurt(unit, power, tile == centre ? BehindOf(unit) : centre, Rules.BlastDamage, actor);
                 hits.Add(new Hit(unit, damage, !unit.Alive));
             }
         }

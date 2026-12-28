@@ -26,8 +26,31 @@ public sealed class Unit(int number, UnitType type, Position position, Faction f
     public int Health { get; internal set; } = type.Health;
     public bool Alive => Health > 0;
 
+    /// <summary>Stun at or above health knocks a unit out.</summary>
+    public int Stun { get; internal set; }
+
     /// <summary>Able to act: alive and conscious.</summary>
-    public bool Active => Alive;
+    public bool Active => Alive && Stun < Health;
+
+    public int Morale { get; internal set; } = 100;
+
+    private readonly List<BodyPart> _wounds = new();
+
+    /// <summary>Fatal wounds. Each costs a point of health every turn.</summary>
+    public IReadOnlyList<BodyPart> Wounds => _wounds;
+
+    internal int Soothed { get; set; }
+
+    internal void AddWound(BodyPart part) => _wounds.Add(part);
+
+    /// <summary>Closes one wound, those that spoil aim first.</summary>
+    internal void HealWound()
+    {
+        var index = _wounds.FindIndex(SpoilsAim);
+        _wounds.RemoveAt(index < 0 ? 0 : index);
+    }
+
+    public static bool SpoilsAim(BodyPart part) => part is BodyPart.Head or BodyPart.LeftArm or BodyPart.RightArm;
 
     public Inventory Inventory { get; } = new();
 

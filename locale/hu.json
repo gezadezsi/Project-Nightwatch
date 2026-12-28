@@ -58,5 +58,20 @@
   "throw.throw": "5  Dobás: {0}  {1} IE",
   "battle.throwWhere": "Kattints a célmezőre",
   "battle.noThrow": "Túl messze, vagy nincs elég IE",
-  "item.smoke_grenade": "Füstgránát"
+  "item.smoke_grenade": "Füstgránát",
+  "battle.condition": "Morál {0}   Kábultság {1}   Halálos sebek {2}",
+  "item.medikit": "Elsősegélycsomag",
+  "item.stun_rod": "Kábítóbot",
+  "aid.heal": "6  Gyógyítás ({0})  {1} IE",
+  "aid.stimulant": "7  Élénkítő ({0})  {1} IE",
+  "aid.painkiller": "8  Fájdalomcsillapító ({0})  {1} IE",
+  "aid.stun": "9  Kábítás  {0} IE",
+  "battle.aidWho": "Kattints magadra vagy egy melletted álló katonára",
+  "battle.stunWho": "Kattints egy melletted álló idegenre",
+  "battle.outOfReach": "Nem éred el, vagy nincs elég IE",
+  "battle.treated": "Ellátva",
+  "battle.noTreat": "Nincs mit ellátni, vagy nem éred el",
+  "panic.freeze": "Lefagyott!",
+  "panic.flee": "Pánik!",
+  "panic.berserk": "Ámokfutás!"
 }

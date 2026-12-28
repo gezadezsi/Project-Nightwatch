@@ -203,6 +203,17 @@ Each cell shows accuracy % / TU %. Conventional and laser values are Checked aga
 - A smoke grenade fills radius 3 for 15-20 rounds, puts out ground fire and hides what lies beyond about 4 smoke tiles (radius and sight limit Our call). Bullets pass.
 - A blast sets each flammable tile alight with 10% chance. Fire lasts 2-5 rounds, spreads to each neighbour with 10% chance and does 5-10 damage a round (Our call).
 
+### M3: wounds, stun, medikit and panic
+
+- A hit of 1–10 damage gives 9% per point of 1–3 fatal wounds; 11 or more always does. Each wound drains 1 health per turn.
+- Each head or arm wound takes 0.1 off accuracy. Leg and torso wounds only bleed. Accuracy never drops below 0.1 of normal (Our call).
+- A unit is out when stun reaches health. It drops what it carries and gets up once stun fades below health, unless someone stands on the tile. Knocked-out aliens count towards victory.
+- Smoke gives soldiers 1–3 stun when their side's turn comes round. Aliens take none.
+- Medikit (Checked, [Medi-Kit](https://www.ufopaedia.org/index.php/Medi-Kit_(EU))): 10 TU per use, 10 doses of each. Heal closes a wound and gives 3 health; stimulant removes 4 stun and gives 10 energy; painkiller restores morale up to the health lost. Our call: it works on yourself or anyone next to you, and heal picks the wound (aim first).
+- Stun rod: 0–130 stun, 30% of TU (Memory for the cost), only against an adjacent enemy.
+- Morale: a death costs comrades (110 − bravery) ÷ 5. An enemy death gives 10, and 20 more to the killer (Memory).
+- Panic is checked for each side as its turn starts: freeze, flee up to 6 tiles, or fire wildly. The unit loses the turn and regains 15 morale.
+
 ## Morale and psionics
 
 **Morale** (Checked, [morale](https://www.ufopaedia.org/index.php/Morale)): starts at 100 each mission and stays within 0–100.
