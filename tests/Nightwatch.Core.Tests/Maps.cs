@@ -9,6 +9,6 @@ internal static class Maps
     public static string Data(string name) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", name));
 
     /// <summary>Builds a small map from rows of terrain symbols, one array per level.</summary>
-    public static TileMap From(params string[][] levels) => TileMap.Load(
+    public static BattleMap From(params string[][] levels) => BattleMap.Load(
         Data("terrain.json"), JsonSerializer.Serialize(new { version = 1, levels }), "test map");
 }

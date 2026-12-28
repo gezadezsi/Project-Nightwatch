@@ -12,14 +12,14 @@ public sealed record Terrain(string Id, string Symbol, int Tu, string? Link = nu
     public bool Walkable => Tu > 0;
 }
 
-public sealed class TileMap
+public sealed class BattleMap
 {
     private sealed record TerrainFile(int Version, List<Terrain> Terrain);
     private sealed record MapFile(int Version, List<List<string>> Levels);
 
     private readonly Terrain[,,] _tiles;
 
-    private TileMap(Terrain[,,] tiles) => _tiles = tiles;
+    private BattleMap(Terrain[,,] tiles) => _tiles = tiles;
 
     public int Width => _tiles.GetLength(0);
     public int Depth => _tiles.GetLength(1);
@@ -32,7 +32,7 @@ public sealed class TileMap
 
     public bool Walkable(Position p) => Contains(p) && this[p].Walkable;
 
-    public static TileMap Load(string terrainJson, string mapJson, string source)
+    public static BattleMap Load(string terrainJson, string mapJson, string source)
     {
         var terrain = Json.Read<TerrainFile>(terrainJson, "terrain.json");
         var map = Json.Read<MapFile>(mapJson, source);
@@ -58,6 +58,6 @@ public sealed class TileMap
                         ? t
                         : throw new DataException($"{source}: unknown symbol '{map.Levels[level][y][x]}'.");
 
-        return new TileMap(tiles);
+        return new BattleMap(tiles);
     }
 }

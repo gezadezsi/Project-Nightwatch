@@ -1,12 +1,12 @@
 using Nightwatch.Core;
 using Xunit;
 
-public class TileMapTests
+public class BattleMapTests
 {
     [Fact]
     public void TestBuildingLoadsWithTwoLevels()
     {
-        var map = TileMap.Load(Maps.Data("terrain.json"), Maps.Data("maps/test-building.json"), "test-building");
+        var map = BattleMap.Load(Maps.Data("terrain.json"), Maps.Data("maps/test-building.json"), "test-building");
         Assert.Equal((14, 12, 2), (map.Width, map.Depth, map.Levels));
         Assert.Equal("stairs", map[new Position(6, 3, 0)].Id);
         Assert.Equal("landing", map[new Position(6, 3, 1)].Id);
