@@ -10,7 +10,7 @@ public partial class EquipScreen : Control
 {
     public override void _Ready()
     {
-        var battle = GameFiles.LoadMission(null, Settings.NewSeed());
+        var battle = GameFiles.LoadMission(Settings.Mission, Settings.NewSeed());
         battle.Eased = Settings.Eased;
         battle.Night = Settings.Night;
         var text = GameFiles.LoadText();
@@ -24,6 +24,11 @@ public partial class EquipScreen : Control
 
         var column = new VBoxContainer { Position = new Vector2(24, 16) };
         AddChild(column);
+        // What the squad is flying into.
+        column.AddChild(new Label
+        {
+            Text = text.Text("equip.briefing", text.Text($"mission.{battle.Mission}"), text.Text(battle.Night ? "time.night" : "time.day")),
+        });
         var tabs = new HBoxContainer();
         column.AddChild(tabs);
         var stats = new Label();

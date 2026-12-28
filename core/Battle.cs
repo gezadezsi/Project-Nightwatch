@@ -144,6 +144,9 @@ public sealed partial class Battle
     /// <summary>The squad gave up and left.</summary>
     public bool Aborted { get; private set; }
 
+    /// <summary>The kind of generated mission, or null on a fixed map.</summary>
+    public string? Mission { get; internal set; }
+
     public void Abort() => Aborted = true;
 
     /// <summary>The faction left standing, or null while the battle goes on.</summary>

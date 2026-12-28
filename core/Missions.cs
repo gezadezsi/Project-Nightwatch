@@ -209,6 +209,7 @@ public sealed partial class Battle
                 unit.Health -= unit.Health * type.Wreck.Wounds.Roll(random) / 100;
 
         var battle = new Battle(plan.Map, units, rules, armory, random);
+        battle.Mission = type.Id;
         if (type.Wreck is not null) battle.SetAlight(plan.CraftGround, type.Wreck.Fires);
         return battle;
     }

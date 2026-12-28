@@ -12,6 +12,9 @@ public static class Settings
     /// <summary>Softer firearm damage. The original values are the default.</summary>
     public static bool Eased { get; set; }
 
+    /// <summary>The kind of mission to fight, or null to let chance decide.</summary>
+    public static string? Mission { get; set; }
+
     /// <summary>Fight in the dark.</summary>
     public static bool Night { get; set; }
 
