@@ -23,3 +23,7 @@ A single-player, turn-based strategy game for personal use: bases, a world map a
 ```
 dotnet test tests/Nightwatch.Core.Tests
 ```
+
+## Windows build
+
+Every pull request builds one. Open the run under the Actions tab, download `ProjectNightwatch-windows`, unzip it all and start `ProjectNightwatch.exe`.
