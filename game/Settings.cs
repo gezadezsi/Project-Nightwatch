@@ -12,5 +12,8 @@ public static class Settings
     /// <summary>Softer firearm damage. The original values are the default.</summary>
     public static bool Eased { get; set; }
 
+    /// <summary>The battle the equip screen has prepared.</summary>
+    public static Nightwatch.Core.Battle? Battle { get; set; }
+
     public static string Language { get; set; } = OS.GetLocaleLanguage();
 }

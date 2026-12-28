@@ -39,7 +39,7 @@ public partial class TitleScreen : Control
             CustomMinimumSize = new Vector2(240, 56),
             SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
         };
-        start.Pressed += () => GetTree().ChangeSceneToFile("res://BattleScene.tscn");
+        start.Pressed += () => GetTree().ChangeSceneToFile("res://EquipScreen.tscn");
         column.AddChild(start);
         column.MoveChild(start, quit.GetIndex());
         start.GrabFocus();
