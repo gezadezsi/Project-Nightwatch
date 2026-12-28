@@ -98,6 +98,7 @@ public partial class GlobeScene : Node3D
         }
 
         if (_campaign.CanPlaceBase) Log(_text.Text("globe.placeBase"));
+        Hint.Show(_layer, _text, "globe", new Vector2(16, 16));
         SetSpeed(0);
     }
 
@@ -157,7 +158,11 @@ public partial class GlobeScene : Node3D
         var news = _campaign.Advance(minutes);
         foreach (var notice in news) Log(_text.Describe(notice));
         // Something happened: stop the clock so it can be dealt with.
-        if (news.Any(n => n.Key is not ("news.stalled" or "news.contactLost" or "news.arrived"))) SetSpeed(0);
+        if (news.Any(n => n.Key is not ("news.stalled" or "news.contactLost" or "news.arrived")))
+        {
+            SetSpeed(0);
+            Sound.Play("alert");
+        }
         else if (State.Day != day) Saves.Write();
     }
 

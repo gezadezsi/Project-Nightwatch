@@ -98,6 +98,7 @@ public partial class BattleScene : Node3D
         var bag = new Button { Text = _text.Text("battle.inventory"), FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(160, 40) };
         bag.Pressed += ToggleInventory;
         layer.AddChild(bag);
+        Hint.Show(layer, _text, "battle", new Vector2(450, 16));
         bag.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.Minsize, 16);
         bag.Position += new Vector2(0, 48);
 
@@ -194,6 +195,7 @@ public partial class BattleScene : Node3D
         _aid = null;
         _stunning = false;
         _psi = null;
+        if (unit is { Type.PsiSkill: > 0 }) Hint.Show(_layer, _text, "psi", new Vector2(450, 180));
         ClearPath();
         foreach (var view in _units) view.Selected = view.Unit == unit;
         _unitLabel.Text = unit is null ? _text.Text("battle.none") : _text.Text("battle.unit", unit.Number);
@@ -618,6 +620,7 @@ public partial class BattleScene : Node3D
                         Faction.Civilian => !moved.VisibleTiles.Contains(moved.To),
                         _ => false,
                     };
+                    if (!hidden) tween.TweenCallback(Callable.From(() => Sound.Play("step")));
                     tween.TweenProperty(view, "position", MapView.ToWorld(moved.To), hidden ? 0.01 : 0.18);
                     tween.TweenCallback(Callable.From(() => ShowSight(moved.VisibleTiles, moved.SeenAliens)));
                     break;
@@ -650,7 +653,10 @@ public partial class BattleScene : Node3D
                     break;
                 case MindAttacked mind:
                     tween.TweenCallback(Callable.From(() =>
-                        _costLabel.Text = _text.Text(mind.Success ? "psi.success" : "psi.failed", NameOf(mind.Target))));
+                    {
+                        Sound.Play("mind");
+                        _costLabel.Text = _text.Text(mind.Success ? "psi.success" : "psi.failed", NameOf(mind.Target));
+                    }));
                     tween.TweenInterval(1.4);
                     break;
                 case Stunned stunned:
@@ -699,6 +705,7 @@ public partial class BattleScene : Node3D
     private void ShowResult(Faction winner)
     {
         _busy = true;
+        Sound.Play(winner == Faction.Player ? "won" : "lost");
         var shade = new ColorRect { Color = new Color(0, 0, 0.05f, 0.7f) };
         _layer.AddChild(shade);
         shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
@@ -771,6 +778,10 @@ public partial class BattleScene : Node3D
         AddChild(tracer);
         tracer.LookAtFromPosition((from + to) / 2, to, Vector3.Up);
         GetTree().CreateTimer(0.3).Timeout += tracer.QueueFree;
+        Sound.Play(shot.Unit.Faction == Faction.Alien ? "alien_shot" : "shot");
+        Flash(from, material.AlbedoColor, 0.12f);
+        // Sparks where the shot ends, whether it met flesh or a wall.
+        Flash(to, new Color("ffb347"), 0.2f);
 
         if (shot.Hit is { } hit) ShowDamage(hit, to, shot.Damage, shot.Killed);
 
@@ -791,7 +802,9 @@ public partial class BattleScene : Node3D
         };
         AddChild(number);
         GetTree().CreateTimer(1.0).Timeout += number.QueueFree;
-        if ((killed || !hit.Active) && _fallen.Add(hit.Number)) ViewOf(hit).Die();
+        var falls = (killed || !hit.Active) && _fallen.Add(hit.Number);
+        Sound.Play(falls ? "die" : "hit");
+        if (falls) ViewOf(hit).Die();
     }
 
     private void ShowPanic(Panicked panic)
@@ -838,6 +851,10 @@ public partial class BattleScene : Node3D
             return;
         }
 
+        Sound.Play("blast");
+        Flash(MapView.ToWorld(blast.At) + Vector3.Up, new Color("ffb347"), 0.6f);
+        Puffs(MapView.ToWorld(blast.At), blast.Radius);
+
         var material = new StandardMaterial3D
         {
             AlbedoColor = new Color(1, 0.55f, 0.1f, 0.6f),
@@ -859,6 +876,40 @@ public partial class BattleScene : Node3D
         foreach (var hit in blast.Hits)
             ShowDamage(hit.Unit, ViewOf(hit.Unit).Position, hit.Damage, hit.Killed);
         ShowSight(blast.VisibleTiles, blast.SeenAliens);
+    }
+
+    /// <summary>A brief glow that also lights what is around it.</summary>
+    private void Flash(Vector3 at, Color colour, float size)
+    {
+        var material = new StandardMaterial3D { AlbedoColor = colour, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
+        var glow = new MeshInstance3D { Mesh = new SphereMesh { Radius = size, Height = size * 2, Material = material }, Position = at };
+        glow.AddChild(new OmniLight3D { LightColor = colour, LightEnergy = 2, OmniRange = 2 + size * 8 });
+        AddChild(glow);
+        GetTree().CreateTimer(0.12).Timeout += glow.QueueFree;
+    }
+
+    /// <summary>Smoke thrown up by a blast, rising and thinning.</summary>
+    private void Puffs(Vector3 centre, int radius)
+    {
+        var material = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(0.35f, 0.33f, 0.3f, 0.7f),
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+        };
+        var mesh = new SphereMesh { Radius = 0.4f, Height = 0.8f, Material = material };
+        var tween = CreateTween().SetParallel();
+        for (int i = 0; i < 6; i++)
+        {
+            var angle = i * Mathf.Tau / 6;
+            var out_ = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * radius * MapView.TileSize * 0.6f;
+            var puff = new MeshInstance3D { Mesh = mesh, Position = centre + out_ * 0.3f };
+            AddChild(puff);
+            tween.TweenProperty(puff, "position", centre + out_ + Vector3.Up * 1.5f, 1.1);
+            tween.TweenProperty(puff, "scale", Vector3.One * 2, 1.1);
+            GetTree().CreateTimer(1.1).Timeout += puff.QueueFree;
+        }
+
+        tween.TweenProperty(material, "albedo_color:a", 0.0, 1.1);
     }
 
     private static Vector3 ToWorld(Point p) =>

@@ -79,6 +79,8 @@ public partial class TitleScreen : Control
         column.AddChild(mission);
         column.MoveChild(mission, quit.GetIndex());
 
+        var row = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+
         var eased = new CheckButton
         {
             ButtonPressed = Settings.Eased,
@@ -96,6 +98,25 @@ public partial class TitleScreen : Control
         night.Toggled += on => Settings.Night = on;
         column.AddChild(night);
         column.MoveChild(night, quit.GetIndex());
+        column.AddChild(row);
+        column.MoveChild(row, quit.GetIndex());
+
+        CheckButton Toggle(bool on, System.Action<bool> changed)
+        {
+            var toggle = new CheckButton { ButtonPressed = on, SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+            toggle.Toggled += value => changed(value);
+            row.AddChild(toggle);
+            return toggle;
+        }
+
+        var sound = Toggle(Settings.Sound, on => Settings.Sound = on);
+        var hints = Toggle(Settings.Hints, on =>
+        {
+            Settings.Hints = on;
+            // Turning them on again shows every hint once more.
+            if (on) foreach (var id in Hint.All) Settings.SeeHint(id, false);
+        });
+        Nightwatch.Game.Sound.Prepare(GetTree());
 
         var text = GameFiles.LoadText();
         text.Use(Settings.Language);
@@ -118,6 +139,8 @@ public partial class TitleScreen : Control
             if (quickLoad is not null) quickLoad.Text = text.Text("title.loadBattle");
             eased.Text = text.Text("title.eased");
             night.Text = text.Text("title.night");
+            sound.Text = text.Text("title.sound");
+            hints.Text = text.Text("title.hints");
             quit.Text = text.Text("title.quit");
             language.Text = text.Text("title.language", text.Text("language.name"));
         }
