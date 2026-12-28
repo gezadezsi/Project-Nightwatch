@@ -15,10 +15,29 @@ public partial class UnitView : Node3D
         Position = MapView.ToWorld(unit.Position);
         var alien = unit.Faction == Faction.Alien;
         AddChild(_body);
-        Add(new CapsuleMesh { Radius = 0.4f, Height = 1.3f }, alien ? "8a3fa8" : "2f6fd6", new Vector3(0, 0.65f, 0));
-        Add(new SphereMesh { Radius = alien ? 0.42f : 0.3f, Height = alien ? 0.84f : 0.6f }, alien ? "9fe0a0" : "f0c7a0", new Vector3(0, 1.55f, 0));
+        // Each species has its own shape, so it can be told apart at a glance.
+        switch (alien ? unit.Type.Id : "")
+        {
+            case "carapace":
+                Add(new BoxMesh { Size = new Vector3(1.0f, 1.25f, 0.8f) }, "8c2f2f", new Vector3(0, 0.65f, 0));
+                Add(new SphereMesh { Radius = 0.34f, Height = 0.68f }, "c9a36b", new Vector3(0, 1.5f, -0.1f));
+                break;
+            case "skitter":
+                Add(new SphereMesh { Radius = 0.55f, Height = 0.7f }, "d9772b", new Vector3(0, 0.45f, 0));
+                Add(new SphereMesh { Radius = 0.25f, Height = 0.5f }, "3a1f12", new Vector3(0, 0.6f, -0.55f));
+                for (int leg = 0; leg < 4; leg++)
+                    Add(new BoxMesh { Size = new Vector3(0.12f, 0.55f, 0.12f) }, "3a1f12",
+                        new Vector3(leg < 2 ? -0.55f : 0.55f, 0.28f, leg % 2 == 0 ? -0.4f : 0.4f));
+                break;
+            default:
+                Add(new CapsuleMesh { Radius = 0.4f, Height = 1.3f }, alien ? "8a3fa8" : "2f6fd6", new Vector3(0, 0.65f, 0));
+                Add(new SphereMesh { Radius = alien ? 0.42f : 0.3f, Height = alien ? 0.84f : 0.6f }, alien ? "9fe0a0" : "f0c7a0", new Vector3(0, 1.55f, 0));
+                break;
+        }
+
         // The barrel shows where the unit is looking.
-        Add(new BoxMesh { Size = new Vector3(0.14f, 0.14f, 0.9f) }, "20242c", new Vector3(0.3f, 0.95f, -0.45f));
+        if (unit.Type.Weapon.Length > 0)
+            Add(new BoxMesh { Size = new Vector3(0.14f, 0.14f, 0.9f) }, "20242c", new Vector3(0.3f, 0.95f, -0.45f));
         _ring = Add(new TorusMesh { InnerRadius = 0.65f, OuterRadius = 0.8f }, "ffd23f", new Vector3(0, 0.08f, 0));
         _body.RemoveChild(_ring);
         AddChild(_ring);

@@ -42,9 +42,14 @@ public sealed partial class Battle
     /// <summary>Gives a unit its loaded weapon and starting kit.</summary>
     private void Issue(Unit unit)
     {
-        var weapon = Take(unit.Type.Weapon);
-        weapon.Rounds = Armory.Weapons[unit.Type.Weapon].Ammo;
-        unit.Inventory.Put(weapon, Slot.RightHand, 0, 0);
+        // Some aliens fight with their claws.
+        if (unit.Type.Weapon.Length > 0)
+        {
+            var weapon = Take(unit.Type.Weapon);
+            weapon.Rounds = Armory.Weapons[unit.Type.Weapon].Ammo;
+            unit.Inventory.Put(weapon, Slot.RightHand, 0, 0);
+        }
+
         var kit = unit.Type.Kit ?? (unit.Faction == Faction.Player ? Armory.Items.RecruitKit : []);
         foreach (var id in kit) unit.Inventory.Add(Armory.Items, Take(id));
     }

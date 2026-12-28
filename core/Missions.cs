@@ -183,12 +183,14 @@ public sealed partial class Battle
         var count = type.Aliens.Roll(random) + plan.Craft.ExtraAliens;
         var inside = plan.CraftSpawns.ToList();
         var outside = plan.FieldSpawns.ToList();
+        // One species leads each mission, so missions differ.
+        var lead = roster.Aliens[random.Range(0, roster.Aliens.Count - 1)];
         for (int i = 0; i < count && inside.Count + outside.Count > 0; i++)
         {
             var from = (i % 2 == 0 && inside.Count > 0) || outside.Count == 0 ? inside : outside;
             var at = from[random.Range(0, from.Count - 1)];
             from.Remove(at);
-            var alien = roster.Aliens[random.Range(0, roster.Aliens.Count - 1)];
+            var alien = random.Range(1, 100) <= rules.AiLeadSpeciesPercent ? lead : roster.Aliens[random.Range(0, roster.Aliens.Count - 1)];
             units.Add(new Unit(units.Count + 1, alien, at, Faction.Alien));
         }
 

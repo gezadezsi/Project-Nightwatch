@@ -288,6 +288,17 @@ Psi TU cost (Memory): 25% of maximum per attempt.
 - Landed craft come in three sizes (scout, harvester, destroyer); larger ones carry more aliens.
 - A crashed craft has a torn hull, debris and fires. Fewer aliens survive, and those in the craft are hurt by up to 40%.
 
+### M4: alien species (all Our call)
+
+| Species | TU | Health | Armour front/side/rear | Fights with |
+| --- | --- | --- | --- | --- |
+| Wisp | 55 | 30 | 4/3/2 | Plasma pistol, grenade |
+| Carapace | 60 | 70 | 14/10/8 | Plasma pistol |
+| Skitter | 90 | 45 | 8/6/4 | Claws (50, 50–150%), 25% of TU a strike |
+
+- One species leads each mission and makes up about 70% of the crew.
+- Skitters run at the nearest soldier they know of and do not implant victims yet.
+
 ## Aliens and missions
 
 **Alien species** (Our call, names are working titles):
