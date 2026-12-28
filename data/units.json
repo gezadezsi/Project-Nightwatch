@@ -58,6 +58,7 @@
       "bravery": 80,
       "throwing": 58,
       "kit": [
+        "alien_grenade",
         "plasma_pistol_clip",
         "plasma_pistol_clip"
       ]

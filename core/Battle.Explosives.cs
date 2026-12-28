@@ -84,7 +84,7 @@ public sealed partial class Battle
     /// Follows the arc from thrower to target and returns where the item comes to rest: before the first
     /// wall or floor in the way, then down to the first floor below.
     /// </summary>
-    private Position Land(Position from, Position to)
+    internal Position Land(Position from, Position to)
     {
         double dx = to.X - from.X, dy = to.Y - from.Y, dz = to.Level - from.Level;
         var distance = Math.Sqrt(dx * dx + dy * dy);

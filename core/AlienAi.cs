@@ -5,8 +5,9 @@ using System.Linq;
 namespace Nightwatch.Core;
 
 /// <summary>
-/// Simple alien behaviour: shoot what it sees, else walk to where a soldier was last seen or heard,
-/// else patrol. It only uses what the aliens have seen or heard.
+/// Alien behaviour: get out of fire, throw at soldiers who bunch up, shoot what it sees and duck out of
+/// sight, else walk to where a soldier was last seen or heard, else patrol. The hurt hold back.
+/// It only uses what the aliens have seen or heard.
 /// </summary>
 internal sealed class AlienAi(Battle battle)
 {
@@ -23,24 +24,110 @@ internal sealed class AlienAi(Battle battle)
         {
             if (battle.AmmoOf(alien) == 0) battle.Reload(alien);
 
-            if (Target(alien) is { } target)
+            if (battle.Burning(alien.Position) && LeaveFire(alien, events)) continue;
+
+            var hurt = alien.Health * 100 <= alien.Type.Health * battle.Rules.AiRetreatHealthPercent
+                && battle.Turn < battle.Rules.AiHuntTurn;
+            var seen = Seen(alien);
+            if (seen.Count > 0)
             {
+                if (ThrowGrenade(alien, seen, events)) continue;
                 // Close in from far away first, then shoot with the TU kept back.
-                if (Distance(alien.Position, target.Position) > battle.Rules.AiEngageRange && Advance(alien, events)) continue;
-                if (!ShootAt(alien, target, events)) return;
+                if (!hurt && Distance(alien.Position, seen[0].Position) > battle.Rules.AiEngageRange && Advance(alien, events)) continue;
+                if (ShootAt(alien, seen[0], events)) continue;
+                TakeCover(alien, seen, events);
+                break;
             }
-            else if (!Advance(alien, events))
-            {
-                return;
-            }
+
+            if (hurt || !Advance(alien, events)) break;
         }
+
+        FaceThreat(alien, events);
     }
 
-    private Unit? Target(Unit alien)
+    /// <summary>The soldiers this alien sees, nearest first.</summary>
+    private List<Unit> Seen(Unit alien)
     {
         var seen = battle.Units.Where(u => u.Faction == Faction.Player && Sight.CanSee(battle, alien, u)).ToList();
         foreach (var soldier in seen) Notice(soldier);
-        return seen.OrderBy(u => Distance(alien.Position, u.Position)).FirstOrDefault();
+        return seen.OrderBy(u => Distance(alien.Position, u.Position)).ToList();
+    }
+
+    /// <summary>Throws at a bunch of soldiers, if no alien stands near them.</summary>
+    private bool ThrowGrenade(Unit alien, List<Unit> seen, List<BattleEvent> events)
+    {
+        var rules = battle.Rules;
+        if (battle.Turn < rules.AiGrenadeTurn) return false;
+        var grenade = alien.Inventory.Items.Select(p => p.Item).FirstOrDefault(i => i.Def.Kind == ItemKind.Grenade);
+        if (grenade is null) return false;
+
+        var radius = (grenade.Def.Power - 1) / rules.BlastFalloff;
+        foreach (var soldier in seen)
+        {
+            var at = soldier.Position;
+            var bunch = seen.Count(u => Distance(u.Position, at) <= rules.AiClusterRange);
+            if (bunch < rules.AiClusterSize
+                || battle.Units.Any(u => u.Faction == Faction.Alien && u.Active && Distance(u.Position, at) <= radius)
+                || Distance(alien.Position, at) > battle.ThrowRange(alien, grenade)
+                || Distance(battle.Land(alien.Position, at), at) > 1)
+                continue;
+
+            // Enough TU to draw, prime, turn and throw, or the grenade stays where it is.
+            var turns = Facings.Turns(alien.Facing, Facings.Towards(alien.Position, at, alien.Facing));
+            var needed = rules.AiDrawTu + battle.PrimeCost(alien) + battle.ThrowCost(alien) + turns * rules.TurnTu;
+            if (alien.Tu < needed) return false;
+            if (battle.HeldThrowable(alien) != grenade && !battle.MoveItem(alien, grenade, Slot.LeftHand)) return false;
+            if (grenade.Timer < 0 && !battle.Prime(alien, 0)) return false;
+
+            var thrown = battle.Throw(alien, at);
+            events.AddRange(thrown);
+            return thrown.Count > 0;
+        }
+
+        return false;
+    }
+
+    private bool LeaveFire(Unit alien, List<BattleEvent> events) =>
+        MoveToNearest(alien, events, tile => !battle.Burning(tile));
+
+    /// <summary>Ducks behind something after shooting.</summary>
+    private void TakeCover(Unit alien, List<Unit> seen, List<BattleEvent> events)
+    {
+        bool Hidden(Position tile) => !battle.Burning(tile) && seen.All(soldier =>
+        {
+            var eye = Point.At(soldier.Position, Sight.EyeOf(battle.Rules, soldier));
+            return Sight.Trace(battle, eye, Point.At(tile, 0.5), 100, soldier, units: false, goal: tile, sight: true)
+                .Obstacle is Obstacle.Wall or Obstacle.Floor or Obstacle.Smoke;
+        });
+
+        if (!Hidden(alien.Position)) MoveToNearest(alien, events, Hidden);
+    }
+
+    /// <summary>Goes to the cheapest tile nearby that fits and can be reached this turn.</summary>
+    private bool MoveToNearest(Unit alien, List<BattleEvent> events, Func<Position, bool> fits)
+    {
+        var range = battle.Rules.AiCoverRange;
+        var here = alien.Position;
+        var best = (from dx in Enumerable.Range(-range, range * 2 + 1)
+                    from dy in Enumerable.Range(-range, range * 2 + 1)
+                    let tile = here with { X = here.X + dx, Y = here.Y + dy }
+                    where battle.IsFree(tile) && fits(tile)
+                    let path = battle.PlanMove(alien, tile)
+                    where path is not null && Battle.Affordable(alien, path) == path.Count
+                    orderby path.Sum(s => s.Tu)
+                    select (Position?)tile).FirstOrDefault();
+        if (best is not { } goal) return false;
+
+        var moved = battle.Move(alien, goal);
+        events.AddRange(moved);
+        return moved.Count > 0;
+    }
+
+    /// <summary>Ends the turn looking towards the nearest soldier it knows of.</summary>
+    private void FaceThreat(Unit alien, List<BattleEvent> events)
+    {
+        if (!alien.Active || _known.Count == 0) return;
+        events.AddRange(battle.Face(alien, _known.Values.OrderBy(p => Distance(alien.Position, p)).First()));
     }
 
     private bool ShootAt(Unit alien, Unit target, List<BattleEvent> events)

@@ -75,5 +75,6 @@
   "panic.flee": "Panic!",
   "panic.berserk": "Berserk!",
   "title.night": "Night mission",
-  "item.flare": "Flare"
+  "item.flare": "Flare",
+  "item.alien_grenade": "Alien grenade"
 }

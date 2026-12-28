@@ -86,5 +86,11 @@
   "stunRodTuPercent": 30,
   "nightSightRange": 9,
   "flareRadius": 5,
-  "fireLightRadius": 3
+  "fireLightRadius": 3,
+  "aiGrenadeTurn": 3,
+  "aiClusterRange": 2,
+  "aiClusterSize": 2,
+  "aiDrawTu": 14,
+  "aiRetreatHealthPercent": 50,
+  "aiCoverRange": 4
 }
