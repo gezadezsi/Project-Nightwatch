@@ -4,6 +4,8 @@
     { "id": "rifle", "kind": "weapon", "weight": 8, "width": 1, "height": 3, "clip": "rifle_clip" },
     { "id": "pistol", "kind": "weapon", "weight": 5, "width": 1, "height": 2, "clip": "pistol_clip" },
     { "id": "plasma_pistol", "kind": "weapon", "weight": 3, "width": 1, "height": 2, "clip": "plasma_pistol_clip" },
+    { "id": "laser_pistol", "kind": "weapon", "weight": 7, "width": 1, "height": 2 },
+    { "id": "laser_rifle", "kind": "weapon", "weight": 8, "width": 1, "height": 3 },
     { "id": "rifle_clip", "kind": "clip", "weight": 3, "width": 1, "height": 1, "rounds": 20 },
     { "id": "pistol_clip", "kind": "clip", "weight": 3, "width": 1, "height": 1, "rounds": 12 },
     { "id": "plasma_pistol_clip", "kind": "clip", "weight": 3, "width": 1, "height": 1, "rounds": 26 },

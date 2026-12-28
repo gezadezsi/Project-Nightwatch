@@ -5,25 +5,86 @@
       "id": "pistol",
       "power": 26,
       "ammo": 12,
-      "snap": { "accuracy": 60, "tuPercent": 18 },
-      "aimed": { "accuracy": 78, "tuPercent": 30 }
+      "snap": {
+        "accuracy": 60,
+        "tuPercent": 18
+      },
+      "aimed": {
+        "accuracy": 78,
+        "tuPercent": 30
+      }
     },
     {
       "id": "rifle",
       "twoHanded": true,
       "power": 30,
       "ammo": 20,
-      "snap": { "accuracy": 60, "tuPercent": 25 },
-      "aimed": { "accuracy": 110, "tuPercent": 80 },
-      "auto": { "accuracy": 35, "tuPercent": 35 }
+      "snap": {
+        "accuracy": 60,
+        "tuPercent": 25
+      },
+      "aimed": {
+        "accuracy": 110,
+        "tuPercent": 80
+      },
+      "auto": {
+        "accuracy": 35,
+        "tuPercent": 35
+      }
     },
     {
       "id": "plasma_pistol",
       "power": 52,
       "ammo": 26,
-      "snap": { "accuracy": 65, "tuPercent": 30 },
-      "aimed": { "accuracy": 85, "tuPercent": 60 },
-      "auto": { "accuracy": 50, "tuPercent": 30 }
+      "snap": {
+        "accuracy": 65,
+        "tuPercent": 30
+      },
+      "aimed": {
+        "accuracy": 85,
+        "tuPercent": 60
+      },
+      "auto": {
+        "accuracy": 50,
+        "tuPercent": 30
+      }
+    },
+    {
+      "id": "laser_pistol",
+      "power": 46,
+      "ammo": 99,
+      "unlimited": true,
+      "snap": {
+        "accuracy": 40,
+        "tuPercent": 20
+      },
+      "aimed": {
+        "accuracy": 68,
+        "tuPercent": 55
+      },
+      "auto": {
+        "accuracy": 28,
+        "tuPercent": 25
+      }
+    },
+    {
+      "id": "laser_rifle",
+      "twoHanded": true,
+      "power": 60,
+      "ammo": 99,
+      "unlimited": true,
+      "snap": {
+        "accuracy": 65,
+        "tuPercent": 25
+      },
+      "aimed": {
+        "accuracy": 100,
+        "tuPercent": 50
+      },
+      "auto": {
+        "accuracy": 46,
+        "tuPercent": 34
+      }
     }
   ]
 }

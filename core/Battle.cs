@@ -44,7 +44,7 @@ public sealed record Turned(Unit Unit, Facing Facing) : BattleEvent(Unit);
 public sealed partial class Battle
 {
     public Battle(BattleMap map, IReadOnlyList<Unit> units, CombatRules rules,
-        Armory armory, GameRandom? random = null)
+        Armory armory, GameRandom? random = null, IReadOnlyDictionary<string, int>? supply = null)
     {
         Armory = armory;
         _ai = new AlienAi(this);
@@ -52,7 +52,7 @@ public sealed partial class Battle
         Units = units;
         Rules = rules;
         Random = random ?? new GameRandom(1);
-        foreach (var (id, count) in armory.Items.Supply)
+        foreach (var (id, count) in supply ?? armory.Items.Supply)
             for (int i = 0; i < count; i++)
             {
                 var item = armory.Items.Create(id);
@@ -69,6 +69,17 @@ public sealed partial class Battle
     }
 
     private readonly AlienAi _ai;
+
+    /// <summary>Items the soldiers cannot use yet, for want of research.</summary>
+    public IReadOnlySet<string> Locked { get; set; } = new HashSet<string>();
+
+    /// <summary>The terrain definitions a generated map was built with.</summary>
+    public string? TerrainJson { get; private set; }
+
+    /// <summary>The id of the alien craft on a generated map.</summary>
+    public string? Craft { get; private set; }
+
+    public bool Usable(Unit unit, Item item) => unit.Faction != Faction.Player || !Locked.Contains(item.Def.Id);
     private readonly HashSet<Position> _explored = new();
     private HashSet<Position> _visible = new();
     private HashSet<int> _seenAliens = new();
@@ -275,7 +286,7 @@ public sealed partial class Battle
     }
 
     public bool CanFire(Unit unit, Position target, FireModeKind kind) =>
-        unit.Active && AmmoOf(unit) > 0 && FireCost(unit, target, kind) is { } cost && unit.Tu >= cost;
+        unit.Active && ReadyWeapon(unit) is { } held && Usable(unit, held) && AmmoOf(unit) > 0 && FireCost(unit, target, kind) is { } cost && unit.Tu >= cost;
 
     public bool OneHanded(Unit unit) =>
         WeaponOf(unit) is { TwoHanded: true }
@@ -319,7 +330,7 @@ public sealed partial class Battle
     private void FireBullet(Unit shooter, Item item, FireMode mode, Point aim, List<BattleEvent> events)
     {
         var weapon = Armory.Weapons[item.Def.Id];
-        item.Rounds--;
+        if (!weapon.Unlimited) item.Rounds--;
         var from = Point.At(shooter.Position, Sight.EyeOf(Rules, shooter));
         var heading = Shooting.Stray(Rules, Shooting.Accuracy(Rules, shooter, mode, OneHanded(shooter)), from, aim, Random);
         var hit = Sight.Trace(this, from, heading, Rules.ShotRange, shooter);
@@ -374,7 +385,7 @@ public sealed partial class Battle
             var watcher = Units
                 .Where(w => w.Active && Hostile(w, actor)
                     && ReactionScore(w) >= ReactionScore(actor)
-                    && AmmoOf(w) > 0 && WeaponOf(w)?.Snap is { } snap && w.Tu >= Shooting.Cost(w, snap)
+                    && AmmoOf(w) > 0 && Usable(w, ReadyWeapon(w)!) && WeaponOf(w)?.Snap is { } snap && w.Tu >= Shooting.Cost(w, snap)
                     && Sight.CanSee(this, w, actor))
                 .OrderByDescending(ReactionScore)
                 .FirstOrDefault();
