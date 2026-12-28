@@ -1,0 +1,309 @@
+# Project Nightwatch: ruleset
+
+Dec 28, 2026 · @Geza
+
+## How to read this
+
+These are the Nightwatch rules, based on the 1994 mechanics with original names. Where a rule matters, it carries one of three statuses:
+
+- **Checked:** confirmed on a linked Ufopaedia page on 28 December 2026.
+- **Memory:** believed to match the original, but not confirmed.
+- **Our call:** our own design choice.
+
+A section’s status applies to every rule in it unless a line says otherwise. All numbers belong in data files. Fractions round down unless stated.
+
+## Turns, time units, movement and energy
+
+- **Turn order (Memory, search excerpt only):** sides alternate. Before your turn, smoke and fire act, fatal wounds drain health, mind-controlled soldiers return, alien stun eases and time units (TU) refill. Civilians move after aliens (Our call).
+- **TU costs (Checked, [time units](https://www.ufopaedia.org/index.php/Time_Units)):** a tile costs between 4 and 18 depending on terrain, with diagonals half as much again. Kneeling takes 4, rising 8, a 45° turn 1 (free in reaction fire), and inventory moves vary. Firing takes 18–80% of maximum TU. A flat floor costs 4 (Memory).
+- **Energy (Checked, [time units](https://www.ufopaedia.org/index.php/Time_Units)):** only movement drains it, and each turn restores a third of starting TU, rounded down.
+- **Encumbrance (Memory):** when load exceeds Strength, maximum TU scales by Strength ÷ weight.
+
+## Soldiers
+
+| Stat | Recruit range (Memory) | Improves by |
+| --- | --- | --- |
+| Time units | 50–60 | Any main action |
+| Energy | 40–70 | Any main action |
+| Health | 25–40 | Any main action |
+| Strength | 20–40 | Any main action |
+| Bravery | 10–60, steps of 10 | Resisting panic |
+| Reactions | 30–60 | Reaction fire |
+| Firing accuracy | 40–70 | Hits |
+| Throwing accuracy | 50–80 | Throws |
+| Psi strength | 0–100 | Never |
+| Psi skill | 0 until trained | Lab training and psi use |
+
+**Growth after a mission** (Checked, [experience](https://www.ufopaedia.org/index.php/Experience)):
+
+| Actions of one kind | Gain to that stat |
+| --- | --- |
+| 1–2 | 0–1 |
+| 3–5 | 1–3 |
+| 6–10 | 1–4 |
+| 11 or more | 2–6 |
+
+- TU, energy, health and strength each gain 0–2 plus a tenth of the distance left to the cap. Throwing alone does not trigger this.
+- A successful psi action counts as three.
+- A rookie becomes a squaddie after gaining experience other than from throwing.
+
+**Stat caps** (Memory): TU 80, energy 100, health 60, strength 70, bravery 100, reactions 100, firing 120, throwing 120, psi skill 100.
+
+**Ranks** (Memory): rookie, squaddie, sergeant, captain, colonel, commander, with promotions limited by squad headcount.
+
+## Shooting, sight and reaction fire
+
+**Accuracy** (Checked, [accuracy formula](https://www.ufopaedia.org/index.php/Accuracy_formula)):
+
+```latex
+A = F \times M \times K \times \max(0.10,\ a \times (b + c))
+```
+
+| Term | Meaning |
+| --- | --- |
+| F | Firing accuracy stat |
+| M | Accuracy of the weapon mode |
+| K | 1.15 kneeling, 1.00 standing |
+| a | 0.8 for a two-handed weapon with the other hand occupied, else 1 |
+| b | 0.75 + 0.25 × health ÷ maximum health |
+| c | −0.10 per wound to the head or firing arm(s) |
+
+Accuracy sets the spread of the shot, not a flat hit roll: about 28° worst error at 0% and 1.7° at 100%. Each bullet is traced and can hit anything in its path. Auto fire shoots three times (Memory).
+
+**Throwing** (Our call): same structure using throwing accuracy; range depends on strength and item weight; the arc must be clear.
+
+**Sight** (Checked, [line of sight](https://www.ufopaedia.org/index.php/Line_of_sight)): every unit sees a 90° cone. Humans see 20 tiles by day, dawn or dusk and 9 at night; aliens see 20 always. Terrain, smoke and units block sight. Line of fire is computed separately, so shots can pass through smoke.
+
+**Reaction fire** (Checked, [reaction fire](https://www.ufopaedia.org/index.php/Reaction_fire_formula)):
+
+```latex
+R = \lfloor \text{Reactions} \times \text{TU}_{current} / \text{TU}_{max} \rfloor
+```
+
+1. After each action, every enemy that sees the actor compares scores.
+2. A watcher with a score equal or higher, and enough TU, fires.
+3. Your units use snap shots only. Aliens may use other modes (Our call).
+
+## Damage, armour, wounds and recovery
+
+**Damage** (Checked, [damage](https://www.ufopaedia.org/index.php/Damage)):
+
+1. Impact = weapon power × roll × resistance. The roll is 0–200% for firearms and 50–150% for explosives.
+2. Health loss = impact − armour on the side hit.
+3. That armour drops by a tenth of the health loss, rounded up.
+4. A loss of 1–10 gives a rising chance (about 9–90%) of fatal wounds; 11 or more always does. There are 1–3 wounds.
+
+Firearms damage walls and objects at 25–75% of power, explosives at 50%. Terrain breaks when damage exceeds its armour.
+
+**Difficulty option** (Our call): the original 0–200% firearm roll is the default. An optional eased setting narrows it to 50–150%.
+
+**Armour** (Checked, [armour](https://www.ufopaedia.org/index.php/Armour)):
+
+| Suit | Front | Sides | Rear | Under | Protection |
+| --- | --- | --- | --- | --- | --- |
+| Field uniform | 12 | 8 | 5 | 2 | None |
+| Personal armour | 50 | 40 | 30 | 30 | Fire immune, 10% stun resist |
+| Powered suit | 100 | 80 | 70 | 60 | Fire and smoke immune, 20% stun resist |
+| Flight suit | 110 | 90 | 80 | 70 | As powered suit, plus flight |
+
+**Stun** (Checked, [stun](https://www.ufopaedia.org/index.php/Stun)): a unit falls unconscious when stun reaches its health. Stun fades by 1 per turn; a medikit stimulant removes 4. A stun baton deals 0–130.
+
+**Medikit** (Memory): heals one wound and a little health on a chosen body part, or gives a stimulant or painkiller, each with limited doses.
+
+**Recovery** (Our call): days in hospital = health lost × a random 0.5–1.5.
+
+## Weapons and equipment
+
+Each cell shows accuracy % / TU %. Conventional and laser values are Checked against the [weapons field manual](https://temp.ufopaedia.org/Field_Manual:_Weapons).
+
+| Weapon | Power | Snap | Aimed | Auto | Ammo |
+| --- | --- | --- | --- | --- | --- |
+| Pistol | 26 | 60 / 18 | 78 / 30 | – | 12 |
+| Rifle | 30 | 60 / 25 | 110 / 80 | 35 / 35 | 20 |
+| Heavy cannon | 56 AP, 52 HE, 60 fire | 60 / 33 | 90 / 80 | – | 6 |
+| Auto cannon | 42 AP, 44 HE, 48 fire | 56 / 33 | 82 / 80 | 32 / 40 | 14 |
+| Rocket launcher | 75 or 100 HE, 90 fire | 55 / 45 | 115 / 75 | – | 1 |
+| Laser pistol | 46 | 40 / 20 | 68 / 55 | 28 / 25 | Unlimited |
+| Laser rifle | 60 | 65 / 25 | 100 / 50 | 46 / 34 | Unlimited |
+| Heavy laser | 85 | 50 / 33 | 84 / 75 | – | Unlimited |
+
+**Alien-tech tier:**
+
+| Weapon | Power | Snap | Aimed | Auto | Status |
+| --- | --- | --- | --- | --- | --- |
+| Plasma pistol | 52 | 65 / 30 | 85 / 60 | 50 / 30 | Memory |
+| Plasma rifle | 80 | 86 / 30 | 100 / 60 | 55 / 36 | Memory |
+| Heavy plasma | 115 | 75 / 30 | 110 / 60 | 50 / 35 | Memory |
+
+**Other equipment** (Memory): hand grenade (50 HE), proximity grenade (70 HE), demolition charge (110 HE), smoke grenade, flare, stun baton, medikit, motion scanner, psi scanner, psi amplifier, guided missile launcher, stun launcher, combat drone.
+
+**To define** (Our call): item weight, grid size, price and reload TU. Suggested reload cost: 15 TU.
+
+## Morale and psionics
+
+**Morale** (Checked, [morale](https://www.ufopaedia.org/index.php/Morale)): starts at 100 each mission and stays within 0–100.
+
+- Below 50, the chance of losing control each turn is 100 − 2 × morale.
+- The result is freeze, flee or berserk, equally likely. The unit loses its turn and regains 15 morale.
+- Death of a comrade costs (110 − bravery) ÷ 5, adjusted by officer leadership and the rank of the dead.
+- Wounds cost (110 − bravery) × health lost ÷ 100.
+- An alien death gives the squad 10 and the killer 20 more.
+
+| Rank | Leadership bonus | Loss multiplier if killed |
+| --- | --- | --- |
+| Sergeant | 10% | 1.2 |
+| Captain | 15% | 1.3 |
+| Colonel | 25% | 1.5 |
+| Commander | 50% | 1.75 |
+
+**Psionics** (Checked, [psionics](https://www.ufopaedia.org/index.php/Psionics)):
+
+```latex
+\text{Attack} = \frac{S \times K}{50} - \frac{d}{2} + \text{rand}(0,55)
+```
+
+```latex
+\text{Defence} = S_t + \frac{K_t}{5} + D
+```
+
+S is psi strength, K psi skill, d distance in tiles; the t values belong to the target. D is 30 for mind control and 10 for panic. The attack works if it beats the defence. Panic removes 110 − bravery morale. Soldiers need at least a month in the psi lab before using a psi amplifier.
+
+Psi TU cost (Memory): 25% of maximum per attempt.
+
+## Battlefield
+
+**Explosions** (Checked, [explosions](https://www.ufopaedia.org/index.php/Explosions)):
+
+- Average unit damage falls by 10 per tile from the centre; minimum by 5, maximum by 15.
+- A power 50 grenade does 25–75 at the centre and reaches 5 tiles.
+- Strong walls stop the blast. Blasts stay on one level.
+- Ordinary blasts rarely start fires; incendiaries do.
+
+**Smoke** (Checked, [smoke](https://www.ufopaedia.org/index.php/Smoke)):
+
+- A smoke grenade cloud clears in about 15–20 turns and does not spread upward.
+- It limits sight to a few tiles for both sides.
+- Unarmoured humans ending a turn in it take 1–3 stun. Aliens take none.
+- It puts out ground fire but not a burning unit.
+
+**Fire** (Our call): a burning tile lasts 2–5 turns, may spread to flammable neighbours, damages units without fire immunity and blocks sight like light smoke.
+
+**Light** (Our call): flares and fires light a small radius at night.
+
+## Aliens and missions
+
+**Alien species** (Our call, names are working titles):
+
+| Species | Role | TU | Health | Armour | Special |
+| --- | --- | --- | --- | --- | --- |
+| Wisp | Basic infantry, leaders use psi | 55 | 30 | Low | Mind attacks |
+| Carapace | Heavy trooper | 60 | 90 | High | Ignores morale loss easily |
+| Skitter | Fast melee | 90 | 45 | Medium | Implants victims |
+| Drifter | Flying support | 65 | 40 | Medium | Levitates |
+| Husk | Slow terror unit | 40 | 120 | Medium | Regenerates, weak to fire |
+
+Each species has ranks: soldier, medic, navigator, engineer, leader, commander. Captured ranks unlock research.
+
+**Missions** (Memory unless stated):
+
+| Mission | Win by |
+| --- | --- |
+| Crashed craft | Neutralise all aliens |
+| Landed craft | Neutralise all aliens |
+| Terror attack | Neutralise all aliens, save civilians |
+| Alien base | Destroy the command room or all aliens |
+| Base defence | Hold your own base |
+| Final assault | Destroy the alien command core |
+
+Terror sites hold up to 16 civilians. You can abort by returning to the transport; anyone left outside is lost. [Terror missions](https://www.ufopaedia.org/index.php/Terror_Mission) (Checked for civilians and abort).
+
+**Alien AI** (Our call): patrol, ambush, attack and retreat states; it uses only what aliens have seen or heard.
+
+## Bases, research and manufacturing
+
+A base is a 6×6 grid (Memory), up to 8 bases (Memory). New facilities must touch an existing one (Memory). Build costs, times and upkeep are in the build plan and on [base facilities](https://www.ufopaedia.org/index.php/Base_Facilities) (Checked).
+
+| Personnel (Memory unless stated) | Hire ($) | Per month ($) |
+| --- | --- | --- |
+| Soldier | 40,000 | 20,000 |
+| Scientist | 60,000 | 30,000 |
+| Engineer | 50,000 (Checked) | 25,000 |
+
+**Research** (Checked, [research](https://www.ufopaedia.org/index.php/Research)): a lab holds 50 scientists, a project takes up to 255, and each project’s cost varies by ±50% when started. Our call: one scientist gives one point per day.
+
+**Manufacturing** (Checked, [manufacturing](https://www.ufopaedia.org/index.php/Manufacturing)): a workshop has 50 space, shared by the item and its engineers. Money and materials are taken when a unit starts; production stops when they run out.
+
+**Research tree outline** (Our call):
+
+1. Alien materials → personal armour → powered suit → flight suit.
+2. Laser weapons → craft lasers.
+3. Alien weapon recovery → plasma weapons.
+4. Captured navigator → signal decoder.
+5. Captured leader → psi lab; captured commander → final mission.
+
+## World map, radar and interception
+
+**Detection** (Checked, [UFO detection](https://www.ufopaedia.org/index.php/UFO_Detection)): checks run every 30 game minutes.
+
+| Sensor | Range (nautical miles) | Chance per check |
+| --- | --- | --- |
+| Small radar | 1,500 | 10% |
+| Large radar | 2,250 | 20% |
+| Signal decoder | 2,400 | 100% |
+| Your craft | 600 | 100% |
+
+Small and large radar at one base add to 30% within 1,500. Duplicates add nothing.
+
+**Interception** (Checked, [air combat](https://www.ufopaedia.org/index.php/Air_Combat_Mechanics)):
+
+- The combat window opens at 75 km. Modes are aggressive, standard, cautious, standoff and break off.
+- Missiles fire about 1.5× slower on standard and 2× slower on cautious. Cannons do not change.
+- Your weapons deal 50–100% of listed damage; enemy weapons 0–100%.
+- Enemy accuracy is 60%. Yours is weapon accuracy × (1 + 3 ÷ target size) ÷ 2.
+
+**Craft** (Our call): a starting interceptor and troop transport (14 seats), then faster alien-tech craft. Fuel, repair and rearm take time.
+
+## Funding, score, winning and losing
+
+**Funding** (Checked, [country funding](https://www.ufopaedia.org/index.php/Country_Funding)): each month a satisfied country holds its payment; a happy one raises it 5–20% and an unhappy one cuts it 5–20%. A country that signs a pact with the aliens pays nothing from then on.
+
+**Score** (Checked, [scoring](https://www.ufopaedia.org/index.php/Scoring)):
+
+| Event | Points |
+| --- | --- |
+| Monthly bonus, from month 2 | +400 |
+| Enemy craft destroyed | +100 to +1,400 by size; half if only downed |
+| Own craft lost | −200 to −400 |
+| Civilian saved | +30 |
+| Civilian killed by aliens / by you | −30 / −50 |
+| Alien base destroyed | +500 |
+| Basic alien killed / captured | 10 / 20 |
+
+Mission rating: Excellent 501+, Good 201–500, OK 1–200, Poor −199 to 0, Terrible −200 or less.
+
+**Win:** complete the final assault.
+
+**Lose:**
+
+- Debt over $1 million at month end on a second warning.
+- Two bad months in a row; the limit runs from −900 (easiest) to −500 (hardest).
+- All bases lost.
+- The final assault fails.
+
+## Open points
+
+The ruleset is enough to build M1 and most of M2. These points need checking or a decision before the milestone shown.
+
+| Open point | Needed by |
+| --- | --- |
+| Walking costs per terrain type | M1 |
+| Recruit ranges and stat caps | M2 |
+| Auto fire and plasma mode values | M2 |
+| Item weights, inventory slot costs, reload cost | M3 |
+| Medikit, fire and light details | M3 |
+| Alien stats by rank and difficulty | M4 |
+| Personnel costs, facility capacities, item prices, research costs | M5 |
+| Craft, craft weapons and UFO stats | M6 |
+| Alien campaign timing and difficulty levels | M7 |
+
+Two Ufopaedia pages failed to load (the main weapons list and wound recovery), and several others are brief or marked incomplete. A further check against a second source, such as the open-source [OpenXcom](https://openxcom.org) rules, would settle most Memory items.
