@@ -36,7 +36,7 @@ public sealed record CombatRules(int Version, int KneelTu, int StandTu, int Turn
     int FireSpreadPercent, Range FireDamage, int SmokeSightLimit, int FirePathPenalty, int SureWoundDamage, int WoundChancePerDamage, int MaxWounds,
     double WoundAccuracy, double MinConditionAccuracy, int DeathMoraleDivisor, int EnemyDeathMorale, int KillerMorale,
     int StunRecovery, Range SmokeStun, int PanicRecovery, int FleeDistance, int MedikitTu, int HealHealth,
-    int StimulantStun, int StimulantEnergy, int StunRodTuPercent)
+    int StimulantStun, int StimulantEnergy, int StunRodTuPercent, int NightSightRange, int FlareRadius, int FireLightRadius)
 {
     public static CombatRules Load(string json, string source)
     {

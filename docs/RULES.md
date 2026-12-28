@@ -214,6 +214,12 @@ Each cell shows accuracy % / TU %. Conventional and laser values are Checked aga
 - Morale: a death costs comrades (110 − bravery) ÷ 5. An enemy death gives 10, and 20 more to the killer (Memory).
 - Panic is checked for each side as its turn starts: freeze, flee up to 6 tiles, or fire wildly. The unit loses the turn and regains 15 morale.
 
+### M3: night and flares
+
+- Day or night is chosen on the title screen.
+- At night soldiers see 9 tiles (Memory) and aliens 20. Anything lit is seen at up to 20.
+- A flare (weight 3, Checked) is thrown without priming and lights 5 tiles around it for the rest of the mission. Fire lights 3 tiles (both radii Our call).
+
 ## Morale and psionics
 
 **Morale** (Checked, [morale](https://www.ufopaedia.org/index.php/Morale)): starts at 100 each mission and stays within 0–100.

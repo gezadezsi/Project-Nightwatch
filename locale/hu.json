@@ -73,5 +73,7 @@
   "battle.noTreat": "Nincs mit ellátni, vagy nem éred el",
   "panic.freeze": "Lefagyott!",
   "panic.flee": "Pánik!",
-  "panic.berserk": "Ámokfutás!"
+  "panic.berserk": "Ámokfutás!",
+  "title.night": "Éjszakai küldetés",
+  "item.flare": "Jelzőfáklya"
 }

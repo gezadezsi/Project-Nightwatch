@@ -73,5 +73,7 @@
   "battle.noTreat": "Nothing to treat there, or out of reach",
   "panic.freeze": "Frozen!",
   "panic.flee": "Panic!",
-  "panic.berserk": "Berserk!"
+  "panic.berserk": "Berserk!",
+  "title.night": "Night mission",
+  "item.flare": "Flare"
 }

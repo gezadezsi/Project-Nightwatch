@@ -49,16 +49,16 @@ public partial class BattleScene : Node3D
         AddChild(_view);
         _view.Build(_map);
 
-        AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-55, -35, 0), ShadowEnabled = true, LightEnergy = 0.65f });
+        AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-55, -35, 0), ShadowEnabled = true, LightEnergy = _battle.Night ? 0.12f : 0.65f });
         AddChild(new WorldEnvironment
         {
             Environment = new Environment
             {
                 BackgroundMode = Environment.BGMode.Color,
-                BackgroundColor = new Color("101a33"),
+                BackgroundColor = new Color(_battle.Night ? "03060f" : "101a33"),
                 AmbientLightSource = Environment.AmbientSource.Color,
-                AmbientLightColor = Colors.White,
-                AmbientLightEnergy = 0.35f,
+                AmbientLightColor = _battle.Night ? new Color("8090d0") : Colors.White,
+                AmbientLightEnergy = _battle.Night ? 0.22f : 0.35f,
             },
         });
 
@@ -355,6 +355,16 @@ public partial class BattleScene : Node3D
     {
         foreach (var child in _items.GetChildren()) child.QueueFree();
         var material = new StandardMaterial3D { AlbedoColor = new Color("e8b23a") };
+        // A burning flare lights its surroundings.
+        foreach (var (position, item) in _battle.GroundItems)
+            if (item.Def.Kind == ItemKind.Flare && position.Level <= _level)
+                _items.AddChild(new OmniLight3D
+                {
+                    LightColor = new Color("ffb060"),
+                    LightEnergy = _battle.Night ? 2.5f : 0.6f,
+                    OmniRange = _battle.Rules.FlareRadius * MapView.TileSize,
+                    Position = MapView.ToWorld(position) + new Vector3(0, 1.2f, 0),
+                });
         foreach (var position in _battle.GroundItems.Select(g => g.Position).Distinct())
             if (position.Level <= _level && _battle.ExploredTiles.Contains(position))
                 _items.AddChild(new MeshInstance3D

@@ -81,11 +81,12 @@ public static class Sight
     }
 
     /// <summary>Within range and inside the 90 degree cone the observer faces.</summary>
-    public static bool InView(CombatRules rules, Unit observer, Position target)
+    public static bool InView(Battle battle, Unit observer, Position target)
     {
+        var rules = battle.Rules;
         double dx = target.X - observer.Position.X, dy = target.Y - observer.Position.Y;
         var distance = Math.Sqrt(dx * dx + dy * dy);
-        if (distance > rules.SightRange) return false;
+        if (distance > battle.SightRangeTo(observer, target)) return false;
         if (distance == 0) return true;
 
         var (fx, fy) = observer.Facing.Offset();
@@ -95,7 +96,7 @@ public static class Sight
 
     public static bool CanSee(Battle battle, Unit observer, Unit target)
     {
-        if (!observer.Active || !target.Active || !InView(battle.Rules, observer, target.Position)) return false;
+        if (!observer.Active || !target.Active || !InView(battle, observer, target.Position)) return false;
 
         var eye = Point.At(observer.Position, EyeOf(battle.Rules, observer));
         var height = HeightOf(battle.Rules, target);
@@ -106,7 +107,7 @@ public static class Sight
 
     public static bool CanSeeTile(Battle battle, Unit observer, Position tile)
     {
-        if (!InView(battle.Rules, observer, tile)) return false;
+        if (!InView(battle, observer, tile)) return false;
 
         var eye = Point.At(observer.Position, EyeOf(battle.Rules, observer));
         var aim = Point.At(tile, 0.1);
