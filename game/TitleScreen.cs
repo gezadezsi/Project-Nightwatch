@@ -150,7 +150,7 @@ public partial class TitleScreen : Control
             Settings.Battle = null;
             Settings.Outcome = null;
             Saves.Write();
-            GetTree().ChangeSceneToFile("res://BaseScreen.tscn");
+            GetTree().ChangeSceneToFile("res://GlobeScene.tscn");
         };
 
         mission.Pressed += () =>

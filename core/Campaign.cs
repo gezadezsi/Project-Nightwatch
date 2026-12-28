@@ -12,8 +12,10 @@ public sealed partial class Campaign
     private readonly GameRandom _random;
     private readonly RecruitStats _recruit;
 
-    public Campaign(CampaignRules rules, RecruitStats recruit, CampaignState state)
+    public Campaign(CampaignRules rules, RecruitStats recruit, WorldRules world, WorldMap map, CampaignState state)
     {
+        World = world;
+        Map = map;
         Rules = rules;
         _recruit = recruit;
         State = state;
@@ -21,15 +23,15 @@ public sealed partial class Campaign
     }
 
     public CampaignRules Rules { get; }
+    public WorldMap Map { get; }
     public CampaignState State { get; }
     public DateOnly Date => Start.AddDays(State.Day);
 
-    public static Campaign New(CampaignRules rules, RecruitStats recruit, ulong seed, bool eased = false)
+    public static Campaign New(CampaignRules rules, RecruitStats recruit, WorldRules world, WorldMap map, ulong seed, bool eased = false)
     {
         var state = new CampaignState
         {
             Money = rules.StartMoney,
-            Grant = rules.CouncilGrant,
             Scientists = rules.StartScientists,
             Engineers = rules.StartEngineers,
             Stores = new(rules.StartStores),
@@ -37,7 +39,8 @@ public sealed partial class Campaign
             Random = seed,
             Eased = eased,
         };
-        var campaign = new Campaign(rules, recruit, state);
+        var campaign = new Campaign(rules, recruit, world, map, state);
+        campaign.FoundWorld();
         for (int i = 0; i < rules.StartSoldiers; i++) campaign.Enlist();
         campaign.Sync();
         return campaign;
@@ -76,6 +79,8 @@ public sealed partial class Campaign
 
     public int Wages => State.Soldiers.Count * Rules.Personnel.Soldier.Wage + State.Scientists * Rules.Personnel.Scientist.Wage
         + State.Engineers * Rules.Personnel.Engineer.Wage;
+
+    public int CraftRent => State.Craft.Sum(c => World.Craft(c.Type).Monthly);
 
     public FacilityState? FacilityAt(int x, int y) => State.Facilities.FirstOrDefault(f => f.X == x && f.Y == y);
 
@@ -205,12 +210,8 @@ public sealed partial class Campaign
 
     // ---- Days and months ----
 
-    /// <summary>Lets one day pass and says what happened.</summary>
-    public IReadOnlyList<Notice> NextDay()
+    private void DayPasses(List<Notice> news)
     {
-        var news = new List<Notice>();
-        if (State.Lost is not null || State.Out is not null) return news;
-
         var month = Date.Month;
         State.Day++;
 
@@ -240,10 +241,7 @@ public sealed partial class Campaign
 
         DoResearch(news);
         DoManufacturing(news);
-        AgeReports(news);
         if (Date.Month != month) EndMonth(news);
-        Sync();
-        return news;
     }
 
     private void EndMonth(List<Notice> news)
@@ -252,12 +250,11 @@ public sealed partial class Campaign
         // The bonus starts with the second month.
         if (State.Day > 31) score += Rules.Score.MonthlyBonus;
 
-        var change = State.Grant * Rules.GrantChange.Roll(_random) / 100;
-        if (score < Rules.Score.Poor) State.Grant -= change;
-        else if (score > Rules.Score.Good) State.Grant += change;
-
-        State.Money += State.Grant - Upkeep - Wages;
-        news.Add(new Notice("news.month", "", State.Grant - Upkeep - Wages));
+        State.Score = score;
+        ReviewCountries(news);
+        var balance = Grant - Upkeep - Wages - CraftRent;
+        State.Money += balance;
+        news.Add(new Notice("news.month", "", balance));
 
         State.BadMonths = score <= Rules.Score.DefeatAt ? State.BadMonths + 1 : 0;
         State.DebtWarnings = State.Money < -Rules.DebtLimit ? State.DebtWarnings + 1 : 0;

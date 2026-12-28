@@ -361,9 +361,9 @@ A base is a 6×6 grid (Memory), up to 8 bases (Memory). New facilities must touc
 
 The numbers are in `data/campaign.json`.
 
-**Base.** One base on a 6×6 grid, starting with the lift, living quarters, laboratory, workshop, stores, hangar and small radar. Everything must stay linked to the lift. Living quarters and stores hold 50 (Checked, [living quarters](https://www.ufopaedia.org/index.php/Living_Quarters), [stores](https://www.ufopaedia.org/index.php/General_Stores)). Radar, hangar and containment have no effect yet.
+**Base.** One base on a 6×6 grid, starting with the lift, living quarters, laboratory, workshop, stores, hangar and small radar. Everything must stay linked to the lift. Living quarters and stores hold 50 (Checked, [living quarters](https://www.ufopaedia.org/index.php/Living_Quarters), [stores](https://www.ufopaedia.org/index.php/General_Stores)). A second hangar holds the transport. Containment has no effect yet.
 
-**Start** (Our call): $3,000,000, 10 soldiers, 15 scientists, 10 engineers. One council grant of $1,200,000 a month stands in for the countries until the world map exists; it moves 5–20% with the month's score (over 200 up, below 0 down).
+**Start** (Our call): $3,000,000, 10 soldiers, 15 scientists, 10 engineers, one interceptor and one transport.
 
 **Research** (scientist-days, Checked, [research details](https://new.ufopaedia.org/Research_Technical_Details)): laser weapons 50, laser pistol 100, laser rifle 300, alien alloys 400, personal armour 180, plasma pistol 600, plasma clip 400, alien grenade 200. Captured weapons cannot be used until researched.
 
@@ -375,11 +375,24 @@ The numbers are in `data/campaign.json`.
 
 **Armour** (Memory): soldiers without armour 12 front, 8 sides, 5 rear; personal armour 50, 40, 30.
 
-**Mission reports** (Our call): a 20% chance each day, at most three open, each lasting 2–5 days. An ignored terror attack costs 300 points. A won mission brings home what lies on the field and alien alloys from the craft. Wounds keep a soldier out for half the lost health in days, plus 5 per fatal wound.
+**Sites** (Our call): a won mission brings home what lies on the field and alien alloys from the craft. Wounds keep a soldier out for half the lost health in days, plus 5 per fatal wound.
 
 **Losing** (Our call, after the original): debt over $1,000,000 at two month ends in a row, or a score of −500 or worse two months in a row.
 
 ## World map, radar and interception
+
+### In the game now (M6)
+
+The numbers are in `data/world.json`; the coastlines in `data/coast.json` are drawn by hand for this game.
+
+- **Funding** (Checked, [country funding](https://www.ufopaedia.org/index.php/Country_Funding)): 16 countries, starting amounts rolled within the listed ranges, raised or cut 5–20%. The thresholds for a country's mood are our call.
+- **Radar** (Checked): small 1,500 miles at 10%, large 2,250 at 20%, every half hour; your craft see 600.
+- **Craft:** interceptor speed 2,100, hull 100, $600,000 to buy and per month (Checked, [interceptor](https://www.ufopaedia.org/index.php/Interceptor)). Transport speed 760, 14 seats, $500,000 (Memory). Repair 1% an hour (Checked); refuel 6 and rearm 4 hours (Our call). Fuel range is not modelled.
+- **Weapons** (Checked, [craft weapons](https://www.ufopaedia.org/index.php/Craft_Weapons)): damage, range, accuracy and shots. Reload timing is simplified, and ammunition is free (Our call).
+- **UFOs** (Our call, mapped from [the UFO table](https://www.ufopaedia.org/index.php/UFOs)): scout as Small Scout, harvester as Large Scout, destroyer in between Large Scout and Abductor.
+- **Air combat** (Our call, after the original): more than half damage brings a UFO down, full damage destroys it; one that falls into the sea leaves nothing.
+- **UFO traffic** (Our call): about one every other day, half of it near your base; reconnaissance, harvesting (often lands) and terror attacks.
+
 
 **Detection** (Checked, [UFO detection](https://www.ufopaedia.org/index.php/UFO_Detection)): checks run every 30 game minutes.
 

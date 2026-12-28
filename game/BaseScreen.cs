@@ -9,7 +9,7 @@ namespace Nightwatch.Game;
 /// <summary>The base between missions. It shows what the campaign decides and saves after every change.</summary>
 public partial class BaseScreen : Control
 {
-    private static readonly string[] Tabs = ["base", "soldiers", "personnel", "stores", "research", "workshop", "reports"];
+    private static readonly string[] Tabs = ["base", "soldiers", "personnel", "stores", "research", "workshop", "hangar", "countries"];
     private static string _tab = "base";
 
     private Campaign _campaign = null!;
@@ -18,8 +18,6 @@ public partial class BaseScreen : Control
     private Label _news = null!;
     private VBoxContainer _content = null!;
     private readonly Dictionary<string, Button> _tabButtons = new();
-    private Button _next = null!;
-    private Button _wait = null!;
     private string? _building;
     private FacilityState? _chosen;
 
@@ -67,29 +65,20 @@ public partial class BaseScreen : Control
         column.AddChild(bottom);
         _news = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(400, 72) };
         bottom.AddChild(_news);
-        _next = Press(bottom, _text.Text("base.nextDay"), () => Advance(untilNews: false), 160);
-        _wait = Press(bottom, _text.Text("base.wait"), () => Advance(untilNews: true), 200);
+        Press(bottom, _text.Text("base.world"), () => GetTree().ChangeSceneToFile("res://GlobeScene.tscn"), 200);
         Press(bottom, _text.Text("result.menu"), () => GetTree().ChangeSceneToFile("res://TitleScreen.tscn"), 160);
-
-        if (Settings.Outcome is { } outcome)
-        {
-            Settings.Outcome = null;
-            var loot = string.Join(", ", outcome.Loot.Select(l => $"{Item(l.Key)} x{l.Value}"));
-            _news.Text = _text.Text(outcome.Won ? "base.won" : "base.lost", outcome.Score, outcome.Returned, outcome.Lost)
-                + (loot.Length > 0 ? "\n" + _text.Text("base.loot", loot) : "");
-        }
 
         Redraw();
     }
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (@event is InputEventKey { Pressed: true, Keycode: Key.Escape }) GetTree().ChangeSceneToFile("res://TitleScreen.tscn");
+        if (@event is InputEventKey { Pressed: true, Keycode: Key.Escape }) GetTree().ChangeSceneToFile("res://GlobeScene.tscn");
     }
 
     private string Item(string id) => _text.Text($"item.{id}");
 
-    private static string Money(int amount) => (amount < 0 ? "-$" : "$") + Math.Abs(amount).ToString("#,0", System.Globalization.CultureInfo.InvariantCulture);
+    private static string Money(int amount) => Texts.Money(amount);
 
     private void Open(string tab)
     {
@@ -99,43 +88,14 @@ public partial class BaseScreen : Control
         Redraw();
     }
 
-    private void Advance(bool untilNews)
-    {
-        var news = new List<Notice>();
-        for (int day = 0; day < (untilNews ? 60 : 1); day++)
-        {
-            news.AddRange(_campaign.NextDay());
-            // A stalled workshop repeats every day and is no reason to stop waiting.
-            if (news.Any(n => n.Key != "news.stalled") || State.Lost is not null) break;
-        }
-
-        _news.Text = string.Join("   ", news.Select(Describe));
-        if (news.Any(n => n.Key == "news.report")) _tab = "reports";
-        Redraw();
-    }
-
-    private string Describe(Notice n)
-    {
-        var name = n.Key switch
-        {
-            "news.built" => _text.Text($"facility.{n.Id}"),
-            "news.arrived" when n.Id is "soldier" or "scientist" or "engineer" => _text.Text($"post.{n.Id}"),
-            "news.arrived" or "news.made" or "news.stalled" => Item(n.Id),
-            "news.researched" => _text.Text($"research.{n.Id}"),
-            "news.report" or "news.expired" => _text.Text($"mission.{n.Id}"),
-            _ => "",
-        };
-        return _text.Text(n.Key, name, n.Key == "news.month" ? Money(n.Number) : n.Number);
-    }
-
     private void Redraw()
     {
         Saves.Write();
-        _header.Text = _text.Text("base.header", _campaign.Date.ToString("yyyy-MM-dd"), Money(State.Money), Money(State.Grant),
-            Money(_campaign.Upkeep + _campaign.Wages), State.Score);
+        _header.Text = _text.Text("base.header", _campaign.Date.ToString("yyyy-MM-dd"), Money(State.Money), Money(_campaign.Grant),
+            Money(_campaign.Upkeep + _campaign.Wages + _campaign.CraftRent), State.Score);
         foreach (var (tab, button) in _tabButtons)
         {
-            button.Text = tab == "reports" ? _text.Text("base.reportsTab", State.Offers.Count) : _text.Text($"base.{tab}");
+            button.Text = _text.Text($"base.{tab}");
             button.SetPressedNoSignal(tab == _tab);
         }
 
@@ -145,7 +105,6 @@ public partial class BaseScreen : Control
             child.QueueFree();
         }
 
-        _next.Disabled = _wait.Disabled = State.Lost is not null;
         if (State.Lost is { } reason) Line(_text.Text(reason));
 
         switch (_tab)
@@ -156,7 +115,8 @@ public partial class BaseScreen : Control
             case "stores": DrawStores(); break;
             case "research": DrawResearch(); break;
             case "workshop": DrawWorkshop(); break;
-            default: DrawReports(); break;
+            case "hangar": DrawHangar(); break;
+            default: DrawCountries(); break;
         }
     }
 
@@ -332,21 +292,36 @@ public partial class BaseScreen : Control
         }
     }
 
-    private void DrawReports()
+    private void DrawHangar()
     {
-        if (State.Offers.Count == 0) Line(_text.Text("base.noReports"));
-        var squad = _campaign.Squad.Count;
-        foreach (var offer in State.Offers.ToList())
+        Line(_text.Text("base.hangars", State.Craft.Count, _campaign.HangarSpace));
+        foreach (var craft in State.Craft)
         {
             var row = Row();
-            Cell(row, _text.Text($"mission.{offer.Mission}"), 260);
-            Cell(row, _text.Text(offer.Night ? "time.night" : "time.day"), 120);
-            Cell(row, _text.Text("base.left", offer.DaysLeft), 200);
-            Press(row, _text.Text("base.send", squad), () =>
+            Cell(row, _text.Text($"craft.{craft.Type}") + " " + craft.Number, 220);
+            Cell(row, _text.Text($"craftStatus.{craft.Status.ToString().ToLowerInvariant()}"), 180);
+            Cell(row, _text.Text("base.damage", craft.Damage * 100 / _campaign.World.Craft(craft.Type).Hull), 160);
+            for (int i = 0; i < craft.Pods.Count; i++)
             {
-                Settings.Battle = GameFiles.Deploy(_campaign, offer);
-                if (Settings.Battle is not null) GetTree().ChangeSceneToFile("res://EquipScreen.tscn");
-            }, 240, squad > 0 && State.Lost is null);
+                var pod = i;
+                Do(row, _text.Text($"weapon.{craft.Pods[i]}"), () => _campaign.NextWeapon(craft, pod), 180, craft.Status == CraftStatus.Home);
+            }
+        }
+
+        foreach (var type in _campaign.World.Crafts)
+            Do(Row(), _text.Text("base.buyCraft", _text.Text($"craft.{type.Id}"), Money(type.Price), Money(type.Monthly)),
+                () => _campaign.BuyCraft(type.Id), 520, _campaign.CanBuyCraft(type.Id));
+    }
+
+    private void DrawCountries()
+    {
+        Line(_text.Text("base.fundingHint"));
+        foreach (var country in State.Countries.OrderByDescending(c => c.Funding))
+        {
+            var row = Row();
+            Cell(row, _text.Text($"country.{country.Id}"), 260);
+            Cell(row, country.Pact ? _text.Text("base.pact") : Money(country.Funding), 180);
+            Cell(row, _text.Text("base.countryScore", country.Score), 220);
         }
     }
 }

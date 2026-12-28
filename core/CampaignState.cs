@@ -79,7 +79,12 @@ public sealed class Offer
 {
     public string Mission { get; set; } = "";
     public ulong Seed { get; set; }
-    public int DaysLeft { get; set; }
+
+    /// <summary>The number of the UFO the site belongs to.</summary>
+    public int Ufo { get; set; }
+
+    /// <summary>The kind of craft, which decides the map.</summary>
+    public string? Craft { get; set; }
     public bool Night { get; set; }
 }
 
@@ -97,10 +102,20 @@ public sealed class Deployment
 
 public sealed class CampaignState
 {
-    public int Version { get; set; } = 1;
+    public int Version { get; set; } = 2;
     public int Day { get; set; }
+
+    /// <summary>Minutes past midnight.</summary>
+    public int Minute { get; set; }
+
+    public double BaseLat { get; set; }
+    public double BaseLon { get; set; }
+    public int NextNumber { get; set; } = 1;
+    public List<CountryState> Countries { get; set; } = new();
+    public List<UfoState> Ufos { get; set; } = new();
+    public List<CraftState> Craft { get; set; } = new();
+    public Fight? Fight { get; set; }
     public int Money { get; set; }
-    public int Grant { get; set; }
     public int Score { get; set; }
     public int LastScore { get; set; }
     public int DebtWarnings { get; set; }

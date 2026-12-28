@@ -1,7 +1,6 @@
 {
   "version": 1,
   "startMoney": 3000000,
-  "councilGrant": 1200000,
   "baseSize": 6,
   "startBase": [
     { "id": "lift", "x": 2, "y": 2 },
@@ -10,6 +9,7 @@
     { "id": "workshop", "x": 3, "y": 3 },
     { "id": "stores", "x": 1, "y": 2 },
     { "id": "hangar", "x": 2, "y": 1 },
+    { "id": "hangar", "x": 3, "y": 1 },
     { "id": "small_radar", "x": 1, "y": 3 }
   ],
   "startSoldiers": 10,
@@ -75,15 +75,8 @@
     "none": { "front": 12, "sides": 8, "rear": 5 },
     "personal_armour": { "front": 50, "sides": 40, "rear": 30 }
   },
-  "reports": {
-    "chancePercent": 20,
-    "maxOpen": 3,
-    "life": { "min": 2, "max": 5 },
-    "weights": { "crashed": 45, "landed": 35, "terror": 20 },
-    "nightPercent": 30,
-    "alloys": { "scout": 6, "harvester": 12, "destroyer": 24 },
-    "crashedAlloyPercent": 50
-  },
+  "alloys": { "scout": 6, "harvester": 12, "destroyer": 24 },
+  "crashedAlloyPercent": 50,
   "score": {
     "monthlyBonus": 400,
     "kill": 10,

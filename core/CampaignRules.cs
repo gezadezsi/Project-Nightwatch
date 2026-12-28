@@ -19,17 +19,14 @@ public sealed record ResearchTopic(string Id, int Days, List<string>? Requires =
 
 public sealed record Product(string Id, string Research, int Cost, int Hours, int Space, Dictionary<string, int>? Materials = null);
 
-public sealed record ReportRules(int ChancePercent, int MaxOpen, Range Life, Dictionary<string, int> Weights, int NightPercent,
-    Dictionary<string, int> Alloys, int CrashedAlloyPercent);
-
 public sealed record ScoreRules(int MonthlyBonus, int Kill, int Capture, int CivilianSaved, int CivilianLost, int TerrorIgnored,
     int Good, int Poor, int DefeatAt);
 
 /// <summary>The numbers of the strategy layer, read from data/campaign.json.</summary>
-public sealed record CampaignRules(int Version, int StartMoney, int CouncilGrant, int BaseSize, List<Placement> StartBase,
+public sealed record CampaignRules(int Version, int StartMoney, int BaseSize, List<Placement> StartBase,
     int StartSoldiers, int StartScientists, int StartEngineers, Dictionary<string, int> StartStores,
     List<FacilityType> Facilities, Personnel Personnel, List<Good> Goods, List<ResearchTopic> Research, int ResearchVariancePercent,
-    List<Product> Manufacture, Dictionary<string, Armour> Armour, ReportRules Reports, ScoreRules Score, Range GrantChange, int DebtLimit)
+    List<Product> Manufacture, Dictionary<string, Armour> Armour, Dictionary<string, int> Alloys, int CrashedAlloyPercent, ScoreRules Score, Range GrantChange, int DebtLimit)
 {
     public static CampaignRules Load(string json, string source)
     {

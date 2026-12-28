@@ -24,7 +24,7 @@ public static class Saves
         if (campaign is null && battle is null) return;
 
         var path = campaign is null ? QuickFile : CampaignFile;
-        var save = new SaveGame(1, campaign?.State, battle?.Save());
+        var save = new SaveGame(2, campaign?.State, battle?.Save());
         // Written aside first, so a crash cannot leave half a file.
         using (var file = FileAccess.Open(path + ".tmp", FileAccess.ModeFlags.Write))
             file.StoreString(save.Write());
@@ -35,12 +35,10 @@ public static class Saves
     public static string Load(bool campaign)
     {
         var save = SaveGame.Read(FileAccess.GetFileAsString(campaign ? CampaignFile : QuickFile));
-        Settings.Campaign = save.Campaign is null
-            ? null
-            : new Campaign(GameFiles.LoadCampaignRules(), GameFiles.LoadRoster().Recruit, save.Campaign);
+        Settings.Campaign = save.Campaign is null ? null : GameFiles.ResumeCampaign(save.Campaign);
         Settings.Battle = save.Battle is null
             ? null
             : Battle.Restore(save.Battle, GameFiles.LoadCombat(), GameFiles.LoadArmory());
-        return Settings.Battle is null ? "res://BaseScreen.tscn" : "res://BattleScene.tscn";
+        return Settings.Battle is null ? "res://GlobeScene.tscn" : "res://BattleScene.tscn";
     }
 }

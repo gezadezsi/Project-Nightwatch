@@ -56,8 +56,15 @@ public static class GameFiles
     public static CampaignRules LoadCampaignRules() =>
         CampaignRules.Load(Read("data/campaign.json"), "data/campaign.json");
 
+    public static WorldRules LoadWorld() => WorldRules.Load(Read("data/world.json"), "data/world.json");
+
+    public static WorldMap LoadCoast() => WorldMap.Load(Read("data/coast.json"), "data/coast.json");
+
     public static Campaign NewCampaign(ulong seed, bool eased) =>
-        Campaign.New(LoadCampaignRules(), LoadRoster().Recruit, seed, eased);
+        Campaign.New(LoadCampaignRules(), LoadRoster().Recruit, LoadWorld(), LoadCoast(), seed, eased);
+
+    public static Campaign ResumeCampaign(CampaignState state) =>
+        new(LoadCampaignRules(), LoadRoster().Recruit, LoadWorld(), LoadCoast(), state);
 
     public static Battle? Deploy(Campaign campaign, Offer offer) => campaign.Deploy(offer, campaign.Squad, LoadMissions(),
         Read("data/terrain.json"), LoadRoster(), LoadCombat(), LoadArmory());
