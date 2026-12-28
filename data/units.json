@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "units": [
+    { "id": "test_soldier", "tu": 55, "energy": 55 }
+  ]
+}
