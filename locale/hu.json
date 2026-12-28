@@ -57,5 +57,6 @@
   "throw.later": "Késleltetett élesítés  {0} IE",
   "throw.throw": "5  Dobás: {0}  {1} IE",
   "battle.throwWhere": "Kattints a célmezőre",
-  "battle.noThrow": "Túl messze, vagy nincs elég IE"
+  "battle.noThrow": "Túl messze, vagy nincs elég IE",
+  "item.smoke_grenade": "Füstgránát"
 }

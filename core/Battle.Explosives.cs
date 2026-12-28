@@ -130,6 +130,13 @@ public sealed partial class Battle
     /// <summary>Blast damage falls with distance and does not pass walls or floors.</summary>
     private void Detonate(Unit actor, Position centre, ItemDef def, List<BattleEvent> events)
     {
+        if (def.Kind == ItemKind.Smoke)
+        {
+            SpreadSmoke(centre);
+            Emit(events, new Exploded(actor, centre, 0, []));
+            return;
+        }
+
         var radius = (def.Power - 1) / Rules.BlastFalloff;
         var reached = BlastTiles(centre, radius);
         var hits = new List<Hit>();
@@ -150,7 +157,12 @@ public sealed partial class Battle
 
         // Walls break after the damage is dealt, so they still shield what stood behind them.
         foreach (var (tile, distance) in reached)
+        {
             Damage(actor, tile, (def.Power - (int)Math.Round(distance) * Rules.BlastFalloff) * Rules.BlastTerrainPercent / 100, events);
+            if (Random.Range(1, 100) <= Rules.FireChancePercent) Ignite(tile);
+        }
+
+        UpdateSight();
     }
 
     /// <summary>The tiles on the centre's level that a blast reaches, with their distance from it.</summary>

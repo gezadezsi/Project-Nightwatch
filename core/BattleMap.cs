@@ -7,7 +7,7 @@ namespace Nightwatch.Core;
 public readonly record struct Position(int X, int Y, int Level);
 
 /// <summary>TU is the cost to enter the tile; 0 means it cannot be entered.</summary>
-public sealed record Terrain(string Id, string Symbol, int Tu, string? Link = null, bool Solid = false, int Armour = 0, string? BreaksTo = null)
+public sealed record Terrain(string Id, string Symbol, int Tu, string? Link = null, bool Solid = false, int Armour = 0, string? BreaksTo = null, bool Flammable = false)
 {
     public bool Walkable => Tu > 0;
 

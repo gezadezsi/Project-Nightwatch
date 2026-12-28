@@ -46,5 +46,22 @@
   "bulletTerrainPercent": {
     "min": 25,
     "max": 75
-  }
+  },
+  "smokeRadius": 3,
+  "smokeTurns": {
+    "min": 15,
+    "max": 20
+  },
+  "fireTurns": {
+    "min": 2,
+    "max": 5
+  },
+  "fireChancePercent": 10,
+  "fireSpreadPercent": 10,
+  "fireDamage": {
+    "min": 5,
+    "max": 10
+  },
+  "smokeSightLimit": 4,
+  "firePathPenalty": 40
 }

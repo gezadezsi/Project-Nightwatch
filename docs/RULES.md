@@ -198,6 +198,11 @@ Each cell shows accuracy % / TU %. Conventional and laser values are Checked aga
 - Throw range (2 x Strength / weight, at most 18), scatter and arc are Our call.
 - Terrain hardness: wall 20, door 15, brush 8 (Our call). Broken walls leave rubble. Floors do not break yet.
 
+### M3: smoke and fire
+
+- A smoke grenade fills radius 3 for 15-20 rounds, puts out ground fire and hides what lies beyond about 4 smoke tiles (radius and sight limit Our call). Bullets pass.
+- A blast sets each flammable tile alight with 10% chance. Fire lasts 2-5 rounds, spreads to each neighbour with 10% chance and does 5-10 damage a round (Our call).
+
 ## Morale and psionics
 
 **Morale** (Checked, [morale](https://www.ufopaedia.org/index.php/Morale)): starts at 100 each mission and stays within 0–100.
