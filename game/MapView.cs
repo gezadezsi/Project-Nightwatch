@@ -33,6 +33,13 @@ public partial class MapView : Node3D
         }
     }
 
+    /// <summary>Hides every level above the given one.</summary>
+    public void ShowUpTo(int level)
+    {
+        for (int i = 0; i < _levels.Count; i++)
+            _levels[i].Visible = i <= level;
+    }
+
     private void AddTile(Node3D parent, string id, Vector3 at)
     {
         if (id == "air") return;

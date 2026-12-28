@@ -2,5 +2,7 @@
   "language.name": "Magyar",
   "title.start": "Tesztpálya",
   "title.quit": "Kilépés",
-  "title.language": "Nyelv: {0}"
+  "title.language": "Nyelv: {0}",
+  "battle.level": "Szint: {0} / {1}",
+  "battle.help": "Jobb gomb húzása, Q/E: forgatás   WASD: mozgás   Görgő: nagyítás   R/F: szint   Esc: menü"
 }
