@@ -61,6 +61,18 @@ public class ShootingTests
     }
 
     [Fact]
+    public void ReloadingRefillsTheClipForTu()
+    {
+        var battle = Duel(1);
+        var soldier = battle.Units[0];
+        battle.Fire(soldier, battle.Units[1], FireModeKind.Snap);
+
+        Assert.True(battle.Reload(soldier));
+        Assert.Equal(20, battle.AmmoOf(soldier));
+        Assert.Equal(55 - 13 - 15, soldier.Tu);
+    }
+
+    [Fact]
     public void ArmourSideDependsOnWhereTheTargetLooks()
     {
         var target = Duel(1).Units[1];

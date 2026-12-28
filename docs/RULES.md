@@ -126,7 +126,8 @@ R = \lfloor \text{Reactions} \times \text{TU}_{current} / \text{TU}_{max} \rfloo
 - Turning to fire costs 1 TU per 45 degrees (Memory).
 - A soldier stops when a new alien comes into sight (Memory).
 - A shot is aimed at a unit, not at an empty tile.
-- No reloading until M3.
+- Reloading costs 15 TU (key L). Spare clips are not counted until the M3 inventory.
+- Alien AI: shoot what it sees (auto up to 4 tiles, aimed from 10, else snap), else walk to where a soldier was seen or heard, else patrol. From turn 8 aliens with no lead go looking for the squad.
 
 ## Damage, armour, wounds and recovery
 
