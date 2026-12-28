@@ -23,6 +23,7 @@ public sealed partial class Battle
     /// <summary>A smoke cloud. It also puts out burning ground.</summary>
     private void SpreadSmoke(Position centre)
     {
+        _sightStamp++;
         foreach (var (tile, _) in BlastTiles(centre, Rules.SmokeRadius))
         {
             _fire.Remove(tile);
@@ -32,7 +33,7 @@ public sealed partial class Battle
 
     internal void Ignite(Position p)
     {
-        if (Map.Contains(p) && Map[p].Flammable && !_smoke.ContainsKey(p)) _fire.TryAdd(p, Rules.FireTurns.Roll(Random));
+        if (Map.Contains(p) && Map[p].Flammable && !_smoke.ContainsKey(p) && _fire.TryAdd(p, Rules.FireTurns.Roll(Random))) _sightStamp++;
     }
 
     /// <summary>Once a round: fire burns those standing in it and may spread, and smoke and fire die down.</summary>
@@ -63,6 +64,7 @@ public sealed partial class Battle
                 if (--cloud[tile] <= 0)
                     cloud.Remove(tile);
 
+        _sightStamp++;
         UpdateSight();
     }
 }

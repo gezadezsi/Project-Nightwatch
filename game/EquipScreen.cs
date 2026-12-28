@@ -10,7 +10,7 @@ public partial class EquipScreen : Control
 {
     public override void _Ready()
     {
-        var battle = GameFiles.LoadBattle("farm", 3, Settings.NewSeed());
+        var battle = GameFiles.LoadMission("landed", Settings.NewSeed());
         battle.Eased = Settings.Eased;
         battle.Night = Settings.Night;
         var text = GameFiles.LoadText();

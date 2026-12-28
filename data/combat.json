@@ -26,7 +26,7 @@
   },
   "aiAutoRange": 4,
   "aiAimedRange": 10,
-  "aiHuntTurn": 8,
+  "aiHuntTurn": 12,
   "reloadTu": 15,
   "aiEngageRange": 7,
   "oneHandAccuracy": 0.8,

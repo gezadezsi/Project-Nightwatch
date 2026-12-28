@@ -14,6 +14,7 @@ public sealed partial class Battle
         set
         {
             _night = value;
+            _sightStamp++;
             // What was seen in daylight does not count.
             if (value) _explored.Clear();
             UpdateSight();

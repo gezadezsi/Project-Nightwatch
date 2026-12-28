@@ -38,6 +38,9 @@ public sealed class BattleMap
     /// <summary>Places where aliens may start.</summary>
     public IReadOnlyList<Position> AlienSpawns { get; private set; } = [];
 
+    internal void SetSpawns(IReadOnlyList<Position> soldiers, IReadOnlyList<Position> aliens) =>
+        (Spawns, AlienSpawns) = (soldiers, aliens);
+
     public int Width => _tiles.GetLength(0);
     public int Depth => _tiles.GetLength(1);
     public int Levels => _tiles.GetLength(2);

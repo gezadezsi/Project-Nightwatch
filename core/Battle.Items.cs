@@ -21,10 +21,12 @@ public sealed partial class Battle
     {
         if (!_ground.TryGetValue(p, out var items)) _ground[p] = items = new List<Item>();
         items.Add(item);
+        _sightStamp++;
     }
 
     private void RemoveFromGround(Position p, Item item)
     {
+        _sightStamp++;
         if (_ground.TryGetValue(p, out var items) && items.Remove(item) && items.Count == 0) _ground.Remove(p);
     }
 

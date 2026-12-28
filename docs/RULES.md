@@ -278,6 +278,13 @@ Psi TU cost (Memory): 25% of maximum per attempt.
 
 **Light** (Our call): flares and fires light a small radius at night.
 
+### M4: generated maps (all Our call)
+
+- A map is a grid of hand-made 10×10 blocks (`data/blocks.json`), 40×40 tiles, turned at random.
+- The transport is at the south edge with 8 soldiers. The alien craft is in the north half.
+- Half the aliens start in their craft, the rest around the map. They go hunting from turn 12.
+- The same seed gives the same map.
+
 ## Aliens and missions
 
 **Alien species** (Our call, names are working titles):

@@ -29,6 +29,18 @@ public static class GameFiles
         aliens,
         seed);
 
+    public static MissionBook LoadMissions() =>
+        MissionBook.Load(Read("data/blocks.json"), Read("data/missions.json"));
+
+    public static Battle LoadMission(string mission, ulong seed) => Battle.Start(
+        LoadMissions(),
+        mission,
+        Read("data/terrain.json"),
+        UnitRoster.Load(Read("data/units.json"), "data/units.json"),
+        CombatRules.Load(Read("data/combat.json"), "data/combat.json"),
+        new Armory(LoadWeapons(), ItemCatalog.Load(Read("data/items.json"), "data/items.json")),
+        seed);
+
     private static string Read(string name)
     {
         using var stream = typeof(GameFiles).Assembly.GetManifestResourceStream(name)
