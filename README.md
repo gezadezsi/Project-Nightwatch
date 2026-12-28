@@ -17,3 +17,9 @@ A single-player, turn-based strategy game for personal use: bases, a world map a
 
 - Godot 4.8, .NET edition
 - .NET 10 SDK
+
+## Tests
+
+```
+dotnet test tests/Nightwatch.Core.Tests
+```
