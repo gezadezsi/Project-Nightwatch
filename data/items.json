@@ -9,6 +9,7 @@
     { "id": "plasma_pistol_clip", "kind": "clip", "weight": 3, "width": 1, "height": 1, "rounds": 26 },
     { "id": "grenade", "kind": "grenade", "weight": 3, "width": 1, "height": 1, "power": 50 },
     { "id": "smoke_grenade", "kind": "smoke", "weight": 3, "width": 1, "height": 1 },
+    { "id": "flare", "kind": "flare", "weight": 3, "width": 1, "height": 1 },
     { "id": "medikit", "kind": "medikit", "weight": 5, "width": 1, "height": 2, "rounds": 10 },
     { "id": "stun_rod", "kind": "melee", "weight": 6, "width": 1, "height": 3, "power": 130 }
   ],
@@ -34,7 +35,7 @@
   "supply": {
     "rifle": 4, "pistol": 4,
     "rifle_clip": 12, "pistol_clip": 8,
-    "grenade": 8, "smoke_grenade": 4, "medikit": 2, "stun_rod": 2
+    "grenade": 8, "smoke_grenade": 4, "medikit": 2, "stun_rod": 2, "flare": 6
   },
   "recruitKit": ["rifle_clip", "rifle_clip", "grenade"]
 }

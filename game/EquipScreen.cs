@@ -12,6 +12,7 @@ public partial class EquipScreen : Control
     {
         var battle = GameFiles.LoadBattle("farm", 3, Settings.NewSeed());
         battle.Eased = Settings.Eased;
+        battle.Night = Settings.Night;
         var text = GameFiles.LoadText();
         text.Use(Settings.Language);
 

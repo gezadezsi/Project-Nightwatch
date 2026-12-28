@@ -61,6 +61,15 @@ public partial class TitleScreen : Control
         column.AddChild(eased);
         column.MoveChild(eased, quit.GetIndex());
 
+        var night = new CheckButton
+        {
+            ButtonPressed = Settings.Night,
+            SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
+        };
+        night.Toggled += on => Settings.Night = on;
+        column.AddChild(night);
+        column.MoveChild(night, quit.GetIndex());
+
         var text = GameFiles.LoadText();
         text.Use(Settings.Language);
 
@@ -68,6 +77,7 @@ public partial class TitleScreen : Control
         {
             start.Text = text.Text("title.start");
             eased.Text = text.Text("title.eased");
+            night.Text = text.Text("title.night");
             quit.Text = text.Text("title.quit");
             language.Text = text.Text("title.language", text.Text("language.name"));
         }

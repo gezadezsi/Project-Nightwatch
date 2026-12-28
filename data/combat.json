@@ -83,5 +83,8 @@
   "healHealth": 3,
   "stimulantStun": 4,
   "stimulantEnergy": 10,
-  "stunRodTuPercent": 30
+  "stunRodTuPercent": 30,
+  "nightSightRange": 9,
+  "flareRadius": 5,
+  "fireLightRadius": 3
 }
