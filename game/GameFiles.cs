@@ -1,9 +1,10 @@
+using System.Collections.Generic;
 using System.IO;
 using Nightwatch.Core;
 
 namespace Nightwatch.Game;
 
-/// <summary>Reads the files from locale/ that are built into the game.</summary>
+/// <summary>Reads the files from locale/ and data/ that are built into the game.</summary>
 public static class GameFiles
 {
     public static Localizer LoadText()
@@ -13,6 +14,9 @@ public static class GameFiles
             localizer.Add(language, Read($"locale/{language}.json"));
         return localizer;
     }
+
+    public static IReadOnlyDictionary<string, Weapon> LoadWeapons() =>
+        WeaponCatalog.Load(Read("data/weapons.json"), "data/weapons.json");
 
     private static string Read(string name)
     {
