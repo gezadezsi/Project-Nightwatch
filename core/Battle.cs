@@ -369,7 +369,7 @@ public sealed partial class Battle
         while (actor.Active)
         {
             var watcher = Units
-                .Where(w => w.Active && w.Faction != actor.Faction
+                .Where(w => w.Active && Hostile(w, actor)
                     && ReactionScore(w) >= ReactionScore(actor)
                     && AmmoOf(w) > 0 && WeaponOf(w)?.Snap is { } snap && w.Tu >= Shooting.Cost(w, snap)
                     && Sight.CanSee(this, w, actor))
@@ -391,6 +391,7 @@ public sealed partial class Battle
         CheckPanic(Faction.Alien, events);
         foreach (var alien in Units.Where(u => u.Faction == Faction.Alien).ToList())
             if (Winner is null && alien.Active) _ai.Act(alien, events);
+        CivilianTurn(events);
         BurnFuses(Units[0], events);
         AgeHazards(events);
         Refill(Faction.Player);

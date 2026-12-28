@@ -76,5 +76,6 @@
   "panic.berserk": "Berserk!",
   "title.night": "Night mission",
   "item.flare": "Flare",
-  "item.alien_grenade": "Alien grenade"
+  "item.alien_grenade": "Alien grenade",
+  "result.civilians": "Civilians saved: {0} of {1}"
 }

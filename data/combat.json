@@ -94,5 +94,7 @@
   "aiRetreatHealthPercent": 50,
   "aiCoverRange": 4,
   "meleeTuPercent": 25,
-  "aiLeadSpeciesPercent": 70
+  "aiLeadSpeciesPercent": 70,
+  "civilianFearRange": 8,
+  "civilianWanderPercent": 40
 }

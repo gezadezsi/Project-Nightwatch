@@ -33,7 +33,9 @@ public sealed partial class Battle
         if (unit.Alive) return;
 
         foreach (var other in Units.Where(u => u.Alive && u != unit))
-            if (other.Faction == unit.Faction)
+            if (other.Faction == Faction.Civilian || (unit.Faction == Faction.Civilian && other.Faction == Faction.Player))
+                continue;
+            else if (other.Faction == unit.Faction)
                 Lose(other, (110 - other.Type.Bravery) / Rules.DeathMoraleDivisor);
             else
                 Lose(other, -(Rules.EnemyDeathMorale + (other == killer ? Rules.KillerMorale : 0)));
@@ -159,7 +161,7 @@ public sealed partial class Battle
     public IReadOnlyList<BattleEvent> Strike(Unit unit, Unit target)
     {
         var events = new List<BattleEvent>();
-        if (!unit.Active || unit.Type.Melee <= 0 || !target.Active || target.Faction == unit.Faction
+        if (!unit.Active || unit.Type.Melee <= 0 || !target.Active || !Hostile(unit, target)
             || !Adjacent(unit.Position, target.Position) || unit.Tu < MeleeCost(unit))
             return events;
 
@@ -179,7 +181,7 @@ public sealed partial class Battle
     {
         var events = new List<BattleEvent>();
         var rod = Held(unit, ItemKind.Melee);
-        if (!unit.Active || rod is null || !target.Active || target.Faction == unit.Faction
+        if (!unit.Active || rod is null || !target.Active || !Hostile(unit, target)
             || !Adjacent(unit.Position, target.Position) || unit.Tu < StunRodCost(unit))
             return events;
 

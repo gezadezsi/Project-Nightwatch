@@ -299,6 +299,13 @@ Psi TU cost (Memory): 25% of maximum per attempt.
 - One species leads each mission and makes up about 70% of the crew.
 - Skitters run at the nearest soldier they know of and do not implant victims yet.
 
+### M4: terror missions (our call unless stated)
+
+- A town map with 8–12 civilians. Aliens attack them when no soldier is in sight.
+- Civilians flee from aliens within 8 tiles and otherwise drift. They never fight and soldiers never react-fire at them; stray shots and blasts can still hit them.
+- Victory needs every alien neutralised. The result screen counts the civilians saved.
+- A civilian death does not shake the squad. Scoring comes with the campaign.
+
 ## Aliens and missions
 
 **Alien species** (Our call, names are working titles):

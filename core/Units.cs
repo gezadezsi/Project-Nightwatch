@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace Nightwatch.Core;
 
-public enum Faction { Player, Alien }
+public enum Faction { Player, Alien, Civilian }
 
 /// <summary>Armour points on each faction of a unit.</summary>
 public sealed record Armour(int Front, int Sides, int Rear);
