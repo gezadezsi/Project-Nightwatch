@@ -28,7 +28,7 @@ public sealed record UnitRoster(int Version, RecruitStats Recruit, List<UnitType
 public sealed record CombatRules(int Version, int KneelTu, int StandTu, int TurnTu, int ReloadTu,
     int SightRange, double EyeHeight, double KneelEyeHeight, double StandHeight, double KneelHeight, double UnitRadius,
     double KneelAccuracy, double HealthAccuracyBase, double HealthAccuracyScale, double SpreadAtZero, double SpreadAtFull,
-    int AutoShots, int ShotRange, Range Damage, Range EasedDamage, int AiAutoRange, int AiAimedRange, int AiHuntTurn)
+    int AutoShots, int ShotRange, Range Damage, Range EasedDamage, int AiAutoRange, int AiAimedRange, int AiHuntTurn, int AiEngageRange)
 {
     public static CombatRules Load(string json, string source)
     {

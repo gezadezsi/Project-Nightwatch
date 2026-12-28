@@ -19,5 +19,10 @@
   "battle.target": "Kattints egy idegenre a lövéshez",
   "battle.noTu": "Nincs elég IE a forduláshoz és lövéshez",
   "title.eased": "Enyhébb lőfegyver-sebzés",
-  "battle.alienTurn": "Az idegenek köre..."
+  "battle.alienTurn": "Az idegenek köre...",
+  "result.won": "Győzelem",
+  "result.lost": "Vereség",
+  "result.summary": "{0}. kör. Életben maradt katonák: {1} / {2}",
+  "result.again": "Új csata",
+  "result.menu": "Főmenü"
 }

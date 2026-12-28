@@ -90,6 +90,12 @@ public sealed class Battle
     public GameRandom Random { get; }
     public int Turn { get; private set; } = 1;
 
+    /// <summary>The faction left standing, or null while the battle goes on.</summary>
+    public Faction? Winner =>
+        !Units.Any(u => u.Alive && u.Faction == Faction.Player) ? Faction.Alien
+        : !Units.Any(u => u.Alive && u.Faction == Faction.Alien) ? Faction.Player
+        : null;
+
     /// <summary>Random recruits on the player spawns and random aliens on some of the alien spawns.</summary>
     public static Battle Start(BattleMap map, UnitRoster roster, CombatRules rules,
         IReadOnlyDictionary<string, Weapon> weapons, int aliens, ulong seed)
@@ -312,7 +318,7 @@ public sealed class Battle
         var events = new List<BattleEvent>();
         Refill(Faction.Alien);
         foreach (var alien in Units.Where(u => u.Faction == Faction.Alien).ToList())
-            _ai.Act(alien, events);
+            if (Winner is null) _ai.Act(alien, events);
         Refill(Faction.Player);
         Turn++;
         return events;

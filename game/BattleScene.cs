@@ -30,6 +30,7 @@ public partial class BattleScene : Node3D
     private readonly Dictionary<FireModeKind, Button> _fireButtons = new();
     private FireModeKind? _fireMode;
     private readonly HashSet<int> _fallen = new();
+    private CanvasLayer _layer = null!;
 
     public override void _Ready()
     {
@@ -60,7 +61,7 @@ public partial class BattleScene : Node3D
 
         _text = GameFiles.LoadText();
         _text.Use(Settings.Language);
-        var layer = new CanvasLayer();
+        var layer = _layer = new CanvasLayer();
         AddChild(layer);
         _hud = new VBoxContainer { Position = new Vector2(16, 16) };
         layer.AddChild(_hud);
@@ -268,7 +269,11 @@ public partial class BattleScene : Node3D
     /// <summary>Shows what happened, one event after another. Input waits until it is done.</summary>
     private void Play(IReadOnlyList<BattleEvent> events)
     {
-        if (events.Count == 0) return;
+        if (events.Count == 0)
+        {
+            if (_battle.Winner is { } over) ShowResult(over);
+            return;
+        }
 
         var tween = CreateTween();
         foreach (var e in events)
@@ -307,7 +312,47 @@ public partial class BattleScene : Node3D
             if (_selected is { Alive: false }) Select(null);
             else Select(_selected);
             Refresh();
+            if (_battle.Winner is { } winner) ShowResult(winner);
         };
+    }
+
+    /// <summary>Covers the battle with the result and the way on.</summary>
+    private void ShowResult(Faction winner)
+    {
+        _busy = true;
+        var shade = new ColorRect { Color = new Color(0, 0, 0.05f, 0.7f) };
+        _layer.AddChild(shade);
+        shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+
+        var center = new CenterContainer();
+        shade.AddChild(center);
+        center.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        var column = new VBoxContainer();
+        column.AddThemeConstantOverride("separation", 24);
+        center.AddChild(column);
+
+        var title = new Label
+        {
+            Text = _text.Text(winner == Faction.Player ? "result.won" : "result.lost"),
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
+        title.AddThemeFontSizeOverride("font_size", 56);
+        column.AddChild(title);
+
+        var soldiers = _battle.Units.Where(u => u.Faction == Faction.Player).ToList();
+        column.AddChild(new Label
+        {
+            Text = _text.Text("result.summary", _battle.Turn, soldiers.Count(u => u.Alive), soldiers.Count),
+            HorizontalAlignment = HorizontalAlignment.Center,
+        });
+
+        var again = new Button { Text = _text.Text("result.again"), CustomMinimumSize = new Vector2(240, 56), SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
+        again.Pressed += () => GetTree().ReloadCurrentScene();
+        column.AddChild(again);
+        var menu = new Button { Text = _text.Text("result.menu"), CustomMinimumSize = new Vector2(240, 56), SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
+        menu.Pressed += () => GetTree().ChangeSceneToFile("res://TitleScreen.tscn");
+        column.AddChild(menu);
+        again.GrabFocus();
     }
 
     /// <summary>A tracer, the damage done, and the fall of anyone killed.</summary>
