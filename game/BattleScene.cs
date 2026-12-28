@@ -183,6 +183,8 @@ public partial class BattleScene : Node3D
         if (_busy) return;
         var events = _battle.EndTurn();
         Select(_selected);
+        _costLabel.Text = _text.Text("battle.alienTurn");
+        if (events.Count == 0) Select(_selected);
         Play(events);
     }
 
@@ -275,7 +277,9 @@ public partial class BattleScene : Node3D
                 case Moved moved:
                     var view = ViewOf(moved.Unit);
                     tween.TweenCallback(Callable.From(() => view.Show(moved.Facing, false)));
-                    tween.TweenProperty(view, "position", MapView.ToWorld(moved.To), 0.18);
+                    // Aliens out of sight move at once.
+                    var hidden = moved.Unit.Faction == Faction.Alien && !moved.SeenAliens.Contains(moved.Unit.Number);
+                    tween.TweenProperty(view, "position", MapView.ToWorld(moved.To), hidden ? 0.01 : 0.18);
                     tween.TweenCallback(Callable.From(() => ShowSight(moved.VisibleTiles, moved.SeenAliens)));
                     break;
                 case Turned turned:
@@ -346,6 +350,12 @@ public partial class BattleScene : Node3D
 
     private static Vector3 ToWorld(Point p) =>
         new((float)p.X * MapView.TileSize, (float)p.Z * MapView.LevelHeight, (float)p.Y * MapView.TileSize);
+
+    private void Reload()
+    {
+        if (_busy || _selected is null || !_battle.Reload(_selected)) return;
+        Select(_selected);
+    }
 
     private void Kneel()
     {
@@ -420,6 +430,7 @@ public partial class BattleScene : Node3D
         else if (key.PhysicalKeycode == Key.R) ShowLevel(_level + 1);
         else if (key.PhysicalKeycode == Key.F) ShowLevel(_level - 1);
         else if (key.PhysicalKeycode == Key.K) Kneel();
+        else if (key.PhysicalKeycode == Key.L) Reload();
         else if (key.PhysicalKeycode == Key.T) TurnToMouse();
         else if (key.PhysicalKeycode == Key.Key1) ChooseFire(FireModeKind.Snap);
         else if (key.PhysicalKeycode == Key.Key2) ChooseFire(FireModeKind.Aimed);

@@ -23,5 +23,9 @@
   "easedDamage": {
     "min": 50,
     "max": 150
-  }
+  },
+  "aiAutoRange": 4,
+  "aiAimedRange": 10,
+  "aiHuntTurn": 8,
+  "reloadTu": 15
 }

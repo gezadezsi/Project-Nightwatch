@@ -28,6 +28,7 @@ public sealed class Battle
         IReadOnlyDictionary<string, Weapon> weapons, GameRandom? random = null)
     {
         Weapons = weapons;
+        _ai = new AlienAi(this);
         Map = map;
         Units = units;
         Rules = rules;
@@ -35,6 +36,7 @@ public sealed class Battle
         UpdateSight();
     }
 
+    private readonly AlienAi _ai;
     private readonly HashSet<Position> _explored = new();
     private HashSet<Position> _visible = new();
     private HashSet<int> _seenAliens = new();
@@ -201,6 +203,15 @@ public sealed class Battle
 
     public int AmmoOf(Unit unit) => WeaponOf(unit).Ammo - unit.ShotsFired;
 
+    /// <summary>Loads a full clip. Spare clips are not counted until there is an inventory.</summary>
+    public bool Reload(Unit unit)
+    {
+        if (unit.ShotsFired == 0 || unit.Tu < Rules.ReloadTu) return false;
+        unit.Tu -= Rules.ReloadTu;
+        unit.ShotsFired = 0;
+        return true;
+    }
+
     /// <summary>TU to turn towards the target and fire, or null if the weapon lacks that mode.</summary>
     public int? FireCost(Unit unit, Position target, FireModeKind kind)
     {
@@ -231,6 +242,8 @@ public sealed class Battle
     {
         var mode = Shooting.ModeOf(WeaponOf(shooter), kind)!;
         shooter.Tu -= Shooting.Cost(shooter, mode);
+        // The aliens hear a soldier shoot.
+        if (shooter.Faction == Faction.Player) _ai.Notice(shooter);
         var bullets = kind == FireModeKind.Auto ? Rules.AutoShots : 1;
         var aim = Point.At(target.Position, Sight.HeightOf(Rules, target) / 2);
 
@@ -298,6 +311,8 @@ public sealed class Battle
     {
         var events = new List<BattleEvent>();
         Refill(Faction.Alien);
+        foreach (var alien in Units.Where(u => u.Faction == Faction.Alien).ToList())
+            _ai.Act(alien, events);
         Refill(Faction.Player);
         Turn++;
         return events;
