@@ -30,6 +30,15 @@ public partial class UnitView : Node3D
 
     public bool Selected { set => _ring.Visible = value; }
 
+    /// <summary>Lays the body down.</summary>
+    public void Die()
+    {
+        _ring.Visible = false;
+        var tween = CreateTween();
+        tween.TweenProperty(_body, "rotation:x", -Mathf.Pi / 2, 0.3);
+        tween.Parallel().TweenProperty(_body, "position:y", 0.4f, 0.3);
+    }
+
     public void Show(Facing facing, bool kneeling)
     {
         _body.Rotation = new Vector3(0, -(int)facing * Mathf.Pi / 4, 0);

@@ -5,7 +5,7 @@ using Xunit;
 public class SightTests
 {
     private static Battle Start(BattleMap map, Position soldier, Position alien) => new(map,
-        [new Unit(1, Maps.Soldier(), soldier), new Unit(2, Maps.Soldier(), alien, Faction.Alien)], Maps.Rules());
+        [new Unit(1, Maps.Soldier(), soldier), new Unit(2, Maps.Soldier(), alien, Faction.Alien)], Maps.Rules(), Maps.Weapons());
 
     private static readonly string Open = "...........";
 

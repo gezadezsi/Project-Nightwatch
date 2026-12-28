@@ -16,11 +16,18 @@ public abstract record BattleEvent(Unit Unit)
 
 public sealed record Moved(Unit Unit, Position To, Facing Facing) : BattleEvent(Unit);
 
+/// <summary>One bullet. Hit is the unit it struck, if any, and Damage the health it took.</summary>
+public sealed record Fired(Unit Unit, Point From, Point To, Unit? Hit, int Damage, bool Killed) : BattleEvent(Unit);
+
+public sealed record Turned(Unit Unit, Facing Facing) : BattleEvent(Unit);
+
 /// <summary>The state of one tactical battle.</summary>
 public sealed class Battle
 {
-    public Battle(BattleMap map, IReadOnlyList<Unit> units, CombatRules rules, GameRandom? random = null)
+    public Battle(BattleMap map, IReadOnlyList<Unit> units, CombatRules rules,
+        IReadOnlyDictionary<string, Weapon> weapons, GameRandom? random = null)
     {
+        Weapons = weapons;
         Map = map;
         Units = units;
         Rules = rules;
@@ -74,11 +81,16 @@ public sealed class Battle
     public BattleMap Map { get; }
     public IReadOnlyList<Unit> Units { get; }
     public CombatRules Rules { get; }
+    public IReadOnlyDictionary<string, Weapon> Weapons { get; }
+
+    /// <summary>Narrows the firearm damage roll. Off means the original harsh values.</summary>
+    public bool Eased { get; set; }
     public GameRandom Random { get; }
     public int Turn { get; private set; } = 1;
 
     /// <summary>Random recruits on the player spawns and random aliens on some of the alien spawns.</summary>
-    public static Battle Start(BattleMap map, UnitRoster roster, CombatRules rules, int aliens, ulong seed)
+    public static Battle Start(BattleMap map, UnitRoster roster, CombatRules rules,
+        IReadOnlyDictionary<string, Weapon> weapons, int aliens, ulong seed)
     {
         var random = new GameRandom(seed);
         var units = map.Spawns.Select((p, i) => new Unit(i + 1, roster.Recruit.Roll(random), p)).ToList();
@@ -92,7 +104,7 @@ public sealed class Battle
             units.Add(new Unit(units.Count + 1, type, at, Faction.Alien));
         }
 
-        return new Battle(map, units, rules, random);
+        return new Battle(map, units, rules, weapons, random);
     }
 
     public Unit? UnitAt(Position position) => Units.FirstOrDefault(u => u.Alive && u.Position == position);
@@ -160,6 +172,77 @@ public sealed class Battle
             unit.Tu -= Rules.TurnTu;
             UpdateSight();
         }
+    }
+
+    public Weapon WeaponOf(Unit unit) => Weapons[unit.Type.Weapon];
+
+    public int AmmoOf(Unit unit) => WeaponOf(unit).Ammo - unit.ShotsFired;
+
+    /// <summary>TU to turn towards the target and fire, or null if the weapon lacks that mode.</summary>
+    public int? FireCost(Unit unit, Position target, FireModeKind kind)
+    {
+        var mode = Shooting.ModeOf(WeaponOf(unit), kind);
+        if (mode is null) return null;
+        var turns = Facings.Turns(unit.Facing, Facings.Towards(unit.Position, target, unit.Facing));
+        return turns * Rules.TurnTu + Shooting.Cost(unit, mode);
+    }
+
+    public bool CanFire(Unit unit, Position target, FireModeKind kind) =>
+        unit.Alive && AmmoOf(unit) > 0 && FireCost(unit, target, kind) is { } cost && unit.Tu >= cost;
+
+    /// <summary>Fires at a unit, turning towards it first. Nothing happens without the TU or ammunition.</summary>
+    public IReadOnlyList<BattleEvent> Fire(Unit shooter, Unit target, FireModeKind kind)
+    {
+        var events = new List<BattleEvent>();
+        if (!target.Alive || target == shooter || !CanFire(shooter, target.Position, kind)) return events;
+
+        var facing = shooter.Facing;
+        TurnTo(shooter, target.Position);
+        if (shooter.Facing != facing) Emit(events, new Turned(shooter, shooter.Facing));
+        Shoot(shooter, target, kind, events);
+        return events;
+    }
+
+    private void Shoot(Unit shooter, Unit target, FireModeKind kind, List<BattleEvent> events)
+    {
+        var mode = Shooting.ModeOf(WeaponOf(shooter), kind)!;
+        shooter.Tu -= Shooting.Cost(shooter, mode);
+        var bullets = kind == FireModeKind.Auto ? Rules.AutoShots : 1;
+        var aim = Point.At(target.Position, Sight.HeightOf(Rules, target) / 2);
+
+        for (int i = 0; i < bullets && AmmoOf(shooter) > 0 && shooter.Alive; i++)
+        {
+            shooter.ShotsFired++;
+            var from = Point.At(shooter.Position, Sight.EyeOf(Rules, shooter));
+            var heading = Shooting.Stray(Rules, Shooting.Accuracy(Rules, shooter, mode), from, aim, Random);
+            var hit = Sight.Trace(this, from, heading, Rules.ShotRange, shooter);
+            var damage = hit.Unit is null ? 0 : Hurt(hit.Unit, WeaponOf(shooter).Power, shooter.Position);
+            Emit(events, new Fired(shooter, from, hit.Point, hit.Unit, damage, hit.Unit is { Alive: false }));
+        }
+    }
+
+    private int Hurt(Unit target, int power, Position from)
+    {
+        var impact = power * (Eased ? Rules.EasedDamage : Rules.Damage).Roll(Random) / 100;
+        var side = Shooting.SideHit(target, from);
+        var armour = side switch
+        {
+            ArmourSide.Front => target.Armour.Front,
+            ArmourSide.Sides => target.Armour.Sides,
+            _ => target.Armour.Rear,
+        };
+
+        var loss = Math.Max(0, impact - armour);
+        // Armour wears down by a tenth of the health lost, rounded up.
+        var left = Math.Max(0, armour - (loss + 9) / 10);
+        target.Armour = side switch
+        {
+            ArmourSide.Front => target.Armour with { Front = left },
+            ArmourSide.Sides => target.Armour with { Sides = left },
+            _ => target.Armour with { Rear = left },
+        };
+        target.Health = Math.Max(0, target.Health - loss);
+        return loss;
     }
 
     /// <summary>Ends the player's turn. The aliens then act and the player's next turn starts.</summary>

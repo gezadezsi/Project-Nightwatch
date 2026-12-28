@@ -7,6 +7,8 @@ public enum Faction { Player, Alien }
 /// <summary>Armour points on each faction of a unit.</summary>
 public sealed record Armour(int Front, int Sides, int Rear);
 
+public enum ArmourSide { Front, Sides, Rear }
+
 /// <summary>The stats a unit starts a battle with.</summary>
 public sealed record UnitType(string Id, int Tu, int Energy, int Health, int Reactions, int Firing, Armour Armour, string Weapon);
 
@@ -22,4 +24,6 @@ public sealed class Unit(int number, UnitType type, Position position, Faction f
     public int Energy { get; internal set; } = type.Energy;
     public int Health { get; internal set; } = type.Health;
     public bool Alive => Health > 0;
+    public Armour Armour { get; internal set; } = type.Armour;
+    public int ShotsFired { get; internal set; }
 }
