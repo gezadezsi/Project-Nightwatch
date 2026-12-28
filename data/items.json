@@ -6,7 +6,8 @@
     { "id": "plasma_pistol", "kind": "weapon", "weight": 3, "width": 1, "height": 2, "clip": "plasma_pistol_clip" },
     { "id": "rifle_clip", "kind": "clip", "weight": 3, "width": 1, "height": 1, "rounds": 20 },
     { "id": "pistol_clip", "kind": "clip", "weight": 3, "width": 1, "height": 1, "rounds": 12 },
-    { "id": "plasma_pistol_clip", "kind": "clip", "weight": 3, "width": 1, "height": 1, "rounds": 26 }
+    { "id": "plasma_pistol_clip", "kind": "clip", "weight": 3, "width": 1, "height": 1, "rounds": 26 },
+    { "id": "grenade", "kind": "grenade", "weight": 3, "width": 1, "height": 1, "power": 50 }
   ],
   "slots": [
     { "slot": "rightHand", "cells": ["#"] },
@@ -29,7 +30,8 @@
   "oppositeSideExtra": 2,
   "supply": {
     "rifle": 4, "pistol": 4,
-    "rifle_clip": 12, "pistol_clip": 8
+    "rifle_clip": 12, "pistol_clip": 8,
+    "grenade": 8
   },
-  "recruitKit": ["rifle_clip", "rifle_clip"]
+  "recruitKit": ["rifle_clip", "rifle_clip", "grenade"]
 }

@@ -1,0 +1,76 @@
+using System.Linq;
+using Nightwatch.Core;
+using Xunit;
+
+public class ExplosiveTests
+{
+    private static Battle Start(params string[] rows) => new(
+        Maps.From(rows),
+        [
+            new Unit(1, Maps.Soldier(reactions: 0) with { Throwing = 100, Kit = ["grenade"] }, new(0, 0, 0)),
+            new Unit(2, Maps.Soldier(reactions: 0, health: 200), new(10, 0, 0), Faction.Alien),
+        ],
+        Maps.Rules(), Maps.Armory());
+
+    private static Item ReadyGrenade(Battle battle)
+    {
+        var unit = battle.Units[0];
+        var grenade = unit.Inventory.Items.First(p => p.Item.Def.Id == "grenade").Item;
+        battle.MoveItem(unit, grenade, Slot.LeftHand);
+        return grenade;
+    }
+
+    private static readonly string Row = "............";
+
+    [Fact]
+    public void PrimedGrenadeGoesOffWhenTheTurnEnds()
+    {
+        var battle = Start(Row, Row, Row);
+        var soldier = battle.Units[0];
+        ReadyGrenade(battle);
+        battle.TurnTo(soldier, new(10, 0, 0));
+
+        Assert.True(battle.Prime(soldier, 0));
+        var tu = soldier.Tu;
+        battle.Throw(soldier, new(10, 0, 0));
+        Assert.Equal(tu - 13, soldier.Tu);
+        Assert.Equal(1, battle.GroundAt(new(10, 0, 0)).Count);
+
+        var blast = battle.EndTurn().OfType<Exploded>().Single();
+
+        Assert.Equal(2, blast.Hits.Single().Unit.Number);
+        Assert.True(blast.Hits[0].Damage >= 25 - 5 && blast.Hits[0].Damage <= 75);
+        Assert.Equal(0, battle.GroundAt(new(10, 0, 0)).Count);
+    }
+
+    [Fact]
+    public void BlastBreaksNearbyWallsButTheyShieldWhatIsBehind()
+    {
+        var battle = Start(Row, "..........#.", "..........#.");
+        var soldier = battle.Units[0];
+        ReadyGrenade(battle);
+        battle.TurnTo(soldier, new(9, 1, 0));
+        battle.Prime(soldier, 0);
+        battle.Throw(soldier, new(9, 1, 0));
+
+        var events = battle.EndTurn();
+
+        Assert.True(events.OfType<Destroyed>().Any(d => d.At == new Position(10, 1, 0)));
+        Assert.Equal("rubble", battle.Map[new(10, 1, 0)].Id);
+    }
+
+    [Fact]
+    public void WallStopsAThrow()
+    {
+        var battle = new Battle(
+            Maps.From(["...#...."], ["........"]),
+            [new Unit(1, Maps.Soldier() with { Throwing = 100, Kit = ["grenade"] }, new(0, 0, 0))],
+            Maps.Rules(), Maps.Armory());
+        var soldier = battle.Units[0];
+        ReadyGrenade(battle);
+        battle.TurnTo(soldier, new(5, 0, 0));
+        battle.Throw(soldier, new(5, 0, 0));
+
+        Assert.True(battle.GroundItems.Single().Position.X < 3);
+    }
+}

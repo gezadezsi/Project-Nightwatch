@@ -19,6 +19,15 @@ public sealed record Moved(Unit Unit, Position To, Facing Facing) : BattleEvent(
 /// <summary>One bullet. Hit is the unit it struck, if any, and Damage the health it took.</summary>
 public sealed record Fired(Unit Unit, Point From, Point To, Unit? Hit, int Damage, bool Killed) : BattleEvent(Unit);
 
+/// <summary>A blast and what it did to the units it reached.</summary>
+public sealed record Exploded(Unit Unit, Position At, int Radius, IReadOnlyList<Hit> Hits) : BattleEvent(Unit);
+
+public sealed record Hit(Unit Unit, int Damage, bool Killed);
+
+public sealed record Thrown(Unit Unit, Position From, Position To, string Item) : BattleEvent(Unit);
+
+public sealed record Destroyed(Unit Unit, Position At, string Terrain) : BattleEvent(Unit);
+
 public sealed record Turned(Unit Unit, Facing Facing) : BattleEvent(Unit);
 
 /// <summary>The state of one tactical battle.</summary>
@@ -277,14 +286,19 @@ public sealed partial class Battle
             var from = Point.At(shooter.Position, Sight.EyeOf(Rules, shooter));
             var heading = Shooting.Stray(Rules, Shooting.Accuracy(Rules, shooter, mode, OneHanded(shooter)), from, aim, Random);
             var hit = Sight.Trace(this, from, heading, Rules.ShotRange, shooter);
-            var damage = hit.Unit is null ? 0 : Hurt(hit.Unit, weapon.Power, shooter.Position);
+            var damage = hit.Unit is null ? 0 : Hurt(hit.Unit, weapon.Power, shooter.Position, Eased ? Rules.EasedDamage : Rules.Damage);
             Emit(events, new Fired(shooter, from, hit.Point, hit.Unit, damage, hit.Unit is { Alive: false }));
+            if (hit.Obstacle == Obstacle.Wall)
+            {
+                var wall = new Position((int)Math.Floor(hit.Point.X + 0.5), (int)Math.Floor(hit.Point.Y + 0.5), (int)Math.Floor(hit.Point.Z));
+                Damage(shooter, wall, weapon.Power * Rules.BulletTerrainPercent.Roll(Random) / 100, events);
+            }
         }
     }
 
-    private int Hurt(Unit target, int power, Position from)
+    private int Hurt(Unit target, int power, Position from, Range roll)
     {
-        var impact = power * (Eased ? Rules.EasedDamage : Rules.Damage).Roll(Random) / 100;
+        var impact = power * roll.Roll(Random) / 100;
         var side = Shooting.SideHit(target, from);
         var armour = side switch
         {
@@ -335,9 +349,11 @@ public sealed partial class Battle
     public IReadOnlyList<BattleEvent> EndTurn()
     {
         var events = new List<BattleEvent>();
+        BurnFuses(Units[0], events);
         Refill(Faction.Alien);
         foreach (var alien in Units.Where(u => u.Faction == Faction.Alien).ToList())
             if (Winner is null) _ai.Act(alien, events);
+        BurnFuses(Units[0], events);
         Refill(Faction.Player);
         Turn++;
         return events;

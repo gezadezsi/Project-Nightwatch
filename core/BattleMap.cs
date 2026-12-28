@@ -7,7 +7,7 @@ namespace Nightwatch.Core;
 public readonly record struct Position(int X, int Y, int Level);
 
 /// <summary>TU is the cost to enter the tile; 0 means it cannot be entered.</summary>
-public sealed record Terrain(string Id, string Symbol, int Tu, string? Link = null, bool Solid = false)
+public sealed record Terrain(string Id, string Symbol, int Tu, string? Link = null, bool Solid = false, int Armour = 0, string? BreaksTo = null)
 {
     public bool Walkable => Tu > 0;
 
@@ -22,7 +22,15 @@ public sealed class BattleMap
 
     private readonly Terrain[,,] _tiles;
 
-    private BattleMap(Terrain[,,] tiles) => _tiles = tiles;
+    private readonly Dictionary<string, Terrain> _kinds;
+
+    private BattleMap(Terrain[,,] tiles, Dictionary<string, Terrain> kinds)
+    {
+        _tiles = tiles;
+        _kinds = kinds;
+    }
+
+    internal void Replace(Position p, string id) => _tiles[p.X, p.Y, p.Level] = _kinds[id];
 
     /// <summary>Where the player's soldiers start.</summary>
     public IReadOnlyList<Position> Spawns { get; private set; } = [];
@@ -67,7 +75,11 @@ public sealed class BattleMap
                         ? t
                         : throw new DataException($"{source}: unknown symbol '{map.Levels[level][y][x]}'.");
 
-        var result = new BattleMap(tiles);
+        var kinds = terrain.Terrain.ToDictionary(t => t.Id);
+        if (terrain.Terrain.Any(t => t.BreaksTo is not null && !kinds.ContainsKey(t.BreaksTo)))
+            throw new DataException("terrain.json: breaksTo names an unknown terrain.");
+
+        var result = new BattleMap(tiles, kinds);
         result.Spawns = map.Spawns ?? [];
         result.AlienSpawns = map.AlienSpawns ?? [];
         var all = result.Spawns.Concat(result.AlienSpawns).ToList();

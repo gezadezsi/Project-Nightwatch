@@ -30,6 +30,8 @@ public partial class BattleScene : Node3D
     private readonly Dictionary<FireModeKind, Button> _fireButtons = new();
     private FireModeKind? _fireMode;
     private readonly HashSet<int> _fallen = new();
+    private readonly Dictionary<string, Button> _throwButtons = new();
+    private bool _throwing;
     private CanvasLayer _layer = null!;
     private Control? _inventory;
     private readonly Node3D _items = new();
@@ -118,6 +120,14 @@ public partial class BattleScene : Node3D
             _fireButtons[kind] = button;
         }
 
+        foreach (var (name, action) in new (string, System.Action)[] { ("prime0", () => Prime(0)), ("prime1", () => Prime(1)), ("throw", ChooseThrow) })
+        {
+            var button = new Button { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(150, 48), Visible = false };
+            button.Pressed += action;
+            fire.AddChild(button);
+            _throwButtons[name] = button;
+        }
+
         fire.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft, Control.LayoutPresetMode.Minsize, 12);
         fire.Position += new Vector2(0, -36);
 
@@ -137,6 +147,7 @@ public partial class BattleScene : Node3D
     {
         _selected = unit;
         _fireMode = null;
+        _throwing = false;
         ClearPath();
         foreach (var view in _units) view.Selected = view.Unit == unit;
         _unitLabel.Text = unit is null ? _text.Text("battle.none") : _text.Text("battle.unit", unit.Number);
@@ -150,8 +161,57 @@ public partial class BattleScene : Node3D
             ? _text.Text("battle.stats", unit.Tu, unit.MaxTu, unit.Energy, unit.Type.Energy, unit.Health, unit.Type.Health, _battle.AmmoOf(unit))
             : "";
 
+    private void UpdateThrowButtons()
+    {
+        var item = _selected is null ? null : _battle.HeldThrowable(_selected);
+        foreach (var button in _throwButtons.Values) button.Visible = item is not null;
+        if (item is null) return;
+
+        var unprimed = item.Def.Primed && item.Timer < 0;
+        foreach (var (name, key) in new[] { ("prime0", "throw.now"), ("prime1", "throw.later") })
+        {
+            _throwButtons[name].Visible = unprimed;
+            _throwButtons[name].Text = _text.Text(key, _battle.PrimeCost(_selected!));
+            _throwButtons[name].Disabled = _selected!.Tu < _battle.PrimeCost(_selected);
+        }
+
+        _throwButtons["throw"].Text = _text.Text("throw.throw", _text.Text($"item.{item.Def.Id}"), _battle.ThrowCost(_selected!));
+        _throwButtons["throw"].Disabled = _selected!.Tu < _battle.ThrowCost(_selected);
+    }
+
+    private void Prime(int timer)
+    {
+        if (_busy || _selected is null || !_battle.Prime(_selected, timer)) return;
+        Select(_selected);
+    }
+
+    private void ChooseThrow()
+    {
+        if (_busy || _selected is null || _battle.HeldThrowable(_selected) is null) return;
+        ClearPath();
+        _fireMode = null;
+        _throwing = true;
+        _costLabel.Text = _text.Text("battle.throwWhere");
+        UpdateFireButtons();
+    }
+
+    private void ThrowAt(Position tile)
+    {
+        var unit = _selected!;
+        var events = _battle.Throw(unit, tile);
+        if (events.Count == 0)
+        {
+            _costLabel.Text = _text.Text("battle.noThrow");
+            return;
+        }
+
+        Select(unit);
+        Play(events);
+    }
+
     private void UpdateFireButtons()
     {
+        UpdateThrowButtons();
         foreach (var (kind, button) in _fireButtons)
         {
             var mode = _selected is not null && _battle.WeaponOf(_selected) is { } weapon ? Shooting.ModeOf(weapon, kind) : null;
@@ -260,6 +320,12 @@ public partial class BattleScene : Node3D
     {
         if (_busy) return;
 
+        if (_throwing && _selected is not null && TileAt(mouse) is { } spot)
+        {
+            ThrowAt(spot);
+            return;
+        }
+
         var unit = UnitAt(mouse);
         if (unit is { Faction: Faction.Alien })
         {
@@ -363,6 +429,21 @@ public partial class BattleScene : Node3D
                     }));
                     tween.TweenInterval(0.15);
                     break;
+                case Thrown thrown:
+                    tween.TweenCallback(Callable.From(() => ShowThrow(thrown)));
+                    tween.TweenInterval(0.5);
+                    break;
+                case Exploded blast:
+                    tween.TweenCallback(Callable.From(() => ShowBlast(blast)));
+                    tween.TweenInterval(0.7);
+                    break;
+                case Destroyed broken:
+                    tween.TweenCallback(Callable.From(() =>
+                    {
+                        _view.Replace(broken.At, broken.Terrain);
+                        ShowSight(broken.VisibleTiles, broken.SeenAliens);
+                    }));
+                    break;
                 case Fired fired:
                     tween.TweenCallback(Callable.From(() => ShowShot(fired)));
                     tween.TweenInterval(0.4);
@@ -440,24 +521,67 @@ public partial class BattleScene : Node3D
         tracer.LookAtFromPosition((from + to) / 2, to, Vector3.Up);
         GetTree().CreateTimer(0.3).Timeout += tracer.QueueFree;
 
-        if (shot.Hit is { } hit)
-        {
-            var number = new Label3D
-            {
-                Text = shot.Damage.ToString(),
-                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
-                NoDepthTest = true,
-                FontSize = 96,
-                OutlineSize = 24,
-                Modulate = new Color("ff6b5b"),
-                Position = to + new Vector3(0, 1.2f, 0),
-            };
-            AddChild(number);
-            GetTree().CreateTimer(1.0).Timeout += number.QueueFree;
-            if (shot.Killed && _fallen.Add(hit.Number)) ViewOf(hit).Die();
-        }
+        if (shot.Hit is { } hit) ShowDamage(hit, to, shot.Damage, shot.Killed);
 
         ShowSight(shot.VisibleTiles, shot.SeenAliens);
+    }
+
+    private void ShowDamage(Unit hit, Vector3 at, int damage, bool killed)
+    {
+        var number = new Label3D
+        {
+            Text = damage.ToString(),
+            Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+            NoDepthTest = true,
+            FontSize = 96,
+            OutlineSize = 24,
+            Modulate = new Color("ff6b5b"),
+            Position = at + new Vector3(0, 1.2f, 0),
+        };
+        AddChild(number);
+        GetTree().CreateTimer(1.0).Timeout += number.QueueFree;
+        if (killed && _fallen.Add(hit.Number)) ViewOf(hit).Die();
+    }
+
+    private void ShowThrow(Thrown thrown)
+    {
+        var ball = new MeshInstance3D
+        {
+            Mesh = new SphereMesh { Radius = 0.18f, Height = 0.36f, Material = new StandardMaterial3D { AlbedoColor = new Color("e8b23a") } },
+        };
+        AddChild(ball);
+        var from = MapView.ToWorld(thrown.From) + new Vector3(0, 1.4f, 0);
+        var to = MapView.ToWorld(thrown.To) + new Vector3(0, 0.2f, 0);
+        var tween = CreateTween();
+        tween.TweenMethod(Callable.From((float t) => ball.Position = from.Lerp(to, t) + new Vector3(0, 8 * t * (1 - t), 0)), 0f, 1f, 0.45);
+        tween.TweenCallback(Callable.From(ball.QueueFree));
+        ShowSight(thrown.VisibleTiles, thrown.SeenAliens);
+    }
+
+    /// <summary>A fireball as wide as the blast.</summary>
+    private void ShowBlast(Exploded blast)
+    {
+        var material = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(1, 0.55f, 0.1f, 0.6f),
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+        };
+        var ball = new MeshInstance3D
+        {
+            Mesh = new SphereMesh { Radius = 1, Height = 2, Material = material },
+            Position = MapView.ToWorld(blast.At),
+            Scale = Vector3.One * 0.2f,
+        };
+        AddChild(ball);
+        var tween = CreateTween();
+        tween.TweenProperty(ball, "scale", new Vector3(1, 0.6f, 1) * (blast.Radius * MapView.TileSize), 0.35);
+        tween.TweenProperty(material, "albedo_color:a", 0.0, 0.3);
+        tween.TweenCallback(Callable.From(ball.QueueFree));
+
+        foreach (var hit in blast.Hits)
+            ShowDamage(hit.Unit, ViewOf(hit.Unit).Position, hit.Damage, hit.Killed);
+        ShowSight(blast.VisibleTiles, blast.SeenAliens);
     }
 
     private static Vector3 ToWorld(Point p) =>
@@ -555,5 +679,7 @@ public partial class BattleScene : Node3D
         else if (key.PhysicalKeycode == Key.Key1) ChooseFire(FireModeKind.Snap);
         else if (key.PhysicalKeycode == Key.Key2) ChooseFire(FireModeKind.Aimed);
         else if (key.PhysicalKeycode == Key.Key3) ChooseFire(FireModeKind.Auto);
+        else if (key.PhysicalKeycode == Key.Key4) Prime(0);
+        else if (key.PhysicalKeycode == Key.Key5) ChooseThrow();
     }
 }

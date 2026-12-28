@@ -17,14 +17,14 @@ public class InventoryTests
 
         Assert.Equal("rifle", battle.ReadyWeapon(unit)!.Def.Id);
         Assert.Equal(20, battle.AmmoOf(unit));
-        Assert.Equal(8 + 3 + 3, unit.Inventory.Weight);
+        Assert.Equal(8 + 3 + 3 + 3, unit.Inventory.Weight);
     }
 
     [Fact]
     public void CarryingMoreThanStrengthCutsTu()
     {
-        Assert.Equal(55, Start(14).Units[0].MaxTu);
-        Assert.Equal(55 * 7 / 14, Start(7).Units[0].MaxTu);
+        Assert.Equal(55, Start(17).Units[0].MaxTu);
+        Assert.Equal(55 * 8 / 17, Start(8).Units[0].MaxTu);
     }
 
     [Fact]
