@@ -75,7 +75,7 @@ public sealed partial class Campaign
         var news = new List<Notice>();
         for (int i = 0; i < minutes; i++)
         {
-            if (State.Lost is not null || State.Out is not null || State.Fight is not null) break;
+            if (Over || State.Out is not null || State.Fight is not null || State.Assault != 0) break;
             Minute(news);
             if (news.Any(n => n.Key != "news.stalled") || State.Craft.Any(c => c.Status == CraftStatus.Waiting)) break;
         }
@@ -89,11 +89,14 @@ public sealed partial class Campaign
     {
         var news = new List<Notice>();
         var day = State.Day + 1;
-        while (State.Day < day && State.Lost is null && State.Out is null)
+        while (State.Day < day && !Over && State.Out is null)
         {
             // Nobody is at the controls, so air fights are broken off.
             if (State.Fight is not null) EndFight(news);
             foreach (var craft in State.Craft.Where(c => c.Status == CraftStatus.Waiting)) craft.Status = CraftStatus.Returning;
+            // An attack nobody answers passes by; this is only used to skip time.
+            if (UfoNumbered(State.Assault) is { } raider) Remove(raider);
+            State.Assault = 0;
             Minute(news);
         }
 
@@ -167,6 +170,8 @@ public sealed partial class Campaign
     {
         foreach (var ufo in State.Ufos.ToList())
         {
+            if (ufo.Status == UfoStatus.Base || ufo.Number == State.Assault) continue;
+
             if (ufo.Status != UfoStatus.Flying)
             {
                 if (--ufo.Minutes > 0) continue;
@@ -193,6 +198,12 @@ public sealed partial class Campaign
             if (ufo.At != ufo.Route[0]) continue;
 
             ufo.Route.RemoveAt(0);
+            if (ufo.Mission == "assault")
+            {
+                Arrive(ufo, news);
+                continue;
+            }
+
             var arrived = ufo.Route.Count == 1;
             if (arrived && ufo.Mission == "terror")
                 Ground(ufo, UfoStatus.Terror, World.TerrorHours, "terror", news);
@@ -260,6 +271,7 @@ public sealed partial class Campaign
         {
             var distance = Base.DistanceTo(ufo.At);
             var nearCraft = State.Craft.Any(c => c.Status != CraftStatus.Home && c.At.DistanceTo(ufo.At) <= World.CraftSensorRange);
+            if (ufo.Status == UfoStatus.Base) continue;
             var inRange = radars.Where(r => distance <= r.Range).ToList();
             if (ufo.Detected)
             {
@@ -360,6 +372,16 @@ public sealed partial class Campaign
     {
         get
         {
+            // An attack on the base needs no transport; the last mission has no place on the map.
+            if (State.Assault != 0 && State.Offers.FirstOrDefault(o => o.Ufo == State.Assault) is { } defence)
+            {
+                defence.Night = Base.IsNight(State.Minute);
+                return defence;
+            }
+
+            if (State.Offers.FirstOrDefault(o => o.Mission == "final") is { } final && State.Craft.Any(c => c.Status == CraftStatus.Waiting))
+                return final;
+
             var craft = State.Craft.FirstOrDefault(c => c.Status == CraftStatus.Waiting);
             var offer = craft is null ? null : State.Offers.FirstOrDefault(o => o.Ufo == craft.Target);
             if (offer is null) return null;
@@ -369,12 +391,29 @@ public sealed partial class Campaign
     }
 
     /// <summary>After the battle the site is gone and the transport flies home.</summary>
-    private void CloseSite(Offer offer, int score)
+    private void CloseSite(Offer offer, int score, bool won)
     {
+        if (offer.Mission == "final")
+        {
+            if (won) State.Won = true;
+            else State.Lost = "lost.final";
+        }
+
+        if (offer.Mission == "base_defence")
+        {
+            State.Assault = 0;
+            if (!won) State.Lost = "lost.base";
+        }
+
         if (UfoNumbered(offer.Ufo) is { } ufo)
         {
-            Credit(ufo.At, score);
-            Remove(ufo);
+            // An alien base stands until it is taken.
+            if (ufo.Status != UfoStatus.Base || won)
+            {
+                if (ufo.Status == UfoStatus.Base) score += Rules.Escalation.BaseDestroyed;
+                Credit(ufo.At, score);
+                Remove(ufo);
+            }
         }
 
         foreach (var craft in State.Craft.Where(c => c.Status == CraftStatus.Waiting)) craft.Status = CraftStatus.Returning;
@@ -391,6 +430,14 @@ public sealed partial class Campaign
             if (mood == 0 && _random.Range(1, 100) <= 50)
                 mood = State.Score > Rules.Score.Good ? 1 : State.Score < Rules.Score.Poor ? -1 : 0;
             country.Funding += mood * (country.Funding * Rules.GrantChange.Roll(_random) / 100);
+            // A government with an alien base on its land may make its own peace.
+            if (country.Score < 0 && State.Ufos.Any(u => u.Status == UfoStatus.Base && World.CountryAt(u.At)?.Id == country.Id)
+                && _random.Range(1, 100) <= Rules.Escalation.PactPercent)
+            {
+                country.Pact = true;
+                news.Add(new Notice("news.pact", country.Id));
+            }
+
             country.Score = 0;
             if (mood != 0) news.Add(new Notice(mood > 0 ? "news.fundingUp" : "news.fundingDown", country.Id));
         }

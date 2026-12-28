@@ -29,6 +29,7 @@
   ],
   "loadout": [ "stingray", "stingray" ],
   "ufos": [
+    { "id": "installation", "speed": 0, "power": 0, "range": 0, "hull": 1, "size": 2.0, "downed": 0, "destroyed": 0, "activity": 0 },
     { "id": "scout", "speed": 2200, "power": 0, "range": 0, "hull": 50, "size": 0.8, "downed": 50, "destroyed": 100, "activity": 20 },
     { "id": "harvester", "speed": 2700, "power": 20, "range": 34, "hull": 250, "size": 1.0, "downed": 125, "destroyed": 250, "activity": 60 },
     { "id": "destroyer", "speed": 4300, "power": 40, "range": 22, "hull": 500, "size": 1.4, "downed": 250, "destroyed": 500, "activity": 120 }

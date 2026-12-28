@@ -96,5 +96,9 @@
   "meleeTuPercent": 25,
   "aiLeadSpeciesPercent": 70,
   "civilianFearRange": 8,
-  "civilianWanderPercent": 40
+  "civilianWanderPercent": 40,
+  "psiTuPercent": 25,
+  "psiPanicMorale": 40,
+  "psiRoll": 55,
+  "psiDistancePenalty": 2
 }

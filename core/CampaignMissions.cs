@@ -24,13 +24,14 @@ public sealed partial class Campaign
         var squad = numbers.Distinct().Select(n => Fit.FirstOrDefault(s => s.Number == n)).OfType<SoldierState>()
             .Take(Rules.Personnel.MaxSquad).ToList();
         if (State.Out is not null || squad.Count == 0 || !State.Offers.Contains(offer)) return null;
+        var threat = ThreatFor(offer.Mission);
 
         var types = squad.Select(s => new UnitType("soldier", s.Tu, s.Energy, s.Health, s.Reactions, s.Firing, Rules.Armour[s.Armour], "",
-            s.Strength, s.Bravery, s.Throwing, [])).ToList();
+            s.Strength, s.Bravery, s.Throwing, [], 0, s.PsiSkill, s.PsiStrength)).ToList();
         var supply = State.Stores.Where(s => armory.Items.Items.Any(i => i.Id == s.Key)).ToDictionary(s => s.Key, s => s.Value);
         var locked = Rules.Goods.Where(g => g.Alien && !State.Researched.Contains(g.Id)).Select(g => g.Id).ToHashSet();
 
-        var battle = Battle.Start(book, offer.Mission, terrainJson, roster, combat, armory, offer.Seed, types, supply, offer.Craft);
+        var battle = Battle.Start(book, offer.Mission, terrainJson, roster, combat, armory, offer.Seed, types, supply, offer.Craft, threat);
         battle.Eased = State.Eased;
         battle.Night = offer.Night;
         battle.Locked = locked;
@@ -90,6 +91,19 @@ public sealed partial class Campaign
         foreach (var craft in State.Craft.Where(c => c.Status == CraftStatus.Waiting)) craft.Status = CraftStatus.Returning;
     }
 
+    /// <summary>The stunned go home in a containment cell, if there is one.</summary>
+    private void TakeCaptives(Battle battle, Dictionary<string, int> loot)
+    {
+        if (!InUse("containment")) return;
+        foreach (var alien in battle.Units.Where(u => u.Faction == Faction.Alien && u.Alive && !u.Active))
+        {
+            if (Captives >= Rules.Escalation.CaptiveSpace) return;
+            var rank = alien.Type.Id.EndsWith("_commander") ? "commander" : alien.Type.Id.EndsWith("_leader") ? "leader" : "soldier";
+            Store($"captive_{rank}", 1);
+            loot[$"captive_{rank}"] = loot.GetValueOrDefault($"captive_{rank}") + 1;
+        }
+    }
+
     /// <summary>A weapon with rounds left gives its clip back.</summary>
     private static void Unload(Item item, Action<string, int> add)
     {
@@ -145,7 +159,7 @@ public sealed partial class Campaign
                 Unload(item, (id, count) => loot[id] = loot.GetValueOrDefault(id) + count);
             }
 
-            var alloys = Rules.Alloys.GetValueOrDefault(battle.Craft ?? "");
+            var alloys = Rules.Alloys.GetValueOrDefault(squad.Offer.Mission is "base_defence" or "alien_base" or "final" ? "" : battle.Craft ?? "");
             if (squad.Offer.Mission == "crashed") alloys = alloys * Rules.CrashedAlloyPercent / 100;
             if (alloys > 0) loot["alien_alloys"] = alloys;
             foreach (var (id, count) in loot) Store(id, count);
@@ -161,7 +175,8 @@ public sealed partial class Campaign
         }
 
         State.Score += score;
-        CloseSite(squad.Offer, score);
+        if (won) TakeCaptives(battle, loot);
+        CloseSite(squad.Offer, score, won);
         State.Out = null;
         Sync();
         return new Outcome(won, score, lost, squad.Soldiers.Count - lost, loot);

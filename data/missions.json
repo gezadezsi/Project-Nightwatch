@@ -62,6 +62,54 @@
         "min": 8,
         "max": 12
       }
+    },
+    {
+      "id": "base_defence",
+      "side": 4,
+      "themes": [
+        "base"
+      ],
+      "craft": [
+        "lander"
+      ],
+      "aliens": {
+        "min": 5,
+        "max": 7
+      },
+      "start": "entry",
+      "special": true
+    },
+    {
+      "id": "alien_base",
+      "side": 4,
+      "themes": [
+        "hive"
+      ],
+      "craft": [
+        "core_chamber"
+      ],
+      "aliens": {
+        "min": 5,
+        "max": 7
+      },
+      "start": "hive_entry",
+      "special": true
+    },
+    {
+      "id": "final",
+      "side": 5,
+      "themes": [
+        "hive"
+      ],
+      "craft": [
+        "core_chamber"
+      ],
+      "aliens": {
+        "min": 9,
+        "max": 11
+      },
+      "start": "hive_entry",
+      "special": true
     }
   ]
 }

@@ -16,7 +16,7 @@ public partial class UnitView : Node3D
         var alien = unit.Faction == Faction.Alien;
         AddChild(_body);
         // Each species has its own shape, so it can be told apart at a glance.
-        switch (unit.Faction == Faction.Player ? "" : unit.Type.Id)
+        switch (unit.Faction == Faction.Player ? "" : unit.Type.Id.Split('_')[0])
         {
             case "carapace":
                 Add(new BoxMesh { Size = new Vector3(1.0f, 1.25f, 0.8f) }, "8c2f2f", new Vector3(0, 0.65f, 0));
@@ -38,6 +38,11 @@ public partial class UnitView : Node3D
                 Add(new SphereMesh { Radius = alien ? 0.42f : 0.3f, Height = alien ? 0.84f : 0.6f }, alien ? "9fe0a0" : "f0c7a0", new Vector3(0, 1.55f, 0));
                 break;
         }
+
+        // Ranks wear a marker over their heads: leaders a silver one, commanders a golden one.
+        if (unit.Type.Id.EndsWith("_leader") || unit.Type.Id.EndsWith("_commander"))
+            Add(new CylinderMesh { TopRadius = 0, BottomRadius = 0.2f, Height = 0.35f },
+                unit.Type.Id.EndsWith("_commander") ? "ffd23f" : "d8dde6", new Vector3(0, 2.2f, 0));
 
         // The barrel shows where the unit is looking.
         if (unit.Type.Weapon.Length > 0)

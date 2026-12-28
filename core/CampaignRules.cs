@@ -4,7 +4,14 @@ using System.Linq;
 namespace Nightwatch.Core;
 
 public sealed record FacilityType(string Id, int Cost, int Days, int Upkeep, int Quarters = 0, int Labs = 0, int Workshop = 0,
-    int Stores = 0, bool Unique = false);
+    int Stores = 0, bool Unique = false, string? Requires = null);
+
+public sealed record Difficulty(string Id, int ExtraAliens, int SkillPercent, int DefeatAt);
+
+/// <summary>How the war grows, and the numbers of bases, captives and psi training.</summary>
+public sealed record Escalation(int MonthsPerExtraAlien, int MaxExtraAliens, int LeadersFromMonth, int BaseFromMonth, int BasePercent, int MaxBases,
+    int BaseDailyPoints, int BaseFoundPercent, int AssaultFromMonth, int AssaultPercent, int PactPercent, int BaseDestroyed, int CaptiveSpace,
+    int PsiStartMin, int PsiStartMax, int PsiGainMax);
 
 public sealed record Placement(string Id, int X, int Y);
 
@@ -20,13 +27,13 @@ public sealed record ResearchTopic(string Id, int Days, List<string>? Requires =
 public sealed record Product(string Id, string Research, int Cost, int Hours, int Space, Dictionary<string, int>? Materials = null);
 
 public sealed record ScoreRules(int MonthlyBonus, int Kill, int Capture, int CivilianSaved, int CivilianLost, int TerrorIgnored,
-    int Good, int Poor, int DefeatAt);
+    int Good, int Poor);
 
 /// <summary>The numbers of the strategy layer, read from data/campaign.json.</summary>
 public sealed record CampaignRules(int Version, int StartMoney, int BaseSize, List<Placement> StartBase,
     int StartSoldiers, int StartScientists, int StartEngineers, Dictionary<string, int> StartStores,
     List<FacilityType> Facilities, Personnel Personnel, List<Good> Goods, List<ResearchTopic> Research, int ResearchVariancePercent,
-    List<Product> Manufacture, Dictionary<string, Armour> Armour, Dictionary<string, int> Alloys, int CrashedAlloyPercent, ScoreRules Score, Range GrantChange, int DebtLimit)
+    List<Product> Manufacture, Dictionary<string, Armour> Armour, Dictionary<string, int> Alloys, int CrashedAlloyPercent, ScoreRules Score, Range GrantChange, int DebtLimit, List<Difficulty> Difficulties, Escalation Escalation)
 {
     public static CampaignRules Load(string json, string source)
     {

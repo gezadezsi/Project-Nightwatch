@@ -11,7 +11,7 @@ public enum ArmourSide { Front, Sides, Rear }
 
 /// <summary>The stats a unit starts a battle with.</summary>
 public sealed record UnitType(string Id, int Tu, int Energy, int Health, int Reactions, int Firing, Armour Armour, string Weapon,
-    int Strength = 30, int Bravery = 40, int Throwing = 60, List<string>? Kit = null, int Melee = 0);
+    int Strength = 30, int Bravery = 40, int Throwing = 60, List<string>? Kit = null, int Melee = 0, int PsiSkill = 0, int PsiStrength = 50);
 
 public sealed class Unit(int number, UnitType type, Position position, Faction faction = Faction.Player)
 {
@@ -40,6 +40,9 @@ public sealed class Unit(int number, UnitType type, Position position, Faction f
     public IReadOnlyList<BodyPart> Wounds => _wounds;
 
     internal int Soothed { get; set; }
+
+    /// <summary>Under another mind: the next turn is lost.</summary>
+    public bool Dazed { get; internal set; }
 
     internal void AddWound(BodyPart part) => _wounds.Add(part);
 

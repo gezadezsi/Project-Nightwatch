@@ -420,7 +420,8 @@ public sealed partial class Battle
     {
         foreach (var unit in Units.Where(u => u.Faction == faction))
         {
-            unit.Tu = unit.Active ? unit.MaxTu : 0;
+            unit.Tu = unit.Active && !unit.Dazed ? unit.MaxTu : 0;
+            unit.Dazed = false;
             unit.Energy = Math.Min(unit.Type.Energy, unit.Energy + unit.Type.Tu / 3);
         }
     }

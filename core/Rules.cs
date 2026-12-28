@@ -17,7 +17,8 @@ public sealed record RecruitStats(Range Tu, Range Energy, Range Health, Range Re
 }
 
 /// <summary>Who takes part in a battle, read from data/units.json.</summary>
-public sealed record UnitRoster(int Version, RecruitStats Recruit, List<UnitType> Aliens, UnitType? Civilian = null)
+public sealed record UnitRoster(int Version, RecruitStats Recruit, List<UnitType> Aliens, UnitType? Civilian = null,
+    List<UnitType>? Leaders = null, List<UnitType>? Commanders = null)
 {
     public static UnitRoster Load(string json, string source)
     {
@@ -37,7 +38,8 @@ public sealed record CombatRules(int Version, int KneelTu, int StandTu, int Turn
     double WoundAccuracy, double MinConditionAccuracy, int DeathMoraleDivisor, int EnemyDeathMorale, int KillerMorale,
     int StunRecovery, Range SmokeStun, int PanicRecovery, int FleeDistance, int MedikitTu, int HealHealth,
     int StimulantStun, int StimulantEnergy, int StunRodTuPercent, int NightSightRange, int FlareRadius, int FireLightRadius,
-    int CivilianFearRange, int CivilianWanderPercent, int MeleeTuPercent, int AiLeadSpeciesPercent, int AiGrenadeTurn, int AiClusterRange, int AiClusterSize, int AiDrawTu, int AiRetreatHealthPercent, int AiCoverRange)
+    int CivilianFearRange, int CivilianWanderPercent, int MeleeTuPercent, int AiLeadSpeciesPercent, int AiGrenadeTurn, int AiClusterRange, int AiClusterSize, int AiDrawTu, int AiRetreatHealthPercent, int AiCoverRange,
+    int PsiTuPercent, int PsiPanicMorale, int PsiRoll, int PsiDistancePenalty)
 {
     public static CombatRules Load(string json, string source)
     {

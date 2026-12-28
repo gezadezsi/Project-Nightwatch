@@ -20,7 +20,7 @@ public partial class TitleScreen : Control
         AddChild(center);
 
         var column = new VBoxContainer();
-        column.AddThemeConstantOverride("separation", 10);
+        column.AddThemeConstantOverride("separation", 8);
         center.AddChild(column);
 
         var title = new Label { Text = ProjectSettings.GetSetting("application/config/name").AsString(), HorizontalAlignment = HorizontalAlignment.Center };
@@ -29,7 +29,7 @@ public partial class TitleScreen : Control
 
         var quit = new Button
         {
-            CustomMinimumSize = new Vector2(280, 44),
+            CustomMinimumSize = new Vector2(280, 40),
             SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
         };
         quit.Pressed += () => GetTree().Quit();
@@ -37,7 +37,7 @@ public partial class TitleScreen : Control
 
         var start = new Button
         {
-            CustomMinimumSize = new Vector2(280, 44),
+            CustomMinimumSize = new Vector2(280, 40),
             SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
         };
         start.Pressed += () =>
@@ -52,7 +52,7 @@ public partial class TitleScreen : Control
 
         Button Add()
         {
-            var button = new Button { CustomMinimumSize = new Vector2(280, 44), SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+            var button = new Button { CustomMinimumSize = new Vector2(280, 40), SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
             column.AddChild(button);
             column.MoveChild(button, start.GetIndex());
             return button;
@@ -65,7 +65,7 @@ public partial class TitleScreen : Control
 
         var language = new Button
         {
-            CustomMinimumSize = new Vector2(280, 44),
+            CustomMinimumSize = new Vector2(280, 40),
             SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
         };
         column.AddChild(language);
@@ -73,7 +73,7 @@ public partial class TitleScreen : Control
 
         var mission = new Button
         {
-            CustomMinimumSize = new Vector2(280, 44),
+            CustomMinimumSize = new Vector2(280, 40),
             SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
         };
         column.AddChild(mission);
@@ -99,6 +99,10 @@ public partial class TitleScreen : Control
 
         var text = GameFiles.LoadText();
         text.Use(Settings.Language);
+        var levels = GameFiles.LoadCampaignRules().Difficulties;
+        var difficulty = new Button { CustomMinimumSize = new Vector2(280, 40), SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+        column.AddChild(difficulty);
+        column.MoveChild(difficulty, fresh.GetIndex() + 1);
 
         // Random first, then each type in turn.
         var types = new System.Collections.Generic.List<string?> { null };
@@ -109,6 +113,7 @@ public partial class TitleScreen : Control
             mission.Text = text.Text("title.mission", text.Text($"mission.{Settings.Mission ?? "random"}"));
             start.Text = text.Text("title.start");
             fresh.Text = text.Text("title.campaign");
+            difficulty.Text = text.Text("title.difficulty", text.Text($"difficulty.{levels[Settings.Difficulty].Id}"));
             if (resume is not null) resume.Text = text.Text("title.continue");
             if (quickLoad is not null) quickLoad.Text = text.Text("title.loadBattle");
             eased.Text = text.Text("title.eased");
@@ -146,11 +151,17 @@ public partial class TitleScreen : Control
                 return;
             }
 
-            Settings.Campaign = GameFiles.NewCampaign(Settings.NewSeed(), Settings.Eased);
+            Settings.Campaign = GameFiles.NewCampaign(Settings.NewSeed(), Settings.Eased, Settings.Difficulty);
             Settings.Battle = null;
             Settings.Outcome = null;
             Saves.Write();
             GetTree().ChangeSceneToFile("res://GlobeScene.tscn");
+        };
+
+        difficulty.Pressed += () =>
+        {
+            Settings.Difficulty = (Settings.Difficulty + 1) % levels.Count;
+            Refresh();
         };
 
         mission.Pressed += () =>

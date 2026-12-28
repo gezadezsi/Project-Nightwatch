@@ -27,5 +27,8 @@ public static class Settings
     /// <summary>What the last mission brought home, for the base to report.</summary>
     public static Nightwatch.Core.Outcome? Outcome { get; set; }
 
+    /// <summary>Chosen for a new campaign: 0 is the easiest.</summary>
+    public static int Difficulty { get; set; } = 1;
+
     public static string Language { get; set; } = OS.GetLocaleLanguage();
 }

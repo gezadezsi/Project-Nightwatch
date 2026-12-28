@@ -22,6 +22,7 @@ public partial class GlobeScene : Node3D
     private Label _clock = null!;
     private Label _news = null!;
     private VBoxContainer _list = null!;
+    private Button _final = null!;
     private readonly List<Button> _speedButtons = new();
     private int _speed;
     private double _owed, _fightClock;
@@ -76,7 +77,11 @@ public partial class GlobeScene : Node3D
         panel.AddChild(buttons);
         Press(buttons, _text.Text("base.base"), () => Leave("res://BaseScreen.tscn"), 214);
         Press(buttons, _text.Text("result.menu"), () => Leave("res://TitleScreen.tscn"), 214);
-        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(438, 560), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        _final = Press(panel, _text.Text("globe.final"), () =>
+        {
+            if (_campaign.AssaultCore()) ShowList(force: true);
+        }, 438);
+        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(438, 520), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         panel.AddChild(scroll);
         _list = new VBoxContainer { CustomMinimumSize = new Vector2(420, 0) };
         scroll.AddChild(_list);
@@ -134,7 +139,9 @@ public partial class GlobeScene : Node3D
         else if (_popup is null && _speed > 0) RunClock(delta);
 
         _clock.Text = _text.Text("globe.clock", _campaign.Date.ToString("yyyy-MM-dd"), $"{State.Minute / 60:00}:{State.Minute % 60:00}",
-            Texts.Money(State.Money), State.Score) + (State.Lost is { } lost ? "\n" + _text.Text(lost) : "");
+            Texts.Money(State.Money), State.Score)
+            + (State.Lost is { } lost ? "\n" + _text.Text(lost) : State.Won ? "\n" + _text.Text("won.final") : "");
+        _final.Visible = _campaign.CanAssaultCore;
         ShowList(force: false);
         _overlay.QueueRedraw();
     }
@@ -248,6 +255,8 @@ public partial class GlobeScene : Node3D
             Settings.Battle = GameFiles.Deploy(_campaign, site);
             if (Settings.Battle is not null) GetTree().ChangeSceneToFile("res://EquipScreen.tscn");
         }, 300, _campaign.Squad.Count > 0);
+        // The base has to be defended: there is nowhere to fall back to.
+        if (site.Mission == "base_defence") return;
         Press(column, _text.Text("globe.return"), () =>
         {
             foreach (var craft in State.Craft.Where(c => c.Status == CraftStatus.Waiting)) _campaign.Recall(craft);
@@ -400,6 +409,7 @@ public partial class GlobeScene : Node3D
                     UfoStatus.Flying => new Color("ff5a4d"),
                     UfoStatus.Crashed => new Color("ff9d3d"),
                     UfoStatus.Landed => new Color("d07bff"),
+                    UfoStatus.Base => new Color("ffffff"),
                     _ => new Color("ff2fa0"),
                 };
                 _overlay.DrawColoredPolygon([p + new Vector2(0, -8), p + new Vector2(8, 0), p + new Vector2(0, 8), p + new Vector2(-8, 0)], color);

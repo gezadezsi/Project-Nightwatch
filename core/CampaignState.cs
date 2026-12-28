@@ -33,6 +33,8 @@ public sealed class SoldierState
     public int Strength { get; set; }
     public int Bravery { get; set; }
     public int Throwing { get; set; }
+    public int PsiStrength { get; set; }
+    public int PsiSkill { get; set; }
     public string Armour { get; set; } = "none";
     public int WoundedDays { get; set; }
 
@@ -125,6 +127,11 @@ public sealed class CampaignState
     public string? Lost { get; set; }
 
     public bool Eased { get; set; }
+    public int Difficulty { get; set; } = 1;
+    public bool Won { get; set; }
+
+    /// <summary>The number of the UFO attacking the base, or 0.</summary>
+    public int Assault { get; set; }
     public ulong Random { get; set; }
     public int NextSoldier { get; set; } = 1;
     public List<FacilityState> Facilities { get; set; } = new();
