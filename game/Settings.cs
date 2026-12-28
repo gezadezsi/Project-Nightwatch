@@ -9,5 +9,8 @@ public static class Settings
     public static ulong NewSeed() =>
         ulong.TryParse(OS.GetEnvironment("NIGHTWATCH_SEED"), out var seed) ? seed : (ulong)System.DateTime.Now.Ticks;
 
+    /// <summary>Softer firearm damage. The original values are the default.</summary>
+    public static bool Eased { get; set; }
+
     public static string Language { get; set; } = OS.GetLocaleLanguage();
 }

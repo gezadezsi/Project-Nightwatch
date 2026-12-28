@@ -56,7 +56,7 @@ Firing takes 18-80% of maximum TU (Checked). Inventory moves vary by slot (Check
 
 ## Soldiers
 
-| Stat | Recruit range (Memory) | Improves by |
+| Stat | Recruit range (Checked, [starting stats](https://new.ufopaedia.org/Starting_Stats)) | Improves by |
 | --- | --- | --- |
 | Time units | 50–60 | Any main action |
 | Energy | 40–70 | Any main action |
@@ -119,6 +119,15 @@ R = \lfloor \text{Reactions} \times \text{TU}_{current} / \text{TU}_{max} \rfloo
 2. A watcher with a score equal or higher, and enough TU, fires.
 3. Your units use snap shots only. Aliens may use other modes (Our call).
 
+### M2 choices (Our call)
+
+- Shot spread: the worst error falls evenly from 28.4 degrees at 0% to 1.7 degrees at 100% (end points Checked), then 1.7 / accuracy. Small errors are likelier; height strays half as much.
+- Walls block sight and bullets. Doorways and upstairs windows do not.
+- Turning to fire costs 1 TU per 45 degrees (Memory).
+- A soldier stops when a new alien comes into sight (Memory).
+- A shot is aimed at a unit, not at an empty tile.
+- No reloading until M3.
+
 ## Damage, armour, wounds and recovery
 
 **Damage** (Checked, [damage](https://www.ufopaedia.org/index.php/Damage)):
@@ -166,7 +175,7 @@ Each cell shows accuracy % / TU %. Conventional and laser values are Checked aga
 
 | Weapon | Power | Snap | Aimed | Auto | Status |
 | --- | --- | --- | --- | --- | --- |
-| Plasma pistol | 52 | 65 / 30 | 85 / 60 | 50 / 30 | Memory |
+| Plasma pistol | 52 | 65 / 30 | 85 / 60 | 50 / 30 | Checked, [plasma pistol](https://www.ufopaedia.org/index.php/Plasma_Pistol); 26 shots |
 | Plasma rifle | 80 | 86 / 30 | 100 / 60 | 55 / 36 | Memory |
 | Heavy plasma | 115 | 75 / 30 | 110 / 60 | 50 / 35 | Memory |
 

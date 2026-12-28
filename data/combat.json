@@ -8,5 +8,20 @@
   "kneelEyeHeight": 0.5,
   "standHeight": 0.8,
   "kneelHeight": 0.55,
-  "unitRadius": 0.3
+  "unitRadius": 0.3,
+  "kneelAccuracy": 1.15,
+  "healthAccuracyBase": 0.75,
+  "healthAccuracyScale": 0.25,
+  "spreadAtZero": 28.4,
+  "spreadAtFull": 1.7,
+  "autoShots": 3,
+  "shotRange": 60,
+  "damage": {
+    "min": 0,
+    "max": 200
+  },
+  "easedDamage": {
+    "min": 50,
+    "max": 150
+  }
 }

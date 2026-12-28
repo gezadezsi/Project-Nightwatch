@@ -18,4 +18,7 @@ internal static class Maps
 
     public static UnitType Soldier(int reactions = 40, int firing = 60, int health = 30) =>
         new("test", 55, 55, health, reactions, firing, new Armour(12, 8, 5), "rifle");
+
+    public static System.Collections.Generic.IReadOnlyDictionary<string, Weapon> Weapons() =>
+        WeaponCatalog.Load(Data("weapons.json"), "weapons.json");
 }

@@ -6,11 +6,17 @@
   "battle.level": "Level {0} of {1}",
   "battle.help": "Right-drag, Q/E: rotate   WASD: camera   Wheel: zoom   R/F: level   K: kneel   T: turn to mouse   Esc: menu",
   "battle.unit": "Soldier {0}",
-  "battle.stats": "TU {0}/{1}   Energy {2}/{3}",
+  "battle.stats": "TU {0}/{1}   Energy {2}/{3}   Health {4}/{5}   Ammo {6}",
   "battle.none": "Click a soldier to select",
   "battle.endTurn": "End turn",
   "battle.cost": "Move costs {0} TU, {1} energy",
   "battle.partial": "Move costs {0} TU, {1} energy. Too far: stops part way",
   "battle.hint": "Click a tile to see the cost, click again to move",
-  "battle.seen": "Aliens in sight: {0}"
+  "battle.seen": "Aliens in sight: {0}",
+  "fire.snap": "1  Snap {0}%  {1} TU",
+  "fire.aimed": "2  Aimed {0}%  {1} TU",
+  "fire.auto": "3  Auto {0}% x3  {1} TU",
+  "battle.target": "Click an alien to fire",
+  "battle.noTu": "Not enough TU to turn and fire",
+  "title.eased": "Softer firearm damage"
 }

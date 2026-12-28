@@ -52,12 +52,22 @@ public partial class TitleScreen : Control
         column.AddChild(language);
         column.MoveChild(language, quit.GetIndex());
 
+        var eased = new CheckButton
+        {
+            ButtonPressed = Settings.Eased,
+            SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
+        };
+        eased.Toggled += on => Settings.Eased = on;
+        column.AddChild(eased);
+        column.MoveChild(eased, quit.GetIndex());
+
         var text = GameFiles.LoadText();
         text.Use(Settings.Language);
 
         void Refresh()
         {
             start.Text = text.Text("title.start");
+            eased.Text = text.Text("title.eased");
             quit.Text = text.Text("title.quit");
             language.Text = text.Text("title.language", text.Text("language.name"));
         }

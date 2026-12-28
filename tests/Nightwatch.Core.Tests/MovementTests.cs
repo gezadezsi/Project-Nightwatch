@@ -7,7 +7,7 @@ public class MovementTests
     private static readonly UnitType Soldier = Maps.Soldier();
 
     private static Battle Start(BattleMap map, params Position[] at) =>
-        new(map, at.Select((p, i) => new Unit(i + 1, Soldier, p)).ToList(), Maps.Rules());
+        new(map, at.Select((p, i) => new Unit(i + 1, Soldier, p)).ToList(), Maps.Rules(), Maps.Weapons());
 
     [Fact]
     public void StraightAndDiagonalStepsCostTuAndHalfAsEnergy()

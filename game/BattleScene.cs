@@ -27,10 +27,14 @@ public partial class BattleScene : Node3D
     private Label _sightLabel = null!;
     /// <summary>What is on screen now; it follows the events being played.</summary>
     private IReadOnlySet<int> _seen = new HashSet<int>();
+    private readonly Dictionary<FireModeKind, Button> _fireButtons = new();
+    private FireModeKind? _fireMode;
+    private readonly HashSet<int> _fallen = new();
 
     public override void _Ready()
     {
         _battle = GameFiles.LoadBattle("farm", 3, Settings.NewSeed());
+        _battle.Eased = Settings.Eased;
         _map = _battle.Map;
         _view = new MapView();
         AddChild(_view);
@@ -76,6 +80,19 @@ public partial class BattleScene : Node3D
         endTurn.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomRight, Control.LayoutPresetMode.Minsize, 24);
         AddChild(_path);
 
+        var fire = new HBoxContainer();
+        layer.AddChild(fire);
+        foreach (var kind in new[] { FireModeKind.Snap, FireModeKind.Aimed, FireModeKind.Auto })
+        {
+            var button = new Button { ToggleMode = true, FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(210, 48) };
+            button.Pressed += () => ChooseFire(kind);
+            fire.AddChild(button);
+            _fireButtons[kind] = button;
+        }
+
+        fire.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft, Control.LayoutPresetMode.Minsize, 12);
+        fire.Position += new Vector2(0, -36);
+
         foreach (var unit in _battle.Units)
         {
             var view = new UnitView(unit);
@@ -91,17 +108,51 @@ public partial class BattleScene : Node3D
     private void Select(Unit? unit)
     {
         _selected = unit;
+        _fireMode = null;
         ClearPath();
         foreach (var view in _units) view.Selected = view.Unit == unit;
         _unitLabel.Text = unit is null ? _text.Text("battle.none") : _text.Text("battle.unit", unit.Number);
         _costLabel.Text = unit is null ? "" : _text.Text("battle.hint");
         UpdateStats();
+        UpdateFireButtons();
     }
 
     private void UpdateStats() =>
         _statsLabel.Text = _selected is { } unit
-            ? _text.Text("battle.stats", unit.Tu, unit.Type.Tu, unit.Energy, unit.Type.Energy)
+            ? _text.Text("battle.stats", unit.Tu, unit.Type.Tu, unit.Energy, unit.Type.Energy, unit.Health, unit.Type.Health, _battle.AmmoOf(unit))
             : "";
+
+    private void UpdateFireButtons()
+    {
+        foreach (var (kind, button) in _fireButtons)
+        {
+            var mode = _selected is null ? null : Shooting.ModeOf(_battle.WeaponOf(_selected), kind);
+            button.Visible = mode is not null;
+            if (mode is null) continue;
+
+            var accuracy = Mathf.RoundToInt((float)Shooting.Accuracy(_battle.Rules, _selected!, mode) * 100);
+            var cost = Shooting.Cost(_selected!, mode);
+            button.Text = _text.Text($"fire.{kind.ToString().ToLowerInvariant()}", accuracy, cost);
+            button.Disabled = _selected!.Tu < cost || _battle.AmmoOf(_selected) == 0;
+            button.SetPressedNoSignal(_fireMode == kind);
+        }
+    }
+
+    /// <summary>Picks a fire mode; the next click on an alien shoots. Picking it again cancels.</summary>
+    private void ChooseFire(FireModeKind kind)
+    {
+        if (_busy || _selected is null || _fireButtons[kind] is { Visible: false } or { Disabled: true })
+        {
+            UpdateFireButtons();
+            return;
+        }
+
+        var mode = _fireMode == kind ? (FireModeKind?)null : kind;
+        ClearPath();
+        _fireMode = mode;
+        _costLabel.Text = _text.Text(mode is null ? "battle.hint" : "battle.target");
+        UpdateFireButtons();
+    }
 
     /// <summary>Shows the battle as it stands.</summary>
     private void Refresh() => ShowSight(_battle.VisibleTiles, _battle.SeenAliens);
@@ -114,9 +165,10 @@ public partial class BattleScene : Node3D
         _sightLabel.Text = seen.Count == 0 ? "" : _text.Text("battle.seen", seen.Count);
     }
 
+    // The dead stay where they fell.
     private bool IsShown(UnitView view) =>
         view.Position.Y <= _level * MapView.LevelHeight + 0.1f
-        && (view.Unit.Faction == Faction.Player || _seen.Contains(view.Unit.Number));
+        && (view.Unit.Faction == Faction.Player || _seen.Contains(view.Unit.Number) || _fallen.Contains(view.Unit.Number));
 
     private UnitView ViewOf(Unit unit) => _units.First(v => v.Unit == unit);
 
@@ -139,7 +191,11 @@ public partial class BattleScene : Node3D
         if (_busy) return;
 
         var unit = UnitAt(mouse);
-        if (unit is { Faction: Faction.Alien }) return;
+        if (unit is { Faction: Faction.Alien })
+        {
+            if (_selected is not null && _fireMode is { } kind) Shoot(_selected, unit, kind);
+            return;
+        }
         if (unit is not null || _selected is null || TileAt(mouse) is not { } tile)
         {
             Select(unit);
@@ -194,6 +250,19 @@ public partial class BattleScene : Node3D
         Play(events);
     }
 
+    private void Shoot(Unit shooter, Unit target, FireModeKind kind)
+    {
+        var events = _battle.Fire(shooter, target, kind);
+        if (events.Count == 0)
+        {
+            _costLabel.Text = _text.Text("battle.noTu");
+            return;
+        }
+
+        Select(shooter);
+        Play(events);
+    }
+
     /// <summary>Shows what happened, one event after another. Input waits until it is done.</summary>
     private void Play(IReadOnlyList<BattleEvent> events)
     {
@@ -209,6 +278,19 @@ public partial class BattleScene : Node3D
                     tween.TweenProperty(view, "position", MapView.ToWorld(moved.To), 0.18);
                     tween.TweenCallback(Callable.From(() => ShowSight(moved.VisibleTiles, moved.SeenAliens)));
                     break;
+                case Turned turned:
+                    var turning = ViewOf(turned.Unit);
+                    tween.TweenCallback(Callable.From(() =>
+                    {
+                        turning.Show(turned.Facing, turned.Unit.Kneeling);
+                        ShowSight(turned.VisibleTiles, turned.SeenAliens);
+                    }));
+                    tween.TweenInterval(0.15);
+                    break;
+                case Fired fired:
+                    tween.TweenCallback(Callable.From(() => ShowShot(fired)));
+                    tween.TweenInterval(0.4);
+                    break;
             }
 
         _busy = true;
@@ -218,9 +300,52 @@ public partial class BattleScene : Node3D
             _busy = false;
             // Follow a soldier who changed floor.
             ShowLevel(follow?.Position.Level ?? _level);
+            if (_selected is { Alive: false }) Select(null);
+            else Select(_selected);
             Refresh();
         };
     }
+
+    /// <summary>A tracer, the damage done, and the fall of anyone killed.</summary>
+    private void ShowShot(Fired shot)
+    {
+        var from = ToWorld(shot.From);
+        var to = ToWorld(shot.To);
+        var material = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(shot.Unit.Faction == Faction.Player ? "fff3a0" : "7dff6a"),
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+        };
+        var tracer = new MeshInstance3D
+        {
+            Mesh = new BoxMesh { Size = new Vector3(0.08f, 0.08f, Mathf.Max(0.1f, from.DistanceTo(to))), Material = material },
+        };
+        AddChild(tracer);
+        tracer.LookAtFromPosition((from + to) / 2, to, Vector3.Up);
+        GetTree().CreateTimer(0.3).Timeout += tracer.QueueFree;
+
+        if (shot.Hit is { } hit)
+        {
+            var number = new Label3D
+            {
+                Text = shot.Damage.ToString(),
+                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+                NoDepthTest = true,
+                FontSize = 96,
+                OutlineSize = 24,
+                Modulate = new Color("ff6b5b"),
+                Position = to + new Vector3(0, 1.2f, 0),
+            };
+            AddChild(number);
+            GetTree().CreateTimer(1.0).Timeout += number.QueueFree;
+            if (shot.Killed && _fallen.Add(hit.Number)) ViewOf(hit).Die();
+        }
+
+        ShowSight(shot.VisibleTiles, shot.SeenAliens);
+    }
+
+    private static Vector3 ToWorld(Point p) =>
+        new((float)p.X * MapView.TileSize, (float)p.Z * MapView.LevelHeight, (float)p.Y * MapView.TileSize);
 
     private void Kneel()
     {
@@ -256,7 +381,7 @@ public partial class BattleScene : Node3D
     {
         var camera = _camera.Camera;
         return _units
-            .Where(v => v.Visible)
+            .Where(v => v.Visible && v.Unit.Alive)
             .Select(v => (v.Unit, Distance: camera.UnprojectPosition(v.Position + new Vector3(0, 0.8f, 0)).DistanceTo(mouse)))
             .Where(c => c.Distance < 30)
             .OrderBy(c => c.Distance)
@@ -295,5 +420,8 @@ public partial class BattleScene : Node3D
         else if (key.PhysicalKeycode == Key.F) ShowLevel(_level - 1);
         else if (key.PhysicalKeycode == Key.K) Kneel();
         else if (key.PhysicalKeycode == Key.T) TurnToMouse();
+        else if (key.PhysicalKeycode == Key.Key1) ChooseFire(FireModeKind.Snap);
+        else if (key.PhysicalKeycode == Key.Key2) ChooseFire(FireModeKind.Aimed);
+        else if (key.PhysicalKeycode == Key.Key3) ChooseFire(FireModeKind.Auto);
     }
 }
