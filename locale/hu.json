@@ -85,5 +85,7 @@
   "mission.terror": "Terrortámadás",
   "equip.briefing": "Küldetés: {0}, {1}",
   "time.day": "nappal",
-  "time.night": "éjjel"
+  "time.night": "éjjel",
+  "item.laser_pistol": "Lézerpisztoly",
+  "item.laser_rifle": "Lézerpuska"
 }

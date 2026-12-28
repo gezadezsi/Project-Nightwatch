@@ -1,0 +1,123 @@
+using System.Collections.Generic;
+
+namespace Nightwatch.Core;
+
+// Plain data, so that it can be written to a save file as it is.
+
+public sealed class FacilityState
+{
+    public string Id { get; set; } = "";
+    public int X { get; set; }
+    public int Y { get; set; }
+
+    /// <summary>Building days left; 0 when it is in use.</summary>
+    public int DaysLeft { get; set; }
+}
+
+public sealed class CarriedItem
+{
+    public string Id { get; set; } = "";
+    public Slot Slot { get; set; }
+    public int X { get; set; }
+    public int Y { get; set; }
+}
+
+public sealed class SoldierState
+{
+    public int Number { get; set; }
+    public int Tu { get; set; }
+    public int Energy { get; set; }
+    public int Health { get; set; }
+    public int Reactions { get; set; }
+    public int Firing { get; set; }
+    public int Strength { get; set; }
+    public int Bravery { get; set; }
+    public int Throwing { get; set; }
+    public string Armour { get; set; } = "none";
+    public int WoundedDays { get; set; }
+    public int Missions { get; set; }
+
+    /// <summary>What the soldier took last time, to be handed out again.</summary>
+    public List<CarriedItem> Loadout { get; set; } = new();
+}
+
+/// <summary>People or goods on their way.</summary>
+public sealed class Arrival
+{
+    public string Id { get; set; } = "";
+    public int Count { get; set; }
+    public int DaysLeft { get; set; }
+}
+
+public sealed class Project
+{
+    public string Id { get; set; } = "";
+    public int Scientists { get; set; }
+    public int Progress { get; set; }
+
+    /// <summary>Scientist-days needed, rolled when the project started.</summary>
+    public int Cost { get; set; }
+}
+
+public sealed class Job
+{
+    public string Id { get; set; } = "";
+    public int Remaining { get; set; }
+    public int Engineers { get; set; }
+
+    /// <summary>Engineer-hours spent on the unit being built.</summary>
+    public int Hours { get; set; }
+
+    /// <summary>Money and materials for the current unit are paid.</summary>
+    public bool Started { get; set; }
+}
+
+public sealed class Offer
+{
+    public string Mission { get; set; } = "";
+    public ulong Seed { get; set; }
+    public int DaysLeft { get; set; }
+    public bool Night { get; set; }
+}
+
+/// <summary>Something to tell the player: a text key with the id and number it is about.</summary>
+public sealed record Notice(string Key, string Id = "", int Number = 0);
+
+/// <summary>The squad that is out on a mission.</summary>
+public sealed class Deployment
+{
+    public Offer Offer { get; set; } = new();
+
+    /// <summary>Soldier numbers in the order of the battle's units.</summary>
+    public List<int> Soldiers { get; set; } = new();
+}
+
+public sealed class CampaignState
+{
+    public int Version { get; set; } = 1;
+    public int Day { get; set; }
+    public int Money { get; set; }
+    public int Grant { get; set; }
+    public int Score { get; set; }
+    public int LastScore { get; set; }
+    public int DebtWarnings { get; set; }
+    public int BadMonths { get; set; }
+
+    /// <summary>The key of the reason the campaign was lost, or null.</summary>
+    public string? Lost { get; set; }
+
+    public bool Eased { get; set; }
+    public ulong Random { get; set; }
+    public int NextSoldier { get; set; } = 1;
+    public List<FacilityState> Facilities { get; set; } = new();
+    public List<SoldierState> Soldiers { get; set; } = new();
+    public int Scientists { get; set; }
+    public int Engineers { get; set; }
+    public List<Arrival> Arrivals { get; set; } = new();
+    public Dictionary<string, int> Stores { get; set; } = new();
+    public HashSet<string> Researched { get; set; } = new();
+    public List<Project> Projects { get; set; } = new();
+    public List<Job> Jobs { get; set; } = new();
+    public List<Offer> Offers { get; set; } = new();
+    public Deployment? Out { get; set; }
+}

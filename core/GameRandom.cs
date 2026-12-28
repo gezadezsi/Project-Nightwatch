@@ -9,6 +9,9 @@ public sealed class GameRandom
 
     public GameRandom(ulong seed) => _state = seed;
 
+    /// <summary>Where the sequence is; a generator made from it carries on from here.</summary>
+    public ulong State => _state;
+
     public ulong NextUInt64()
     {
         ulong z = _state += 0x9E3779B97F4A7C15UL;

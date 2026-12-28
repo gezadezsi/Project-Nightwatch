@@ -102,7 +102,7 @@ public sealed partial class Battle
     /// <summary>Fires wildly around until the TU or the ammunition run out.</summary>
     private void Berserk(Unit unit, List<BattleEvent> events)
     {
-        if (WeaponOf(unit)?.Snap is not { } snap) return;
+        if (WeaponOf(unit)?.Snap is not { } snap || !Usable(unit, ReadyWeapon(unit)!)) return;
         while (unit.Active && AmmoOf(unit) > 0 && unit.Tu >= Shooting.Cost(unit, snap))
         {
             var (dx, dy) = ((Facing)Random.Range(0, 7)).Offset();

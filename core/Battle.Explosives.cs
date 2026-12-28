@@ -22,7 +22,7 @@ public sealed partial class Battle
     public bool Prime(Unit unit, int timer)
     {
         var item = HeldThrowable(unit);
-        if (!unit.Active || item is null || !item.Def.Primed || item.Timer >= 0 || unit.Tu < PrimeCost(unit)) return false;
+        if (!unit.Active || item is null || !item.Def.Primed || !Usable(unit, item) || item.Timer >= 0 || unit.Tu < PrimeCost(unit)) return false;
         unit.Tu -= PrimeCost(unit);
         item.Timer = timer;
         return true;

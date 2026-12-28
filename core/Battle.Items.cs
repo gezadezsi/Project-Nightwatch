@@ -124,6 +124,16 @@ public sealed partial class Battle
         return true;
     }
 
+    /// <summary>Takes a clip from the supply for each loaded weapon carried; without one the weapon is empty.</summary>
+    internal void PayForAmmo(Unit unit)
+    {
+        foreach (var weapon in unit.Inventory.Items.Select(p => p.Item).Where(i => i.Def is { Kind: ItemKind.Weapon, Clip: not null }))
+        {
+            if (_supply.FirstOrDefault(i => i.Def.Id == weapon.Def.Clip) is { } clip) _supply.Remove(clip);
+            else weapon.Rounds = 0;
+        }
+    }
+
     private void DropAll(Unit unit)
     {
         foreach (var placed in unit.Inventory.Items.ToList())

@@ -14,6 +14,10 @@ internal sealed class AlienAi(Battle battle)
     private readonly Dictionary<int, Position> _known = new();
     private readonly Dictionary<int, Position> _patrol = new();
 
+    /// <summary>What the aliens know and where they are heading, for saving.</summary>
+    public Dictionary<int, Position> Known => _known;
+    public Dictionary<int, Position> Patrols => _patrol;
+
     /// <summary>Records where a soldier was seen or heard.</summary>
     public void Notice(Unit soldier) => _known[soldier.Number] = soldier.Position;
 

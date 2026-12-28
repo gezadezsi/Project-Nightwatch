@@ -174,12 +174,15 @@ public sealed partial class Battle
 {
     /// <summary>A generated mission: recruits in the transport, aliens in and around their craft.</summary>
     public static Battle Start(MissionBook book, string mission, string terrainJson, UnitRoster roster, CombatRules rules,
-        Armory armory, ulong seed)
+        Armory armory, ulong seed, IReadOnlyList<UnitType>? squad = null, IReadOnlyDictionary<string, int>? supply = null)
     {
         var random = new GameRandom(seed);
         var type = book.Find(mission);
         var plan = MapGenerator.Generate(book, type, terrainJson, random);
-        var units = plan.Map.Spawns.Select((p, i) => new Unit(i + 1, roster.Recruit.Roll(random), p)).ToList();
+        // Without a squad given, fresh recruits fill every place.
+        var units = squad is null
+            ? plan.Map.Spawns.Select((p, i) => new Unit(i + 1, roster.Recruit.Roll(random), p)).ToList()
+            : squad.Zip(plan.Map.Spawns).Select((pair, i) => new Unit(i + 1, pair.First, pair.Second)).ToList();
 
         // Half the aliens stay with their craft, as far as it has room.
         var count = type.Aliens.Roll(random) + plan.Craft.ExtraAliens;
@@ -208,7 +211,9 @@ public sealed partial class Battle
             foreach (var unit in units.Where(u => plan.CraftSpawns.Contains(u.Position)))
                 unit.Health -= unit.Health * type.Wreck.Wounds.Roll(random) / 100;
 
-        var battle = new Battle(plan.Map, units, rules, armory, random);
+        var battle = new Battle(plan.Map, units, rules, armory, random, supply);
+        battle.TerrainJson = terrainJson;
+        battle.Craft = plan.Craft.Id;
         battle.Mission = type.Id;
         if (type.Wreck is not null) battle.SetAlight(plan.CraftGround, type.Wreck.Fires);
         return battle;

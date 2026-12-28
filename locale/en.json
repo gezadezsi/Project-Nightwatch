@@ -85,5 +85,7 @@
   "mission.terror": "Terror attack",
   "equip.briefing": "Mission: {0}, {1}",
   "time.day": "by day",
-  "time.night": "by night"
+  "time.night": "by night",
+  "item.laser_pistol": "Laser pistol",
+  "item.laser_rifle": "Laser rifle"
 }
