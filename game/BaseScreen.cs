@@ -54,7 +54,8 @@ public partial class BaseScreen : Control
             button.Pressed += () => Open(tab);
             tabs.AddChild(button);
             _tabButtons[tab] = button;
-        }
+            Hint.Show(this, _text, "base", new Vector2(16, 600));
+    }
 
         var scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         column.AddChild(scroll);

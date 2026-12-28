@@ -80,6 +80,7 @@ public partial class EquipScreen : Control
         };
         AddChild(start);
         start.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomRight, LayoutPresetMode.Minsize, 24);
+        Hint.Show(this, text, "equip", new Vector2(24, 560));
     }
 
     public override void _UnhandledInput(InputEvent @event)
