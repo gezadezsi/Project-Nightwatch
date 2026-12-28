@@ -13,6 +13,9 @@ public partial class MapView : Node3D
     private readonly List<Node3D> _levels = new();
     private readonly Dictionary<string, StandardMaterial3D> _materials = new();
 
+    private readonly Dictionary<Position, (Node3D Tile, Node3D? Hidden)> _tiles = new();
+    private StandardMaterial3D? _shade;
+
     public static Vector3 ToWorld(Position p) =>
         new(p.X * TileSize, p.Level * LevelHeight, p.Y * TileSize);
 
@@ -28,7 +31,22 @@ public partial class MapView : Node3D
                 for (int x = 0; x < map.Width; x++)
                 {
                     var p = new Position(x, y, level);
-                    AddTile(node, map[p].Id, ToWorld(p));
+                    if (map[p].Id == "air") continue;
+
+                    var tile = new Node3D();
+                    node.AddChild(tile);
+                    AddTile(tile, map[p].Id, ToWorld(p));
+
+                    // Unexplored ground stays black.
+                    Node3D? hidden = null;
+                    if (level == 0)
+                    {
+                        hidden = new Node3D();
+                        node.AddChild(hidden);
+                        Box(hidden, "05070f", new Vector3(TileSize - 0.05f, 0.2f, TileSize - 0.05f), ToWorld(p) + new Vector3(0, -0.1f, 0));
+                    }
+
+                    _tiles[p] = (tile, hidden);
                 }
         }
     }
@@ -40,10 +58,29 @@ public partial class MapView : Node3D
             _levels[i].Visible = i <= level;
     }
 
+    /// <summary>Unexplored tiles are black, explored ones out of sight are shaded.</summary>
+    public void ShowFog(IReadOnlySet<Position> visible, IReadOnlySet<Position> explored)
+    {
+        _shade ??= new StandardMaterial3D
+        {
+            AlbedoColor = new Color(0, 0, 0.05f, 0.55f),
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+        };
+
+        foreach (var (position, (tile, hidden)) in _tiles)
+        {
+            var known = explored.Contains(position);
+            tile.Visible = known;
+            if (hidden is not null) hidden.Visible = !known;
+            foreach (var child in tile.GetChildren())
+                if (child is MeshInstance3D mesh)
+                    mesh.MaterialOverlay = visible.Contains(position) ? null : _shade;
+        }
+    }
+
     private void AddTile(Node3D parent, string id, Vector3 at)
     {
-        if (id == "air") return;
-
         var (ground, height) = id switch
         {
             "rough" => ("7d8a45", 0.2f),

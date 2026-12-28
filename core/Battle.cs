@@ -5,7 +5,14 @@ using System.Linq;
 namespace Nightwatch.Core;
 
 /// <summary>Something that happened, for the game to show in order.</summary>
-public abstract record BattleEvent(Unit Unit);
+public abstract record BattleEvent(Unit Unit)
+{
+    /// <summary>Numbers of the aliens the player could see once this had happened.</summary>
+    public IReadOnlySet<int> SeenAliens { get; internal set; } = new HashSet<int>();
+
+    /// <summary>The tiles the player could see once this had happened.</summary>
+    public IReadOnlySet<Position> VisibleTiles { get; internal set; } = new HashSet<Position>();
+}
 
 public sealed record Moved(Unit Unit, Position To, Facing Facing) : BattleEvent(Unit);
 
@@ -18,6 +25,50 @@ public sealed class Battle
         Units = units;
         Rules = rules;
         Random = random ?? new GameRandom(1);
+        UpdateSight();
+    }
+
+    private readonly HashSet<Position> _explored = new();
+    private HashSet<Position> _visible = new();
+    private HashSet<int> _seenAliens = new();
+
+    /// <summary>Tiles a soldier can see now.</summary>
+    public IReadOnlySet<Position> VisibleTiles => _visible;
+
+    /// <summary>Tiles that have been seen at some point.</summary>
+    public IReadOnlySet<Position> ExploredTiles => _explored;
+
+    /// <summary>Numbers of the aliens a soldier can see now.</summary>
+    public IReadOnlySet<int> SeenAliens => _seenAliens;
+
+    /// <summary>Recomputes what the player can see.</summary>
+    private void UpdateSight()
+    {
+        // New sets each time, so events keep their own picture.
+        var visible = new HashSet<Position>();
+        var soldiers = Units.Where(u => u.Alive && u.Faction == Faction.Player).ToList();
+        for (int level = 0; level < Map.Levels; level++)
+            for (int y = 0; y < Map.Depth; y++)
+                for (int x = 0; x < Map.Width; x++)
+                {
+                    var tile = new Position(x, y, level);
+                    if (Map[tile].Id != "air" && soldiers.Any(s => Sight.CanSeeTile(this, s, tile))) visible.Add(tile);
+                }
+
+        _visible = visible;
+        _explored.UnionWith(visible);
+        _seenAliens = Units
+            .Where(a => a.Faction == Faction.Alien && soldiers.Any(s => Sight.CanSee(this, s, a)))
+            .Select(a => a.Number)
+            .ToHashSet();
+    }
+
+    private void Emit(List<BattleEvent> events, BattleEvent e)
+    {
+        UpdateSight();
+        e.SeenAliens = _seenAliens;
+        e.VisibleTiles = _visible;
+        events.Add(e);
     }
 
     public BattleMap Map { get; }
@@ -44,7 +95,7 @@ public sealed class Battle
         return new Battle(map, units, rules, random);
     }
 
-    public Unit? UnitAt(Position position) => Units.FirstOrDefault(u => u.Position == position);
+    public Unit? UnitAt(Position position) => Units.FirstOrDefault(u => u.Alive && u.Position == position);
 
     public bool IsFree(Position position) => Map.Walkable(position) && UnitAt(position) is null;
 
@@ -65,7 +116,8 @@ public sealed class Battle
         return count;
     }
 
-    /// <summary>Moves as far towards the goal as TU and energy allow. A kneeling unit stands up first.</summary>
+    /// <summary>Moves as far towards the goal as TU and energy allow. A kneeling unit stands up first.
+    /// A soldier stops when an alien comes into sight.</summary>
     public IReadOnlyList<BattleEvent> Move(Unit unit, Position goal)
     {
         var events = new List<BattleEvent>();
@@ -78,7 +130,9 @@ public sealed class Battle
             unit.Position = step.To;
             unit.Tu -= step.Tu;
             unit.Energy -= step.Energy;
-            events.Add(new Moved(unit, step.To, unit.Facing));
+            var before = _seenAliens;
+            Emit(events, new Moved(unit, step.To, unit.Facing));
+            if (unit.Faction == Faction.Player && !_seenAliens.IsSubsetOf(before)) break;
         }
 
         return events;
@@ -91,6 +145,7 @@ public sealed class Battle
         if (unit.Tu < cost) return false;
         unit.Tu -= cost;
         unit.Kneeling = !unit.Kneeling;
+        UpdateSight();
         return true;
     }
 
@@ -103,6 +158,7 @@ public sealed class Battle
             var clockwise = ((int)wanted - (int)unit.Facing + 8) % 8 <= 4;
             unit.Facing = (Facing)(((int)unit.Facing + (clockwise ? 1 : 7)) % 8);
             unit.Tu -= Rules.TurnTu;
+            UpdateSight();
         }
     }
 

@@ -24,6 +24,9 @@ public partial class BattleScene : Node3D
     private Label _levelLabel = null!;
     private VBoxContainer _hud = null!;
     private int _level;
+    private Label _sightLabel = null!;
+    /// <summary>What is on screen now; it follows the events being played.</summary>
+    private IReadOnlySet<int> _seen = new HashSet<int>();
 
     public override void _Ready()
     {
@@ -61,6 +64,7 @@ public partial class BattleScene : Node3D
         _unitLabel = AddLabel();
         _statsLabel = AddLabel();
         _costLabel = AddLabel();
+        _sightLabel = AddLabel();
         var help = new Label { Text = _text.Text("battle.help") };
         layer.AddChild(help);
         help.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft, Control.LayoutPresetMode.Minsize, 12);
@@ -81,6 +85,7 @@ public partial class BattleScene : Node3D
 
         ShowLevel(0);
         Select(null);
+        Refresh();
     }
 
     private void Select(Unit? unit)
@@ -97,6 +102,21 @@ public partial class BattleScene : Node3D
         _statsLabel.Text = _selected is { } unit
             ? _text.Text("battle.stats", unit.Tu, unit.Type.Tu, unit.Energy, unit.Type.Energy)
             : "";
+
+    /// <summary>Shows the battle as it stands.</summary>
+    private void Refresh() => ShowSight(_battle.VisibleTiles, _battle.SeenAliens);
+
+    private void ShowSight(IReadOnlySet<Position> visible, IReadOnlySet<int> seen)
+    {
+        _seen = seen;
+        _view.ShowFog(visible, _battle.ExploredTiles);
+        foreach (var view in _units) view.Visible = IsShown(view);
+        _sightLabel.Text = seen.Count == 0 ? "" : _text.Text("battle.seen", seen.Count);
+    }
+
+    private bool IsShown(UnitView view) =>
+        view.Position.Y <= _level * MapView.LevelHeight + 0.1f
+        && (view.Unit.Faction == Faction.Player || _seen.Contains(view.Unit.Number));
 
     private UnitView ViewOf(Unit unit) => _units.First(v => v.Unit == unit);
 
@@ -187,7 +207,7 @@ public partial class BattleScene : Node3D
                     var view = ViewOf(moved.Unit);
                     tween.TweenCallback(Callable.From(() => view.Show(moved.Facing, false)));
                     tween.TweenProperty(view, "position", MapView.ToWorld(moved.To), 0.18);
-                    tween.TweenCallback(Callable.From(() => view.Visible = moved.To.Level <= _level));
+                    tween.TweenCallback(Callable.From(() => ShowSight(moved.VisibleTiles, moved.SeenAliens)));
                     break;
             }
 
@@ -198,6 +218,7 @@ public partial class BattleScene : Node3D
             _busy = false;
             // Follow a soldier who changed floor.
             ShowLevel(follow?.Position.Level ?? _level);
+            Refresh();
         };
     }
 
@@ -206,6 +227,7 @@ public partial class BattleScene : Node3D
         if (_busy || _selected is null || !_battle.ToggleKneel(_selected)) return;
         ViewOf(_selected).Show(_selected.Facing, _selected.Kneeling);
         Select(_selected);
+        Refresh();
     }
 
     private void TurnToMouse()
@@ -214,6 +236,7 @@ public partial class BattleScene : Node3D
         _battle.TurnTo(_selected, tile);
         ViewOf(_selected).Show(_selected.Facing, _selected.Kneeling);
         Select(_selected);
+        Refresh();
     }
 
     /// <summary>The tile under the mouse on the visible level.</summary>
@@ -253,7 +276,7 @@ public partial class BattleScene : Node3D
         _level = Mathf.Clamp(level, 0, _map.Levels - 1);
         _view.ShowUpTo(_level);
         ClearPath();
-        foreach (var view in _units) view.Visible = view.Unit.Position.Level <= _level;
+        foreach (var view in _units) view.Visible = IsShown(view);
         _levelLabel.Text = _text.Text("battle.level", _level + 1, _map.Levels);
     }
 

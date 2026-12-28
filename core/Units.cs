@@ -20,4 +20,6 @@ public sealed class Unit(int number, UnitType type, Position position, Faction f
     public bool Kneeling { get; internal set; }
     public int Tu { get; internal set; } = type.Tu;
     public int Energy { get; internal set; } = type.Energy;
+    public int Health { get; internal set; } = type.Health;
+    public bool Alive => Health > 0;
 }

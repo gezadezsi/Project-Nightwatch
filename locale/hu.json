@@ -11,5 +11,6 @@
   "battle.endTurn": "Kör vége",
   "battle.cost": "A lépés ára: {0} IE, {1} energia",
   "battle.partial": "A lépés ára: {0} IE, {1} energia. Túl messze: félúton megáll",
-  "battle.hint": "Kattints egy mezőre az árért, majd újra a mozgáshoz"
+  "battle.hint": "Kattints egy mezőre az árért, majd újra a mozgáshoz",
+  "battle.seen": "Látott idegenek: {0}"
 }

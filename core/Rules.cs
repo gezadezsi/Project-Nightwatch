@@ -25,7 +25,8 @@ public sealed record UnitRoster(int Version, RecruitStats Recruit, List<UnitType
 }
 
 /// <summary>Numbers that apply to everyone, read from data/combat.json.</summary>
-public sealed record CombatRules(int Version, int KneelTu, int StandTu, int TurnTu)
+public sealed record CombatRules(int Version, int KneelTu, int StandTu, int TurnTu,
+    int SightRange, double EyeHeight, double KneelEyeHeight, double StandHeight, double KneelHeight, double UnitRadius)
 {
     public static CombatRules Load(string json, string source)
     {
