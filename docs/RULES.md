@@ -375,7 +375,7 @@ The numbers are in `data/campaign.json`.
 
 **Armour** (Memory): soldiers without armour 12 front, 8 sides, 5 rear; personal armour 50, 40, 30.
 
-**Mission reports** (Our call): a 40% chance each day, at most three open, each lasting 2–5 days. An ignored terror attack costs 500 points. A won mission brings home what lies on the field and alien alloys from the craft. Wounds keep a soldier out for half the lost health in days, plus 5 per fatal wound.
+**Mission reports** (Our call): a 20% chance each day, at most three open, each lasting 2–5 days. An ignored terror attack costs 300 points. A won mission brings home what lies on the field and alien alloys from the craft. Wounds keep a soldier out for half the lost health in days, plus 5 per fatal wound.
 
 **Losing** (Our call, after the original): debt over $1,000,000 at two month ends in a row, or a score of −500 or worse two months in a row.
 

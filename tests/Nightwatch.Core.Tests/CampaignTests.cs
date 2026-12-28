@@ -107,6 +107,26 @@ public class CampaignTests
     }
 
     [Fact]
+    public void AWonMissionBringsHomeAlloysAndTheSquad()
+    {
+        var campaign = New();
+        var save = Deploy(campaign, AnOffer(campaign))!.Save();
+        for (int i = 0; i < save.Units.Count; i++)
+            if (save.Units[i].Faction == Faction.Alien)
+                save.Units[i] = save.Units[i] with { Health = 0 };
+        var battle = Battle.Restore(save, Maps.Rules(), Maps.Armory());
+        var soldiers = campaign.State.Soldiers.Count;
+        var score = campaign.State.Score;
+
+        var outcome = campaign.Finish(battle);
+
+        Assert.True(outcome.Won);
+        Assert.Equal(soldiers, campaign.State.Soldiers.Count);
+        Assert.True(campaign.Stock("alien_alloys") > 0);
+        Assert.True(campaign.State.Score > score);
+    }
+
+    [Fact]
     public void UnresearchedAlienWeaponsCannotBeFired()
     {
         var campaign = New();

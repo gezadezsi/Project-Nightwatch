@@ -75,7 +75,10 @@ public partial class InventoryPanel : VBoxContainer
         drop.Disabled = _held is null || _unit.Inventory.Find(_held) is null;
         drop.Pressed += () => Place(Slot.Ground, 0, 0);
 
-        var list = Column(floor);
+        // A long supply scrolls instead of running off the screen.
+        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(220, 420), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        floor.AddChild(scroll);
+        var list = Column(scroll);
         var lying = _equipping ? _battle.Supply : _battle.GroundAt(_unit.Position);
         // Like items share one line in the supply.
         foreach (var group in lying.GroupBy(i => (i.Def.Id, i.Rounds)))
@@ -91,7 +94,9 @@ public partial class InventoryPanel : VBoxContainer
     private string Name(Item item)
     {
         var name = _text.Text($"item.{item.Def.Id}");
-        return item.Def.Kind is ItemKind.Weapon or ItemKind.Clip ? $"{name} ({item.Rounds})" : name;
+        // Weapons without ammunition show no count.
+        var counted = item.Def.Kind == ItemKind.Clip || (item.Def.Kind == ItemKind.Weapon && !_battle.Armory.Weapons[item.Def.Id].Unlimited);
+        return counted ? $"{name} ({item.Rounds})" : name;
     }
 
     private static VBoxContainer Column(Container parent)

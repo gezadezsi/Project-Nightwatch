@@ -118,6 +118,17 @@ public partial class BattleScene : Node3D
         layer.AddChild(abort);
         abort.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.Minsize, 16);
 
+        var save = new Button { Text = _text.Text("battle.save"), FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(160, 40) };
+        save.Pressed += () =>
+        {
+            if (_busy) return;
+            Saves.Write(_battle);
+            _costLabel.Text = _text.Text("battle.saved", Saves.Folder);
+        };
+        layer.AddChild(save);
+        save.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.Minsize, 16);
+        save.Position += new Vector2(0, 96);
+
         var fire = new HBoxContainer();
         layer.AddChild(fire);
         foreach (var kind in new[] { FireModeKind.Snap, FireModeKind.Aimed, FireModeKind.Auto })
@@ -163,6 +174,8 @@ public partial class BattleScene : Node3D
             var view = new UnitView(unit);
             AddChild(view);
             _units.Add(view);
+            // A loaded battle may have units already down.
+            Settle(view);
         }
 
         ShowLevel(0);
@@ -189,6 +202,7 @@ public partial class BattleScene : Node3D
         _statsLabel.Text = _selected is { } unit
             ? _text.Text("battle.stats", unit.Tu, unit.MaxTu, unit.Energy, unit.Type.Energy, unit.Health, unit.Type.Health, _battle.AmmoOf(unit))
               + "\n" + _text.Text("battle.condition", unit.Morale, unit.Stun, unit.Wounds.Count)
+              + (_battle.ReadyWeapon(unit) is { } weapon && !_battle.Usable(unit, weapon) ? "\n" + _text.Text("battle.locked") : "")
             : "";
 
     private void UpdateThrowButtons()
@@ -319,7 +333,8 @@ public partial class BattleScene : Node3D
             var accuracy = Mathf.RoundToInt((float)_battle.AccuracyOf(_selected!, kind)!.Value * 100);
             var cost = Shooting.Cost(_selected!, mode);
             button.Text = _text.Text($"fire.{kind.ToString().ToLowerInvariant()}", accuracy, cost);
-            button.Disabled = _selected!.Tu < cost || _battle.AmmoOf(_selected) == 0;
+            button.Disabled = _selected!.Tu < cost || _battle.AmmoOf(_selected) == 0
+                || !_battle.Usable(_selected, _battle.ReadyWeapon(_selected)!);
             button.SetPressedNoSignal(_fireMode == kind);
         }
     }
@@ -450,6 +465,8 @@ public partial class BattleScene : Node3D
     {
         if (_busy) return;
         var events = _battle.EndTurn();
+        // Saved by itself at the start of each of the player's turns.
+        if (_battle.Winner is null) Saves.Write(_battle);
         Select(_selected);
         _costLabel.Text = _text.Text("battle.alienTurn");
         if (events.Count == 0) Select(_selected);
@@ -678,6 +695,18 @@ public partial class BattleScene : Node3D
             HorizontalAlignment = HorizontalAlignment.Center,
         });
 
+        // In a campaign the result is booked at once and the way out is back to the base.
+        if (Settings.Campaign is { State.Out: not null } campaign)
+        {
+            Settings.Outcome = campaign.Finish(_battle);
+            Saves.Write();
+            var home = new Button { Text = _text.Text("result.base"), CustomMinimumSize = new Vector2(240, 56), SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
+            home.Pressed += () => GetTree().ChangeSceneToFile("res://BaseScreen.tscn");
+            column.AddChild(home);
+            home.GrabFocus();
+            return;
+        }
+
         var again = new Button { Text = _text.Text("result.again"), CustomMinimumSize = new Vector2(240, 56), SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
         again.Pressed += () => GetTree().ChangeSceneToFile("res://EquipScreen.tscn");
         column.AddChild(again);
@@ -879,7 +908,12 @@ public partial class BattleScene : Node3D
 
         if (@event is not InputEventKey { Pressed: true, Echo: false } key) return;
 
-        if (key.Keycode == Key.Escape) GetTree().ChangeSceneToFile("res://TitleScreen.tscn");
+        if (key.Keycode == Key.Escape)
+        {
+            if (_busy) return;
+            if (_battle.Winner is null) Saves.Write(_battle);
+            GetTree().ChangeSceneToFile("res://TitleScreen.tscn");
+        }
         else if (key.PhysicalKeycode == Key.R) ShowLevel(_level + 1);
         else if (key.PhysicalKeycode == Key.F) ShowLevel(_level - 1);
         else if (key.PhysicalKeycode == Key.K) Kneel();

@@ -76,7 +76,7 @@
     "personal_armour": { "front": 50, "sides": 40, "rear": 30 }
   },
   "reports": {
-    "chancePercent": 40,
+    "chancePercent": 20,
     "maxOpen": 3,
     "life": { "min": 2, "max": 5 },
     "weights": { "crashed": 45, "landed": 35, "terror": 20 },
@@ -90,7 +90,7 @@
     "capture": 20,
     "civilianSaved": 30,
     "civilianLost": 30,
-    "terrorIgnored": 500,
+    "terrorIgnored": 300,
     "good": 200,
     "poor": 0,
     "defeatAt": -500
