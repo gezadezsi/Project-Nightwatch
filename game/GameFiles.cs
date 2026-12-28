@@ -1,0 +1,24 @@
+using System.IO;
+using Nightwatch.Core;
+
+namespace Nightwatch.Game;
+
+/// <summary>Reads the files from locale/ that are built into the game.</summary>
+public static class GameFiles
+{
+    public static Localizer LoadText()
+    {
+        var localizer = new Localizer();
+        foreach (var language in new[] { "en", "hu" })
+            localizer.Add(language, Read($"locale/{language}.json"));
+        return localizer;
+    }
+
+    private static string Read(string name)
+    {
+        using var stream = typeof(GameFiles).Assembly.GetManifestResourceStream(name)
+            ?? throw new FileNotFoundException($"Missing built-in file: {name}");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+}

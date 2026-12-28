@@ -6,6 +6,9 @@
     <RootNamespace>Nightwatch.Game</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../locale/*.json" LogicalName="locale/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../core/Nightwatch.Core.csproj" />
   </ItemGroup>
 </Project>
