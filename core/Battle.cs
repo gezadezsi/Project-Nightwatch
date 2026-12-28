@@ -28,6 +28,8 @@ public sealed record Thrown(Unit Unit, Position From, Position To, string Item) 
 
 public sealed record Destroyed(Unit Unit, Position At, string Terrain) : BattleEvent(Unit);
 
+public sealed record Burned(Unit Unit, int Damage, bool Killed) : BattleEvent(Unit);
+
 public sealed record Turned(Unit Unit, Facing Facing) : BattleEvent(Unit);
 
 /// <summary>The state of one tactical battle.</summary>
@@ -354,6 +356,7 @@ public sealed partial class Battle
         foreach (var alien in Units.Where(u => u.Faction == Faction.Alien).ToList())
             if (Winner is null) _ai.Act(alien, events);
         BurnFuses(Units[0], events);
+        AgeHazards(events);
         Refill(Faction.Player);
         Turn++;
         return events;

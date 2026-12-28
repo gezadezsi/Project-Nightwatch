@@ -35,6 +35,7 @@ public partial class BattleScene : Node3D
     private CanvasLayer _layer = null!;
     private Control? _inventory;
     private readonly Node3D _items = new();
+    private readonly Node3D _hazards = new();
 
     public override void _Ready()
     {
@@ -85,6 +86,7 @@ public partial class BattleScene : Node3D
         endTurn.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomRight, Control.LayoutPresetMode.Minsize, 24);
         AddChild(_path);
         AddChild(_items);
+        AddChild(_hazards);
 
         var bag = new Button { Text = _text.Text("battle.inventory"), FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(160, 40) };
         bag.Pressed += ToggleInventory;
@@ -251,6 +253,7 @@ public partial class BattleScene : Node3D
         _view.ShowFog(visible, _battle.ExploredTiles);
         foreach (var view in _units) view.Visible = IsShown(view);
         ShowItems();
+        ShowHazards();
         _sightLabel.Text = seen.Count == 0 ? "" : _text.Text("battle.seen", seen.Count);
     }
 
@@ -267,6 +270,35 @@ public partial class BattleScene : Node3D
                     Position = MapView.ToWorld(position) + new Vector3(-0.5f, 0.1f, 0.5f),
                 });
     }
+
+    private void ShowHazards()
+    {
+        foreach (var child in _hazards.GetChildren()) child.QueueFree();
+        var smoke = Flat(new Color(0.75f, 0.77f, 0.8f, 0.45f));
+        var fire = Flat(new Color(1, 0.45f, 0.05f, 0.85f));
+        foreach (var p in _battle.Smoke.Where(Shown))
+            _hazards.AddChild(new MeshInstance3D
+            {
+                Mesh = new SphereMesh { Radius = 1.15f, Height = 1.7f, Material = smoke },
+                Position = MapView.ToWorld(p) + new Vector3(0, 0.85f, 0),
+            });
+        foreach (var p in _battle.Fires.Where(Shown))
+            foreach (var (x, z, h) in new[] { (-0.4f, 0.3f, 0.9f), (0.35f, -0.2f, 1.3f), (0.2f, 0.45f, 0.6f) })
+                _hazards.AddChild(new MeshInstance3D
+                {
+                    Mesh = new CylinderMesh { TopRadius = 0, BottomRadius = 0.35f, Height = h, Material = fire },
+                    Position = MapView.ToWorld(p) + new Vector3(x, h / 2, z),
+                });
+
+        bool Shown(Position p) => p.Level <= _level && _battle.ExploredTiles.Contains(p);
+    }
+
+    private static StandardMaterial3D Flat(Color color) => new()
+    {
+        AlbedoColor = color,
+        Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+    };
 
     private void ToggleInventory()
     {
@@ -433,6 +465,11 @@ public partial class BattleScene : Node3D
                     tween.TweenCallback(Callable.From(() => ShowThrow(thrown)));
                     tween.TweenInterval(0.5);
                     break;
+                case Burned burned:
+                    tween.TweenCallback(Callable.From(() =>
+                        ShowDamage(burned.Unit, ViewOf(burned.Unit).Position, burned.Damage, burned.Killed)));
+                    tween.TweenInterval(0.3);
+                    break;
                 case Exploded blast:
                     tween.TweenCallback(Callable.From(() => ShowBlast(blast)));
                     tween.TweenInterval(0.7);
@@ -561,6 +598,13 @@ public partial class BattleScene : Node3D
     /// <summary>A fireball as wide as the blast.</summary>
     private void ShowBlast(Exploded blast)
     {
+        // A smoke grenade has no blast: the cloud just appears.
+        if (blast.Radius == 0)
+        {
+            ShowSight(blast.VisibleTiles, blast.SeenAliens);
+            return;
+        }
+
         var material = new StandardMaterial3D
         {
             AlbedoColor = new Color(1, 0.55f, 0.1f, 0.6f),

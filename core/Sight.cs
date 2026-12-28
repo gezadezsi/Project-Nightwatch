@@ -9,7 +9,7 @@ public readonly record struct Point(double X, double Y, double Z)
     public static Point At(Position p, double height) => new(p.X, p.Y, p.Level + height);
 }
 
-public enum Obstacle { None, Ground, Wall, Floor, Unit }
+public enum Obstacle { None, Ground, Wall, Floor, Unit, Smoke }
 
 /// <summary>Where a ray ended.</summary>
 public readonly record struct TraceHit(Obstacle Obstacle, Point Point, Unit? Unit = null);
@@ -28,7 +28,7 @@ public static class Sight
     /// bodies are ignored. A solid tile at the goal position counts as reached, not as blocking.
     /// </summary>
     public static TraceHit Trace(Battle battle, Point from, Point through, double length, Unit? self = null,
-        bool units = true, Position? goal = null)
+        bool units = true, Position? goal = null, bool sight = false)
     {
         double dx = through.X - from.X, dy = through.Y - from.Y, dz = through.Z - from.Z;
         var size = Math.Sqrt(dx * dx + dy * dy + dz * dz);
@@ -37,6 +37,8 @@ public static class Sight
         var map = battle.Map;
         var level = (int)Math.Floor(from.Z);
         var point = from;
+        var haze = 0.0;
+        var last = new Position((int)Math.Floor(from.X + 0.5), (int)Math.Floor(from.Y + 0.5), level);
         for (double s = Step; s <= length; s += Step)
         {
             point = new Point(from.X + dx / size * s, from.Y + dy / size * s, from.Z + dz / size * s);
@@ -51,6 +53,14 @@ public static class Sight
                 var above = cell with { Level = Math.Max(cell.Level, level) };
                 if (map.Contains(above) && map[above].HasFloor) return new TraceHit(Obstacle.Floor, point);
                 level = cell.Level;
+            }
+
+            // Smoke hides things from the eye but not from bullets.
+            if (sight && cell != last)
+            {
+                haze += battle.Haze(cell);
+                last = cell;
+                if (haze >= battle.Rules.SmokeSightLimit) return new TraceHit(Obstacle.Smoke, point);
             }
 
             if (map.Contains(cell) && map[cell].Solid)
@@ -91,7 +101,7 @@ public static class Sight
         var height = HeightOf(battle.Rules, target);
         // The head or the middle of the body is enough.
         return new[] { height * 0.9, height * 0.5 }.Any(z =>
-            Trace(battle, eye, Point.At(target.Position, z), 100, observer).Unit == target);
+            Trace(battle, eye, Point.At(target.Position, z), 100, observer, sight: true).Unit == target);
     }
 
     public static bool CanSeeTile(Battle battle, Unit observer, Position tile)
@@ -102,6 +112,6 @@ public static class Sight
         var aim = Point.At(tile, 0.1);
         double dx = aim.X - eye.X, dy = aim.Y - eye.Y, dz = aim.Z - eye.Z;
         var distance = Math.Sqrt(dx * dx + dy * dy + dz * dz);
-        return Trace(battle, eye, aim, distance, observer, units: false, goal: tile).Obstacle == Obstacle.None;
+        return Trace(battle, eye, aim, distance, observer, units: false, goal: tile, sight: true).Obstacle == Obstacle.None;
     }
 }

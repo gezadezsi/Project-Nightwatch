@@ -24,7 +24,8 @@ public static class Pathfinder
 
             foreach (var step in Neighbours(battle, current))
             {
-                var total = cost + step.Tu;
+                // Fire is walked around unless there is no other way.
+                var total = cost + step.Tu + (battle.Burning(step.To) ? battle.Rules.FirePathPenalty : 0);
                 if (best.TryGetValue(step.To, out var known) && known <= total) continue;
                 best[step.To] = total;
                 from[step.To] = (current, step);

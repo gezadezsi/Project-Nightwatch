@@ -57,5 +57,6 @@
   "throw.later": "Prime, later fuse  {0} TU",
   "throw.throw": "5  Throw {0}  {1} TU",
   "battle.throwWhere": "Click where to throw",
-  "battle.noThrow": "Too far, or not enough TU"
+  "battle.noThrow": "Too far, or not enough TU",
+  "item.smoke_grenade": "Smoke grenade"
 }
