@@ -36,6 +36,9 @@ public sealed partial class Campaign
 
     public IEnumerable<SoldierState> Fit => State.Soldiers.Where(s => s.WoundedDays == 0);
 
+    /// <summary>Who goes if a squad is sent now.</summary>
+    public IReadOnlyList<int> Squad => Fit.Where(s => !s.Reserve).Take(Rules.Personnel.MaxSquad).Select(s => s.Number).ToList();
+
     /// <summary>
     /// Sends soldiers to a reported mission. They take what they took last time, as far as the stores allow;
     /// the rest of the stores goes along as supply.

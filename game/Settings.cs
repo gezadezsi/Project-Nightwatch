@@ -21,5 +21,11 @@ public static class Settings
     /// <summary>The battle the equip screen has prepared.</summary>
     public static Nightwatch.Core.Battle? Battle { get; set; }
 
+    /// <summary>The campaign being played, or null in a quick battle.</summary>
+    public static Nightwatch.Core.Campaign? Campaign { get; set; }
+
+    /// <summary>What the last mission brought home, for the base to report.</summary>
+    public static Nightwatch.Core.Outcome? Outcome { get; set; }
+
     public static string Language { get; set; } = OS.GetLocaleLanguage();
 }

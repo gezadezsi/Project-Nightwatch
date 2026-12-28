@@ -35,6 +35,9 @@ public sealed class SoldierState
     public int Throwing { get; set; }
     public string Armour { get; set; } = "none";
     public int WoundedDays { get; set; }
+
+    /// <summary>Left at the base when a squad goes out.</summary>
+    public bool Reserve { get; set; }
     public int Missions { get; set; }
 
     /// <summary>What the soldier took last time, to be handed out again.</summary>

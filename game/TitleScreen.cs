@@ -20,7 +20,7 @@ public partial class TitleScreen : Control
         AddChild(center);
 
         var column = new VBoxContainer();
-        column.AddThemeConstantOverride("separation", 20);
+        column.AddThemeConstantOverride("separation", 10);
         center.AddChild(column);
 
         var title = new Label { Text = ProjectSettings.GetSetting("application/config/name").AsString(), HorizontalAlignment = HorizontalAlignment.Center };
@@ -29,7 +29,7 @@ public partial class TitleScreen : Control
 
         var quit = new Button
         {
-            CustomMinimumSize = new Vector2(240, 56),
+            CustomMinimumSize = new Vector2(280, 44),
             SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
         };
         quit.Pressed += () => GetTree().Quit();
@@ -37,17 +37,35 @@ public partial class TitleScreen : Control
 
         var start = new Button
         {
-            CustomMinimumSize = new Vector2(240, 56),
+            CustomMinimumSize = new Vector2(280, 44),
             SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
         };
-        start.Pressed += () => GetTree().ChangeSceneToFile("res://EquipScreen.tscn");
+        start.Pressed += () =>
+        {
+            Settings.Campaign = null;
+            Settings.Battle = null;
+            GetTree().ChangeSceneToFile("res://EquipScreen.tscn");
+        };
         column.AddChild(start);
         column.MoveChild(start, quit.GetIndex());
         start.GrabFocus();
 
+        Button Add()
+        {
+            var button = new Button { CustomMinimumSize = new Vector2(280, 44), SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+            column.AddChild(button);
+            column.MoveChild(button, start.GetIndex());
+            return button;
+        }
+
+        var resume = Saves.HasCampaign ? Add() : null;
+        var fresh = Add();
+        var quickLoad = Saves.HasQuickBattle ? Add() : null;
+        resume?.GrabFocus();
+
         var language = new Button
         {
-            CustomMinimumSize = new Vector2(240, 56),
+            CustomMinimumSize = new Vector2(280, 44),
             SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
         };
         column.AddChild(language);
@@ -55,7 +73,7 @@ public partial class TitleScreen : Control
 
         var mission = new Button
         {
-            CustomMinimumSize = new Vector2(240, 56),
+            CustomMinimumSize = new Vector2(280, 44),
             SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
         };
         column.AddChild(mission);
@@ -90,11 +108,50 @@ public partial class TitleScreen : Control
         {
             mission.Text = text.Text("title.mission", text.Text($"mission.{Settings.Mission ?? "random"}"));
             start.Text = text.Text("title.start");
+            fresh.Text = text.Text("title.campaign");
+            if (resume is not null) resume.Text = text.Text("title.continue");
+            if (quickLoad is not null) quickLoad.Text = text.Text("title.loadBattle");
             eased.Text = text.Text("title.eased");
             night.Text = text.Text("title.night");
             quit.Text = text.Text("title.quit");
             language.Text = text.Text("title.language", text.Text("language.name"));
         }
+
+        var problem = new Label { HorizontalAlignment = HorizontalAlignment.Center };
+        column.AddChild(problem);
+
+        void Open(bool campaign)
+        {
+            try
+            {
+                GetTree().ChangeSceneToFile(Saves.Load(campaign));
+            }
+            catch (System.Exception e)
+            {
+                GD.PushError(e.ToString());
+                problem.Text = text.Text("title.badSave");
+            }
+        }
+
+        if (resume is not null) resume.Pressed += () => Open(true);
+        if (quickLoad is not null) quickLoad.Pressed += () => Open(false);
+        var confirming = false;
+        fresh.Pressed += () =>
+        {
+            // A second press is needed to write over a campaign.
+            if (Saves.HasCampaign && !confirming)
+            {
+                confirming = true;
+                fresh.Text = text.Text("title.overwrite");
+                return;
+            }
+
+            Settings.Campaign = GameFiles.NewCampaign(Settings.NewSeed(), Settings.Eased);
+            Settings.Battle = null;
+            Settings.Outcome = null;
+            Saves.Write();
+            GetTree().ChangeSceneToFile("res://BaseScreen.tscn");
+        };
 
         mission.Pressed += () =>
         {

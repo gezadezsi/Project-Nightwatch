@@ -8,11 +8,20 @@ namespace Nightwatch.Game;
 /// <summary>Kits out the squad before a battle.</summary>
 public partial class EquipScreen : Control
 {
+    private Campaign? _campaign;
+
     public override void _Ready()
     {
-        var battle = GameFiles.LoadMission(Settings.Mission, Settings.NewSeed());
-        battle.Eased = Settings.Eased;
-        battle.Night = Settings.Night;
+        // A campaign mission is already set up; a quick battle is made here.
+        var campaign = Settings.Campaign;
+        var battle = campaign is null ? GameFiles.LoadMission(Settings.Mission, Settings.NewSeed()) : Settings.Battle!;
+        if (campaign is null)
+        {
+            battle.Eased = Settings.Eased;
+            battle.Night = Settings.Night;
+        }
+
+        _campaign = campaign;
         var text = GameFiles.LoadText();
         text.Use(Settings.Language);
 
@@ -61,6 +70,12 @@ public partial class EquipScreen : Control
         start.Pressed += () =>
         {
             Settings.Battle = battle;
+            if (campaign is not null)
+            {
+                campaign.BeginMission(battle);
+                Saves.Write(battle);
+            }
+
             GetTree().ChangeSceneToFile("res://BattleScene.tscn");
         };
         AddChild(start);
@@ -69,6 +84,16 @@ public partial class EquipScreen : Control
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (@event is InputEventKey { Pressed: true, Keycode: Key.Escape }) GetTree().ChangeSceneToFile("res://TitleScreen.tscn");
+        if (@event is not InputEventKey { Pressed: true, Keycode: Key.Escape }) return;
+
+        if (_campaign is null)
+        {
+            GetTree().ChangeSceneToFile("res://TitleScreen.tscn");
+            return;
+        }
+
+        _campaign.CancelDeployment();
+        Settings.Battle = null;
+        GetTree().ChangeSceneToFile("res://BaseScreen.tscn");
     }
 }

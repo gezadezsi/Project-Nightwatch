@@ -46,6 +46,22 @@ public static class GameFiles
         seed);
     }
 
+    public static UnitRoster LoadRoster() => UnitRoster.Load(Read("data/units.json"), "data/units.json");
+
+    public static CombatRules LoadCombat() => CombatRules.Load(Read("data/combat.json"), "data/combat.json");
+
+    public static Armory LoadArmory() =>
+        new(LoadWeapons(), ItemCatalog.Load(Read("data/items.json"), "data/items.json"));
+
+    public static CampaignRules LoadCampaignRules() =>
+        CampaignRules.Load(Read("data/campaign.json"), "data/campaign.json");
+
+    public static Campaign NewCampaign(ulong seed, bool eased) =>
+        Campaign.New(LoadCampaignRules(), LoadRoster().Recruit, seed, eased);
+
+    public static Battle? Deploy(Campaign campaign, Offer offer) => campaign.Deploy(offer, campaign.Squad, LoadMissions(),
+        Read("data/terrain.json"), LoadRoster(), LoadCombat(), LoadArmory());
+
     private static string Read(string name)
     {
         using var stream = typeof(GameFiles).Assembly.GetManifestResourceStream(name)

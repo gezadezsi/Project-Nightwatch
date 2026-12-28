@@ -31,9 +31,10 @@ public sealed partial class Battle
     }
 
     /// <summary>Takes an item out of the supply, or makes a new one once the supply is used up.</summary>
-    private Item Take(string id)
+    private Item Take(string id, Faction faction)
     {
-        var item = _supply.FirstOrDefault(i => i.Def.Id == id);
+        // Only the soldiers draw from the supply; aliens bring their own.
+        var item = faction == Faction.Player ? _supply.FirstOrDefault(i => i.Def.Id == id) : null;
         if (item is null) return Armory.Items.Create(id);
         _supply.Remove(item);
         return item;
@@ -45,13 +46,13 @@ public sealed partial class Battle
         // Some aliens fight with their claws.
         if (unit.Type.Weapon.Length > 0)
         {
-            var weapon = Take(unit.Type.Weapon);
+            var weapon = Take(unit.Type.Weapon, unit.Faction);
             weapon.Rounds = Armory.Weapons[unit.Type.Weapon].Ammo;
             unit.Inventory.Put(weapon, Slot.RightHand, 0, 0);
         }
 
         var kit = unit.Type.Kit ?? (unit.Faction == Faction.Player ? Armory.Items.RecruitKit : []);
-        foreach (var id in kit) unit.Inventory.Add(Armory.Items, Take(id));
+        foreach (var id in kit) unit.Inventory.Add(Armory.Items, Take(id, unit.Faction));
     }
 
     /// <summary>The weapon in hand, right hand first.</summary>
