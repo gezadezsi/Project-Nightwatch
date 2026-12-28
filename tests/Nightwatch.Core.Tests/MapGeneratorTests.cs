@@ -63,3 +63,28 @@ public class MapGeneratorTests
         Console.WriteLine($"slowest alien turn {slowest.TotalMilliseconds:0} ms");
     }
 }
+
+public class WreckTests
+{
+    [Fact]
+    public void ACrashSiteHasFiresAndFewerAliens()
+    {
+        var book = MissionBook.Load(Maps.Data("blocks.json"), Maps.Data("missions.json"));
+        int landed = 0, crashed = 0, fires = 0;
+        for (ulong seed = 1; seed <= 30; seed++)
+            foreach (var mission in new[] { "landed", "crashed" })
+            {
+                var battle = Battle.Start(book, mission, Maps.Data("terrain.json"), Maps.Roster(), Maps.Rules(), Maps.Armory(), seed);
+                var aliens = battle.Units.Count(u => u.Faction == Faction.Alien);
+                if (mission == "landed") landed += aliens;
+                else
+                {
+                    crashed += aliens;
+                    fires += battle.Fires.Count();
+                }
+            }
+
+        Assert.True(crashed < landed);
+        Assert.True(fires > 0);
+    }
+}
