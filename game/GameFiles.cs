@@ -18,6 +18,9 @@ public static class GameFiles
     public static IReadOnlyDictionary<string, Weapon> LoadWeapons() =>
         WeaponCatalog.Load(Read("data/weapons.json"), "data/weapons.json");
 
+    public static BattleMap LoadMap(string name) =>
+        BattleMap.Load(Read("data/terrain.json"), Read($"data/maps/{name}.json"), $"data/maps/{name}.json");
+
     private static string Read(string name)
     {
         using var stream = typeof(GameFiles).Assembly.GetManifestResourceStream(name)

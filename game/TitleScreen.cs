@@ -33,7 +33,16 @@ public partial class TitleScreen : Control
         };
         quit.Pressed += () => GetTree().Quit();
         column.AddChild(quit);
-        quit.GrabFocus();
+
+        var start = new Button
+        {
+            CustomMinimumSize = new Vector2(240, 56),
+            SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
+        };
+        start.Pressed += () => GetTree().ChangeSceneToFile("res://BattleScene.tscn");
+        column.AddChild(start);
+        column.MoveChild(start, quit.GetIndex());
+        start.GrabFocus();
 
         var language = new Button
         {
@@ -48,6 +57,7 @@ public partial class TitleScreen : Control
 
         void Refresh()
         {
+            start.Text = text.Text("title.start");
             quit.Text = text.Text("title.quit");
             language.Text = text.Text("title.language", text.Text("language.name"));
         }
