@@ -7,6 +7,9 @@ public partial class TitleScreen : Control
 {
     public override void _Ready()
     {
+        // Fails at startup, with the reason in the log, if the data is invalid.
+        GameFiles.LoadWeapons();
+
         var background = new ColorRect { Color = new Color("101a33") };
         background.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(background);

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "weapons": [
+    {
+      "id": "pistol",
+      "power": 26,
+      "ammo": 12,
+      "snap": { "accuracy": 60, "tuPercent": 18 },
+      "aimed": { "accuracy": 78, "tuPercent": 30 }
+    },
+    {
+      "id": "rifle",
+      "power": 30,
+      "ammo": 20,
+      "snap": { "accuracy": 60, "tuPercent": 25 },
+      "aimed": { "accuracy": 110, "tuPercent": 80 },
+      "auto": { "accuracy": 35, "tuPercent": 35 }
+    }
+  ]
+}
