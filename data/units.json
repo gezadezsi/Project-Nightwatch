@@ -1,6 +1,24 @@
 {
-  "version": 1,
-  "units": [
-    { "id": "test_soldier", "tu": 55, "energy": 55 }
+  "version": 2,
+  "recruit": {
+    "tu": { "min": 50, "max": 60 },
+    "energy": { "min": 40, "max": 70 },
+    "health": { "min": 25, "max": 40 },
+    "reactions": { "min": 30, "max": 60 },
+    "firing": { "min": 40, "max": 70 },
+    "armour": { "front": 12, "sides": 8, "rear": 5 },
+    "weapon": "rifle"
+  },
+  "aliens": [
+    {
+      "id": "wisp",
+      "tu": 55,
+      "energy": 90,
+      "health": 30,
+      "reactions": 63,
+      "firing": 52,
+      "armour": { "front": 4, "sides": 3, "rear": 2 },
+      "weapon": "plasma_pistol"
+    }
   ]
 }

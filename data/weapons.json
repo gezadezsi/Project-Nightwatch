@@ -15,6 +15,14 @@
       "snap": { "accuracy": 60, "tuPercent": 25 },
       "aimed": { "accuracy": 110, "tuPercent": 80 },
       "auto": { "accuracy": 35, "tuPercent": 35 }
+    },
+    {
+      "id": "plasma_pistol",
+      "power": 52,
+      "ammo": 26,
+      "snap": { "accuracy": 65, "tuPercent": 30 },
+      "aimed": { "accuracy": 85, "tuPercent": 60 },
+      "auto": { "accuracy": 50, "tuPercent": 30 }
     }
   ]
 }
