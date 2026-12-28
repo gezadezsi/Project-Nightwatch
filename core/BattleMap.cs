@@ -7,9 +7,12 @@ namespace Nightwatch.Core;
 public readonly record struct Position(int X, int Y, int Level);
 
 /// <summary>TU is the cost to enter the tile; 0 means it cannot be entered.</summary>
-public sealed record Terrain(string Id, string Symbol, int Tu, string? Link = null)
+public sealed record Terrain(string Id, string Symbol, int Tu, string? Link = null, bool Solid = false)
 {
     public bool Walkable => Tu > 0;
+
+    /// <summary>On an upper level, whether it blocks sight and bullets from below. Stair and lift openings do not.</summary>
+    public bool HasFloor => Id != "air" && Link is null;
 }
 
 public sealed class BattleMap

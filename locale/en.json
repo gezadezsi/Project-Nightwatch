@@ -11,5 +11,6 @@
   "battle.endTurn": "End turn",
   "battle.cost": "Move costs {0} TU, {1} energy",
   "battle.partial": "Move costs {0} TU, {1} energy. Too far: stops part way",
-  "battle.hint": "Click a tile to see the cost, click again to move"
+  "battle.hint": "Click a tile to see the cost, click again to move",
+  "battle.seen": "Aliens in sight: {0}"
 }

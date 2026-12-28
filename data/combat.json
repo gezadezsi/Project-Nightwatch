@@ -2,5 +2,11 @@
   "version": 1,
   "kneelTu": 4,
   "standTu": 8,
-  "turnTu": 1
+  "turnTu": 1,
+  "sightRange": 20,
+  "eyeHeight": 0.75,
+  "kneelEyeHeight": 0.5,
+  "standHeight": 0.8,
+  "kneelHeight": 0.55,
+  "unitRadius": 0.3
 }
