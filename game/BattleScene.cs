@@ -349,19 +349,20 @@ public partial class BattleScene : Node3D
 
     private void Kneel()
     {
-        if (_busy || _selected is null || !_battle.ToggleKneel(_selected)) return;
+        if (_busy || _selected is null) return;
+        var events = _battle.Kneel(_selected);
         ViewOf(_selected).Show(_selected.Facing, _selected.Kneeling);
         Select(_selected);
         Refresh();
+        Play(events);
     }
 
     private void TurnToMouse()
     {
         if (_busy || _selected is null || TileAt(GetViewport().GetMousePosition()) is not { } tile) return;
-        _battle.TurnTo(_selected, tile);
-        ViewOf(_selected).Show(_selected.Facing, _selected.Kneeling);
+        var events = _battle.Face(_selected, tile);
         Select(_selected);
-        Refresh();
+        Play(events);
     }
 
     /// <summary>The tile under the mouse on the visible level.</summary>
