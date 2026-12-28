@@ -259,7 +259,14 @@ public partial class GlobeScene : Node3D
         {
             Settings.Battle = GameFiles.Deploy(_campaign, site);
             if (Settings.Battle is not null) GetTree().ChangeSceneToFile("res://EquipScreen.tscn");
-        }, 300, _campaign.Squad.Count > 0);
+        }, 300, _campaign.SquadFor(site).Count > 0);
+        if (site.Mission == "base_defence" && _campaign.SquadFor(site).Count == 0)
+            Press(column, _text.Text("globe.overrun"), () =>
+            {
+                _campaign.Overrun();
+                Saves.Write();
+                GetTree().ReloadCurrentScene();
+            }, 300);
         // The base has to be defended: there is nowhere to fall back to.
         if (site.Mission == "base_defence") return;
         Press(column, _text.Text("globe.return"), () =>

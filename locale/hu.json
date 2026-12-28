@@ -290,5 +290,6 @@
   "hint.base": "A kutatás új felszerelést nyit meg, a műhely legyártja, és a hónap végén mindennek ára van. Vegyél tárat, mielőtt elfogy.",
   "hint.equip": "Válassz katonát, kattints egy tárgyra, majd a célhelyre. A tartalék tár fontos.",
   "hint.battle": "Minden cselekvés időegységbe (IE) kerül. Tarts meg valamennyit, és a katonáid az idegenek körében is tüzelhetnek. A térdelés javítja a célzást. Az éjszaka és a füst mindkét felet rejti.",
-  "hint.psi": "Ez a katona elmetámadásra képes. A félelem rontja a morált; az uralom a saját társai ellen fordítja az idegent. A gyenge elméjű célpont könnyebb."
+  "hint.psi": "Ez a katona elmetámadásra képes. A félelem rontja a morált; az uralom a saját társai ellen fordítja az idegent. A gyenge elméjű célpont könnyebb.",
+  "globe.overrun": "Senki sem tud harcolni: a bázis elveszett"
 }
