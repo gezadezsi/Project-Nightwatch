@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using Nightwatch.Core;
 
@@ -19,7 +20,7 @@ public partial class TitleScreen : Control
         AddChild(center);
 
         var column = new VBoxContainer();
-        column.AddThemeConstantOverride("separation", 32);
+        column.AddThemeConstantOverride("separation", 20);
         center.AddChild(column);
 
         var title = new Label { Text = ProjectSettings.GetSetting("application/config/name").AsString(), HorizontalAlignment = HorizontalAlignment.Center };
@@ -52,6 +53,14 @@ public partial class TitleScreen : Control
         column.AddChild(language);
         column.MoveChild(language, quit.GetIndex());
 
+        var mission = new Button
+        {
+            CustomMinimumSize = new Vector2(240, 56),
+            SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
+        };
+        column.AddChild(mission);
+        column.MoveChild(mission, quit.GetIndex());
+
         var eased = new CheckButton
         {
             ButtonPressed = Settings.Eased,
@@ -73,14 +82,25 @@ public partial class TitleScreen : Control
         var text = GameFiles.LoadText();
         text.Use(Settings.Language);
 
+        // Random first, then each type in turn.
+        var types = new System.Collections.Generic.List<string?> { null };
+        types.AddRange(GameFiles.LoadMissions().Missions.Select(m => m.Id));
+
         void Refresh()
         {
+            mission.Text = text.Text("title.mission", text.Text($"mission.{Settings.Mission ?? "random"}"));
             start.Text = text.Text("title.start");
             eased.Text = text.Text("title.eased");
             night.Text = text.Text("title.night");
             quit.Text = text.Text("title.quit");
             language.Text = text.Text("title.language", text.Text("language.name"));
         }
+
+        mission.Pressed += () =>
+        {
+            Settings.Mission = types[(types.IndexOf(Settings.Mission) + 1) % types.Count];
+            Refresh();
+        };
 
         language.Pressed += () =>
         {

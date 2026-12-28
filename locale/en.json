@@ -77,5 +77,13 @@
   "title.night": "Night mission",
   "item.flare": "Flare",
   "item.alien_grenade": "Alien grenade",
-  "result.civilians": "Civilians saved: {0} of {1}"
+  "result.civilians": "Civilians saved: {0} of {1}",
+  "title.mission": "Mission: {0}",
+  "mission.random": "Random",
+  "mission.landed": "Landed craft",
+  "mission.crashed": "Crash site",
+  "mission.terror": "Terror attack",
+  "equip.briefing": "Mission: {0}, {1}",
+  "time.day": "by day",
+  "time.night": "by night"
 }

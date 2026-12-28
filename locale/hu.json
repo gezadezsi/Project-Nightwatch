@@ -77,5 +77,13 @@
   "title.night": "Éjszakai küldetés",
   "item.flare": "Jelzőfáklya",
   "item.alien_grenade": "Idegen gránát",
-  "result.civilians": "Megmentett civilek: {0} / {1}"
+  "result.civilians": "Megmentett civilek: {0} / {1}",
+  "title.mission": "Küldetés: {0}",
+  "mission.random": "Véletlen",
+  "mission.landed": "Leszállt hajó",
+  "mission.crashed": "Lezuhant hajó",
+  "mission.terror": "Terrortámadás",
+  "equip.briefing": "Küldetés: {0}, {1}",
+  "time.day": "nappal",
+  "time.night": "éjjel"
 }
