@@ -42,7 +42,7 @@ public partial class BattleScene : Node3D
 
     public override void _Ready()
     {
-        _battle = Settings.Battle ?? GameFiles.LoadBattle("farm", 3, Settings.NewSeed());
+        _battle = Settings.Battle ?? GameFiles.LoadMission("landed", Settings.NewSeed());
         Settings.Battle = null;
         _map = _battle.Map;
         _view = new MapView();
@@ -65,7 +65,9 @@ public partial class BattleScene : Node3D
         var max = new Vector2((_map.Width - 1) * MapView.TileSize, (_map.Depth - 1) * MapView.TileSize);
         _camera = new CameraRig();
         AddChild(_camera);
-        _camera.Setup(new Vector3(max.X / 2, 0, max.Y * 0.65f), Vector2.Zero, max);
+        // Start over the squad.
+        var squad = _battle.Units.Where(u => u.Faction == Faction.Player).Select(u => MapView.ToWorld(u.Position)).ToList();
+        _camera.Setup(squad.Aggregate(Vector3.Zero, (a, b) => a + b) / squad.Count - new Vector3(0, 0, 6), Vector2.Zero, max);
 
         _text = GameFiles.LoadText();
         _text.Use(Settings.Language);

@@ -108,14 +108,13 @@ internal sealed class AlienAi(Battle battle)
     {
         var range = battle.Rules.AiCoverRange;
         var here = alien.Position;
-        var best = (from dx in Enumerable.Range(-range, range * 2 + 1)
-                    from dy in Enumerable.Range(-range, range * 2 + 1)
-                    let tile = here with { X = here.X + dx, Y = here.Y + dy }
-                    where battle.IsFree(tile) && fits(tile)
-                    let path = battle.PlanMove(alien, tile)
-                    where path is not null && Battle.Affordable(alien, path) == path.Count
-                    orderby path.Sum(s => s.Tu)
-                    select (Position?)tile).FirstOrDefault();
+        var reach = Pathfinder.Reach(battle, here, alien.Tu);
+        var best = reach.Keys
+            .Where(t => t != here && Math.Abs(t.X - here.X) <= range && Math.Abs(t.Y - here.Y) <= range)
+            .OrderBy(t => reach[t]).ThenBy(t => t.Level).ThenBy(t => t.Y).ThenBy(t => t.X)
+            .Where(fits)
+            .Select(t => (Position?)t)
+            .FirstOrDefault();
         if (best is not { } goal) return false;
 
         var moved = battle.Move(alien, goal);

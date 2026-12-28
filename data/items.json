@@ -35,8 +35,8 @@
   "oppositeSideExtra": 2,
   "supply": {
     "rifle": 4, "pistol": 4,
-    "rifle_clip": 12, "pistol_clip": 8,
-    "grenade": 8, "smoke_grenade": 4, "medikit": 2, "stun_rod": 2, "flare": 6
+    "rifle_clip": 20, "pistol_clip": 8,
+    "grenade": 12, "smoke_grenade": 6, "medikit": 3, "stun_rod": 3, "flare": 10
   },
   "recruitKit": ["rifle_clip", "rifle_clip", "grenade"]
 }

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "missions": [
+    {
+      "id": "landed",
+      "side": 4,
+      "themes": ["farm", "forest"],
+      "craft": ["scout"],
+      "aliens": { "min": 6, "max": 8 }
+    }
+  ]
+}

@@ -10,6 +10,11 @@
     {"id": "stairs", "symbol": "S", "tu": 12, "link": "stairs"},
     {"id": "landing", "symbol": "L", "tu": 4, "link": "landing"},
     {"id": "lift", "symbol": "T", "tu": 4, "link": "lift"},
-    {"id": "rubble", "symbol": ":", "tu": 6}
+    {"id": "rubble", "symbol": ":", "tu": 6},
+    {"id": "hull", "symbol": "H", "tu": 0, "solid": true, "armour": 80, "breaksTo": "deck"},
+    {"id": "deck", "symbol": "=", "tu": 4},
+    {"id": "tree", "symbol": "*", "tu": 0, "solid": true, "armour": 30, "breaksTo": "rubble", "flammable": true},
+    {"id": "water", "symbol": "~", "tu": 0},
+    {"id": "pavement", "symbol": "-", "tu": 4}
   ]
 }

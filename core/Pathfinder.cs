@@ -41,6 +41,27 @@ public static class Pathfinder
         return path;
     }
 
+    /// <summary>Every tile that can be reached from start for at most the given TU, with its cost.</summary>
+    public static IReadOnlyDictionary<Position, int> Reach(Battle battle, Position start, int maxTu)
+    {
+        var best = new Dictionary<Position, int> { [start] = 0 };
+        var queue = new PriorityQueue<Position, int>();
+        queue.Enqueue(start, 0);
+        while (queue.TryDequeue(out var current, out var cost))
+        {
+            if (cost > best[current]) continue;
+            foreach (var step in Neighbours(battle, current))
+            {
+                var total = cost + step.Tu;
+                if (total > maxTu || (best.TryGetValue(step.To, out var known) && known <= total)) continue;
+                best[step.To] = total;
+                queue.Enqueue(step.To, total);
+            }
+        }
+
+        return best;
+    }
+
     private static IEnumerable<Step> Neighbours(Battle battle, Position at)
     {
         var map = battle.Map;

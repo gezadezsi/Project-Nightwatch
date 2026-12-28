@@ -80,19 +80,38 @@ public sealed partial class Battle
     /// <summary>Numbers of the aliens a soldier can see now.</summary>
     public IReadOnlySet<int> SeenAliens => _seenAliens;
 
+    private readonly Dictionary<int, (Position At, Facing Facing, bool Kneeling, int Stamp, HashSet<Position> Tiles)> _views = new();
+
+    /// <summary>Counts changes to anything that affects which tiles can be seen.</summary>
+    private int _sightStamp;
+
+    /// <summary>The tiles one soldier sees. Worked out again only when something has changed.</summary>
+    private HashSet<Position> TilesSeenBy(Unit soldier)
+    {
+        if (_views.TryGetValue(soldier.Number, out var view) && view.At == soldier.Position && view.Facing == soldier.Facing
+            && view.Kneeling == soldier.Kneeling && view.Stamp == _sightStamp)
+            return view.Tiles;
+
+        var tiles = new HashSet<Position>();
+        for (int level = 0; level < Map.Levels; level++)
+            for (int y = 0; y < Map.Depth; y++)
+                for (int x = 0; x < Map.Width; x++)
+                {
+                    var tile = new Position(x, y, level);
+                    if (Map[tile].Id != "air" && Sight.CanSeeTile(this, soldier, tile)) tiles.Add(tile);
+                }
+
+        _views[soldier.Number] = (soldier.Position, soldier.Facing, soldier.Kneeling, _sightStamp, tiles);
+        return tiles;
+    }
+
     /// <summary>Recomputes what the player can see.</summary>
     private void UpdateSight()
     {
         // New sets each time, so events keep their own picture.
         var visible = new HashSet<Position>();
         var soldiers = Units.Where(u => u.Active && u.Faction == Faction.Player).ToList();
-        for (int level = 0; level < Map.Levels; level++)
-            for (int y = 0; y < Map.Depth; y++)
-                for (int x = 0; x < Map.Width; x++)
-                {
-                    var tile = new Position(x, y, level);
-                    if (Map[tile].Id != "air" && soldiers.Any(s => Sight.CanSeeTile(this, s, tile))) visible.Add(tile);
-                }
+        foreach (var soldier in soldiers) visible.UnionWith(TilesSeenBy(soldier));
 
         _visible = visible;
         _explored.UnionWith(visible);

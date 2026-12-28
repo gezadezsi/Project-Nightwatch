@@ -100,6 +100,10 @@ public partial class MapView : Node3D
             "brush" => ("3f7d3a", 0.2f),
             "floor" or "door" or "landing" or "stairs" or "rubble" => ("a98f6b", 0.2f),
             "lift" => ("5a6e8c", 0.2f),
+            "deck" => ("566480", 0.2f),
+            "water" => ("2c5f8a", 0.2f),
+            "tree" => ("7d8a45", 0.2f),
+            "pavement" => ("77797f", 0.2f),
             _ => ("8d8f99", 0.2f),
         };
 
@@ -110,6 +114,13 @@ public partial class MapView : Node3D
         {
             case "wall":
                 Box(parent, "c9c3b4", new Vector3(TileSize, LevelHeight - 0.2f, TileSize), at + new Vector3(0, (LevelHeight - 0.2f) / 2, 0));
+                break;
+            case "hull":
+                Box(parent, "6f86a8", new Vector3(TileSize, LevelHeight - 0.5f, TileSize), at + new Vector3(0, (LevelHeight - 0.5f) / 2, 0));
+                break;
+            case "tree":
+                Box(parent, "6a4a2c", new Vector3(0.4f, 1.0f, 0.4f), at + new Vector3(0, 0.5f, 0));
+                Box(parent, "2e5e2b", new Vector3(1.5f, 1.1f, 1.5f), at + new Vector3(0, 1.45f, 0));
                 break;
             case "door":
                 Box(parent, "8a5a2b", new Vector3(TileSize - 0.3f, 0.12f, TileSize - 0.3f), at + new Vector3(0, 0.02f, 0));

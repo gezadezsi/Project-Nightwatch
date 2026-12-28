@@ -197,6 +197,7 @@ public sealed partial class Battle
         var terrain = Map[tile];
         if (terrain.BreaksTo is null || force < terrain.Armour) return;
         Map.Replace(tile, terrain.BreaksTo);
+        _sightStamp++;
         Emit(events, new Destroyed(actor, tile, terrain.BreaksTo));
     }
 }
