@@ -51,12 +51,13 @@ internal sealed class AlienAi(Battle battle)
         FaceThreat(alien, events);
     }
 
-    /// <summary>The soldiers this alien sees, nearest first.</summary>
+    /// <summary>Whom this alien sees: soldiers first, nearest first.</summary>
     private List<Unit> Seen(Unit alien)
     {
-        var seen = battle.Units.Where(u => u.Faction == Faction.Player && Sight.CanSee(battle, alien, u)).ToList();
-        foreach (var soldier in seen) Notice(soldier);
-        return seen.OrderBy(u => Distance(alien.Position, u.Position)).ToList();
+        var seen = battle.Units.Where(u => Battle.Hostile(alien, u) && Sight.CanSee(battle, alien, u)).ToList();
+        foreach (var victim in seen) Notice(victim);
+        // Armed soldiers come first, civilians when there are none.
+        return seen.OrderBy(u => u.Faction == Faction.Civilian).ThenBy(u => Distance(alien.Position, u.Position)).ToList();
     }
 
     /// <summary>Claws first: strike whoever is in reach, else run at them.</summary>
@@ -84,7 +85,7 @@ internal sealed class AlienAi(Battle battle)
         foreach (var soldier in seen)
         {
             var at = soldier.Position;
-            var bunch = seen.Count(u => Distance(u.Position, at) <= rules.AiClusterRange);
+            var bunch = seen.Count(u => u.Faction == Faction.Player && Distance(u.Position, at) <= rules.AiClusterRange);
             if (bunch < rules.AiClusterSize
                 || battle.Units.Any(u => u.Faction == Faction.Alien && u.Active && Distance(u.Position, at) <= radius)
                 || Distance(alien.Position, at) > battle.ThrowRange(alien, grenade)

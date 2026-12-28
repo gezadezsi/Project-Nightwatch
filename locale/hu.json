@@ -76,5 +76,6 @@
   "panic.berserk": "Ámokfutás!",
   "title.night": "Éjszakai küldetés",
   "item.flare": "Jelzőfáklya",
-  "item.alien_grenade": "Idegen gránát"
+  "item.alien_grenade": "Idegen gránát",
+  "result.civilians": "Megmentett civilek: {0} / {1}"
 }

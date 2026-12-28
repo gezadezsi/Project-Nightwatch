@@ -27,6 +27,7 @@ public partial class BattleScene : Node3D
     private Label _sightLabel = null!;
     /// <summary>What is on screen now; it follows the events being played.</summary>
     private IReadOnlySet<int> _seen = new HashSet<int>();
+    private IReadOnlySet<Position> _inView = new HashSet<Position>();
     private readonly Dictionary<FireModeKind, Button> _fireButtons = new();
     private FireModeKind? _fireMode;
     private readonly HashSet<int> _fallen = new();
@@ -345,6 +346,7 @@ public partial class BattleScene : Node3D
     private void ShowSight(IReadOnlySet<Position> visible, IReadOnlySet<int> seen)
     {
         _seen = seen;
+        _inView = visible;
         _view.ShowFog(visible, _battle.ExploredTiles);
         foreach (var view in _units) view.Visible = IsShown(view);
         ShowItems();
@@ -433,7 +435,8 @@ public partial class BattleScene : Node3D
     // The dead stay where they fell.
     private bool IsShown(UnitView view) =>
         view.Position.Y <= _level * MapView.LevelHeight + 0.1f
-        && (view.Unit.Faction == Faction.Player || _seen.Contains(view.Unit.Number) || _fallen.Contains(view.Unit.Number));
+        && (view.Unit.Faction == Faction.Player || _seen.Contains(view.Unit.Number) || _fallen.Contains(view.Unit.Number)
+            || (view.Unit.Faction == Faction.Civilian && _inView.Contains(view.Unit.Position)));
 
     private UnitView ViewOf(Unit unit) => _units.First(v => v.Unit == unit);
 
@@ -477,7 +480,7 @@ public partial class BattleScene : Node3D
         if (unit is not null || _selected is null || TileAt(mouse) is not { } tile)
         {
             // The unconscious can be treated but not ordered about.
-            Select(unit is { Active: true } ? unit : null);
+            Select(unit is { Active: true, Faction: Faction.Player } ? unit : null);
             return;
         }
 
@@ -559,7 +562,12 @@ public partial class BattleScene : Node3D
                     var view = ViewOf(moved.Unit);
                     tween.TweenCallback(Callable.From(() => view.Show(moved.Facing, false)));
                     // Aliens out of sight move at once.
-                    var hidden = moved.Unit.Faction == Faction.Alien && !moved.SeenAliens.Contains(moved.Unit.Number);
+                    var hidden = moved.Unit.Faction switch
+                    {
+                        Faction.Alien => !moved.SeenAliens.Contains(moved.Unit.Number),
+                        Faction.Civilian => !moved.VisibleTiles.Contains(moved.To),
+                        _ => false,
+                    };
                     tween.TweenProperty(view, "position", MapView.ToWorld(moved.To), hidden ? 0.01 : 0.18);
                     tween.TweenCallback(Callable.From(() => ShowSight(moved.VisibleTiles, moved.SeenAliens)));
                     break;
@@ -654,6 +662,14 @@ public partial class BattleScene : Node3D
         };
         title.AddThemeFontSizeOverride("font_size", 56);
         column.AddChild(title);
+
+        var civilians = _battle.Units.Where(u => u.Faction == Faction.Civilian).ToList();
+        if (civilians.Count > 0)
+            column.AddChild(new Label
+            {
+                Text = _text.Text("result.civilians", civilians.Count(u => u.Alive), civilians.Count),
+                HorizontalAlignment = HorizontalAlignment.Center,
+            });
 
         var soldiers = _battle.Units.Where(u => u.Faction == Faction.Player).ToList();
         column.AddChild(new Label

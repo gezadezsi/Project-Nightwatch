@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace Nightwatch.Core;
 
-/// <summary>A hand-made square of map. Rows use terrain symbols and the spawn marks a/A (alien) and p (soldier).</summary>
+/// <summary>A hand-made square of map. Rows use terrain symbols and the spawn marks a/A (alien), c/C (civilian) and p (soldier).</summary>
 public sealed record Block(string Id, string Theme, string Base, List<string> Ground, List<string>? Upper = null, int ExtraAliens = 0);
 
 /// <summary>
@@ -14,7 +14,7 @@ public sealed record Block(string Id, string Theme, string Base, List<string> Gr
 /// </summary>
 public sealed record Wreck(int HullBreakPercent, int DebrisPercent, int Fires, Range Wounds);
 
-public sealed record Mission(string Id, int Side, List<string> Themes, List<string> Craft, Range Aliens, Wreck? Wreck = null);
+public sealed record Mission(string Id, int Side, List<string> Themes, List<string> Craft, Range Aliens, Wreck? Wreck = null, Range? Civilians = null);
 
 /// <summary>The blocks and mission types, read from data/blocks.json and data/missions.json.</summary>
 public sealed class MissionBook
@@ -59,7 +59,7 @@ public sealed class MissionBook
 
 /// <summary>A generated map with the places where each side can start.</summary>
 public sealed record MapPlan(BattleMap Map, string Theme, Block Craft, IReadOnlyList<Position> CraftSpawns,
-    IReadOnlyList<Position> FieldSpawns, IReadOnlyList<Position> CraftGround);
+    IReadOnlyList<Position> FieldSpawns, IReadOnlyList<Position> CraftGround, IReadOnlyList<Position> CivilianSpawns);
 
 /// <summary>Puts a map together from blocks: the transport at the south edge, a craft in the north half.</summary>
 public static class MapGenerator
@@ -81,6 +81,7 @@ public static class MapGenerator
         var players = new List<Position>();
         var craftSpawns = new List<Position>();
         var fieldSpawns = new List<Position>();
+        var civilianSpawns = new List<Position>();
 
         void Place(Block block, int cellX, int cellY, int turns, List<Position> aliens)
         {
@@ -101,7 +102,8 @@ public static class MapGenerator
                         var symbol = turned[y][x];
                         if (symbol == 'p') players.Add(at);
                         if (symbol is 'a' or 'A') aliens.Add(at);
-                        rows[level][at.Y][at.X] = symbol switch { 'p' or 'a' => block.Base[0], 'A' => '.', _ => symbol };
+                        if (symbol is 'c' or 'C') civilianSpawns.Add(at);
+                        rows[level][at.Y][at.X] = symbol switch { 'p' or 'a' or 'c' => block.Base[0], 'A' or 'C' => '.', _ => symbol };
                     }
             }
         }
@@ -148,7 +150,7 @@ public static class MapGenerator
         });
         var map = BattleMap.Load(terrainJson, json, $"{mission.Id} map");
         map.SetSpawns(players, craftSpawns.Concat(fieldSpawns).ToList());
-        return new MapPlan(map, theme, craft, craftSpawns, fieldSpawns, around);
+        return new MapPlan(map, theme, craft, craftSpawns, fieldSpawns, around, civilianSpawns);
     }
 
     /// <summary>Turns a square of rows clockwise by quarter turns.</summary>
@@ -192,6 +194,14 @@ public sealed partial class Battle
             from.Remove(at);
             var alien = random.Range(1, 100) <= rules.AiLeadSpeciesPercent ? lead : roster.Aliens[random.Range(0, roster.Aliens.Count - 1)];
             units.Add(new Unit(units.Count + 1, alien, at, Faction.Alien));
+        }
+
+        var homes = plan.CivilianSpawns.ToList();
+        for (int i = type.Civilians?.Roll(random) ?? 0; i > 0 && homes.Count > 0 && roster.Civilian is { } civilian; i--)
+        {
+            var at = homes[random.Range(0, homes.Count - 1)];
+            homes.Remove(at);
+            units.Add(new Unit(units.Count + 1, civilian, at, Faction.Civilian));
         }
 
         if (type.Wreck is not null)

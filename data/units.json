@@ -103,5 +103,23 @@
       "kit": [],
       "melee": 50
     }
-  ]
+  ],
+  "civilian": {
+    "id": "civilian",
+    "tu": 36,
+    "energy": 60,
+    "health": 20,
+    "reactions": 0,
+    "firing": 0,
+    "armour": {
+      "front": 0,
+      "sides": 0,
+      "rear": 0
+    },
+    "weapon": "",
+    "strength": 20,
+    "bravery": 50,
+    "throwing": 0,
+    "kit": []
+  }
 }

@@ -43,6 +43,25 @@
           "max": 40
         }
       }
+    },
+    {
+      "id": "terror",
+      "side": 4,
+      "themes": [
+        "town"
+      ],
+      "craft": [
+        "scout",
+        "harvester"
+      ],
+      "aliens": {
+        "min": 5,
+        "max": 6
+      },
+      "civilians": {
+        "min": 8,
+        "max": 12
+      }
     }
   ]
 }

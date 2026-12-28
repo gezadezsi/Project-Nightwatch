@@ -88,3 +88,27 @@ public class WreckTests
         Assert.True(fires > 0);
     }
 }
+
+public class TerrorTests
+{
+    private static Battle Start(ulong seed) => Battle.Start(
+        MissionBook.Load(Maps.Data("blocks.json"), Maps.Data("missions.json")), "terror",
+        Maps.Data("terrain.json"), Maps.Roster(), Maps.Rules(), Maps.Armory(), seed);
+
+    [Fact]
+    public void ATownHasCiviliansWhoCanDieButDoNotDecideTheBattle()
+    {
+        var lost = 0;
+        for (ulong seed = 1; seed <= 5; seed++)
+        {
+            var battle = Start(seed);
+            var civilians = battle.Units.Where(u => u.Faction == Faction.Civilian).ToList();
+            Assert.True(civilians.Count >= 8);
+            Assert.True(battle.Winner is null);
+            for (int turn = 0; turn < 12 && battle.Winner is null; turn++) battle.EndTurn();
+            lost += civilians.Count(c => !c.Alive);
+        }
+
+        Assert.True(lost > 0);
+    }
+}

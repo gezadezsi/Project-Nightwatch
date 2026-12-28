@@ -16,7 +16,7 @@ public partial class UnitView : Node3D
         var alien = unit.Faction == Faction.Alien;
         AddChild(_body);
         // Each species has its own shape, so it can be told apart at a glance.
-        switch (alien ? unit.Type.Id : "")
+        switch (unit.Faction == Faction.Player ? "" : unit.Type.Id)
         {
             case "carapace":
                 Add(new BoxMesh { Size = new Vector3(1.0f, 1.25f, 0.8f) }, "8c2f2f", new Vector3(0, 0.65f, 0));
@@ -28,6 +28,10 @@ public partial class UnitView : Node3D
                 for (int leg = 0; leg < 4; leg++)
                     Add(new BoxMesh { Size = new Vector3(0.12f, 0.55f, 0.12f) }, "3a1f12",
                         new Vector3(leg < 2 ? -0.55f : 0.55f, 0.28f, leg % 2 == 0 ? -0.4f : 0.4f));
+                break;
+            case "civilian":
+                Add(new CapsuleMesh { Radius = 0.34f, Height = 1.2f }, "d9d5c4", new Vector3(0, 0.6f, 0));
+                Add(new SphereMesh { Radius = 0.28f, Height = 0.56f }, "f0c7a0", new Vector3(0, 1.4f, 0));
                 break;
             default:
                 Add(new CapsuleMesh { Radius = 0.4f, Height = 1.3f }, alien ? "8a3fa8" : "2f6fd6", new Vector3(0, 0.65f, 0));
