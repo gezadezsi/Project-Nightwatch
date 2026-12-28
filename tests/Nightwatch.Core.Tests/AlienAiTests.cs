@@ -8,14 +8,14 @@ public class AlienAiTests
 
     private static Battle Farm(ulong seed) => Battle.Start(
         BattleMap.Load(Maps.Data("terrain.json"), Maps.Data("maps/farm.json"), "farm"),
-        Maps.Roster(), Maps.Rules(), Maps.Weapons(), 3, seed);
+        Maps.Roster(), Maps.Rules(), Maps.Armory(), 3, seed);
 
     [Fact]
     public void AlienShootsASoldierItSees()
     {
         var battle = new Battle(Maps.From(["...", "...", "...", "...", "...", "..."]),
             [new Unit(1, Maps.Soldier(reactions: 0), new(1, 5, 0)), new Unit(2, Wisp, new(1, 0, 0), Faction.Alien)],
-            Maps.Rules(), Maps.Weapons());
+            Maps.Rules(), Maps.Armory());
 
         var events = battle.EndTurn();
 

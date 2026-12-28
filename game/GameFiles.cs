@@ -25,7 +25,7 @@ public static class GameFiles
         LoadMap(map),
         UnitRoster.Load(Read("data/units.json"), "data/units.json"),
         CombatRules.Load(Read("data/combat.json"), "data/combat.json"),
-        LoadWeapons(),
+        new Armory(LoadWeapons(), ItemCatalog.Load(Read("data/items.json"), "data/items.json")),
         aliens,
         seed);
 

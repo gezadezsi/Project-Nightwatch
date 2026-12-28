@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "items": [
+    { "id": "rifle", "kind": "weapon", "weight": 8, "width": 1, "height": 3, "clip": "rifle_clip" },
+    { "id": "pistol", "kind": "weapon", "weight": 5, "width": 1, "height": 2, "clip": "pistol_clip" },
+    { "id": "plasma_pistol", "kind": "weapon", "weight": 3, "width": 1, "height": 2, "clip": "plasma_pistol_clip" },
+    { "id": "rifle_clip", "kind": "clip", "weight": 3, "width": 1, "height": 1, "rounds": 20 },
+    { "id": "pistol_clip", "kind": "clip", "weight": 3, "width": 1, "height": 1, "rounds": 12 },
+    { "id": "plasma_pistol_clip", "kind": "clip", "weight": 3, "width": 1, "height": 1, "rounds": 26 }
+  ],
+  "slots": [
+    { "slot": "rightHand", "cells": ["#"] },
+    { "slot": "leftHand", "cells": ["#"] },
+    { "slot": "rightShoulder", "cells": ["##"] },
+    { "slot": "leftShoulder", "cells": ["##"] },
+    { "slot": "rightLeg", "cells": ["##"] },
+    { "slot": "leftLeg", "cells": ["##"] },
+    { "slot": "belt", "cells": ["####", "#..#"] },
+    { "slot": "backpack", "cells": ["###", "###", "###"] }
+  ],
+  "moveTu": {
+    "ground": { "ground": 0, "hand": 8, "leg": 10, "belt": 12, "shoulder": 12, "backpack": 20 },
+    "hand": { "ground": 2, "hand": 4, "leg": 8, "belt": 8, "shoulder": 10, "backpack": 14 },
+    "leg": { "ground": 6, "hand": 4, "leg": 10, "belt": 10, "shoulder": 10, "backpack": 18 },
+    "belt": { "ground": 6, "hand": 4, "leg": 10, "belt": 0, "shoulder": 12, "backpack": 16 },
+    "shoulder": { "ground": 4, "hand": 3, "leg": 12, "belt": 10, "shoulder": 8, "backpack": 16 },
+    "backpack": { "ground": 10, "hand": 8, "leg": 16, "belt": 12, "shoulder": 14, "backpack": 0 }
+  },
+  "oppositeSideExtra": 2,
+  "supply": {
+    "rifle": 4, "pistol": 4,
+    "rifle_clip": 12, "pistol_clip": 8
+  },
+  "recruitKit": ["rifle_clip", "rifle_clip"]
+}

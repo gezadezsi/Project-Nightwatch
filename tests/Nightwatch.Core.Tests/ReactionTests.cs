@@ -7,7 +7,7 @@ public class ReactionTests
     private static Battle Start(int watcherReactions) => new(
         Maps.From(["...", "...", "...", "...", "..."]),
         [new Unit(1, Maps.Soldier(reactions: 40), new(1, 4, 0)), new Unit(2, Maps.Soldier(reactions: watcherReactions), new(1, 0, 0), Faction.Alien)],
-        Maps.Rules(), Maps.Weapons());
+        Maps.Rules(), Maps.Armory());
 
     [Fact]
     public void QuickWatcherFiresAtAMovingSoldier()

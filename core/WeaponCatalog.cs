@@ -7,7 +7,7 @@ namespace Nightwatch.Core;
 
 public sealed record FireMode(int Accuracy, int TuPercent);
 
-public sealed record Weapon(string Id, int Power, int Ammo, FireMode? Snap = null, FireMode? Aimed = null, FireMode? Auto = null);
+public sealed record Weapon(string Id, int Power, int Ammo, FireMode? Snap = null, FireMode? Aimed = null, FireMode? Auto = null, bool TwoHanded = false);
 
 public static class WeaponCatalog
 {

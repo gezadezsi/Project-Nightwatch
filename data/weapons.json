@@ -10,6 +10,7 @@
     },
     {
       "id": "rifle",
+      "twoHanded": true,
       "power": 30,
       "ammo": 20,
       "snap": { "accuracy": 60, "tuPercent": 25 },

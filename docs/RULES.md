@@ -126,7 +126,6 @@ R = \lfloor \text{Reactions} \times \text{TU}_{current} / \text{TU}_{max} \rfloo
 - Turning to fire costs 1 TU per 45 degrees (Memory).
 - A soldier stops when a new alien comes into sight (Memory).
 - A shot is aimed at a unit, not at an empty tile.
-- Reloading costs 15 TU (key L). Spare clips are not counted until the M3 inventory.
 - Alien AI: shoot what it sees (auto up to 4 tiles, aimed from 10, else snap; from more than 7 tiles first step closer), else walk to where a soldier was seen or heard, else patrol. From turn 8 aliens with no lead go looking for the squad.
 
 ## Damage, armour, wounds and recovery
@@ -183,6 +182,14 @@ Each cell shows accuracy % / TU %. Conventional and laser values are Checked aga
 **Other equipment** (Memory): hand grenade (50 HE), proximity grenade (70 HE), demolition charge (110 HE), smoke grenade, flare, stun baton, medikit, motion scanner, psi scanner, psi amplifier, guided missile launcher, stun launcher, combat drone.
 
 **To define** (Our call): item weight, grid size, price and reload TU. Suggested reload cost: 15 TU.
+
+### M3: inventory
+
+- Weights and move costs are Checked ([item weight](https://www.ufopaedia.org/index.php/Item_Weight), [inventory TU table](https://temp.ufopaedia.org/Inventory_TU_Table)). Slot and item sizes are Memory.
+- Carrying more than Strength scales TU by Strength / weight (Checked, [time units](https://www.ufopaedia.org/index.php/Time_Units)). Strength 20-40 is Memory.
+- Reload is 15 TU (Checked); what is left in the old clip is kept (Our call).
+- A two-handed weapon with the other hand full has 80% accuracy (Checked).
+- A squad with no ammunition can abort the mission, which counts as a defeat (Our call).
 
 ## Morale and psionics
 

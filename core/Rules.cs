@@ -7,10 +7,13 @@ public sealed record Range(int Min, int Max)
     public int Roll(GameRandom random) => random.Range(Min, Max);
 }
 
-public sealed record RecruitStats(Range Tu, Range Energy, Range Health, Range Reactions, Range Firing, Armour Armour, string Weapon)
+public sealed record RecruitStats(Range Tu, Range Energy, Range Health, Range Reactions, Range Firing, Armour Armour, string Weapon,
+    Range Strength, Range Bravery, Range Throwing)
 {
     public UnitType Roll(GameRandom random) => new(
-        "recruit", Tu.Roll(random), Energy.Roll(random), Health.Roll(random), Reactions.Roll(random), Firing.Roll(random), Armour, Weapon);
+        "recruit", Tu.Roll(random), Energy.Roll(random), Health.Roll(random), Reactions.Roll(random), Firing.Roll(random), Armour, Weapon,
+        // Bravery comes in steps of ten.
+        Strength.Roll(random), random.Range(Bravery.Min / 10, Bravery.Max / 10) * 10, Throwing.Roll(random));
 }
 
 /// <summary>Who takes part in a battle, read from data/units.json.</summary>
@@ -28,7 +31,7 @@ public sealed record UnitRoster(int Version, RecruitStats Recruit, List<UnitType
 public sealed record CombatRules(int Version, int KneelTu, int StandTu, int TurnTu, int ReloadTu,
     int SightRange, double EyeHeight, double KneelEyeHeight, double StandHeight, double KneelHeight, double UnitRadius,
     double KneelAccuracy, double HealthAccuracyBase, double HealthAccuracyScale, double SpreadAtZero, double SpreadAtFull,
-    int AutoShots, int ShotRange, Range Damage, Range EasedDamage, int AiAutoRange, int AiAimedRange, int AiHuntTurn, int AiEngageRange)
+    int AutoShots, int ShotRange, Range Damage, Range EasedDamage, int AiAutoRange, int AiAimedRange, int AiHuntTurn, int AiEngageRange, double OneHandAccuracy)
 {
     public static CombatRules Load(string json, string source)
     {

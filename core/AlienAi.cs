@@ -21,7 +21,7 @@ internal sealed class AlienAi(Battle battle)
         // The limit only guards against a loop that makes no progress.
         for (int action = 0; action < 60 && alien.Alive; action++)
         {
-            if (battle.AmmoOf(alien) == 0 && !battle.Reload(alien)) return;
+            if (battle.AmmoOf(alien) == 0) battle.Reload(alien);
 
             if (Target(alien) is { } target)
             {
@@ -83,7 +83,7 @@ internal sealed class AlienAi(Battle battle)
         if (path is null) return false;
 
         // Keep enough TU for a reaction shot.
-        var reserve = Shooting.Cost(alien, battle.WeaponOf(alien).Snap);
+        var reserve = battle.WeaponOf(alien)?.Snap is { } snap ? Shooting.Cost(alien, snap) : 0;
         var step = path[0];
         if (alien.Tu - step.Tu < reserve || alien.Energy < step.Energy) return false;
 
