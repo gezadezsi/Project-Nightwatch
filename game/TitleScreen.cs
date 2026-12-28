@@ -19,20 +19,42 @@ public partial class TitleScreen : Control
         column.AddThemeConstantOverride("separation", 32);
         center.AddChild(column);
 
-        // Text moves to locale/ in M0 issue 4.
-        var title = new Label { Text = "Project Nightwatch", HorizontalAlignment = HorizontalAlignment.Center };
+        var title = new Label { Text = ProjectSettings.GetSetting("application/config/name").AsString(), HorizontalAlignment = HorizontalAlignment.Center };
         title.AddThemeFontSizeOverride("font_size", 64);
         column.AddChild(title);
 
         var quit = new Button
         {
-            Text = "Quit",
             CustomMinimumSize = new Vector2(240, 56),
             SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
         };
         quit.Pressed += () => GetTree().Quit();
         column.AddChild(quit);
         quit.GrabFocus();
+
+        var language = new Button
+        {
+            CustomMinimumSize = new Vector2(240, 56),
+            SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
+        };
+        column.AddChild(language);
+        column.MoveChild(language, quit.GetIndex());
+
+        var text = GameFiles.LoadText();
+        text.Use(OS.GetLocaleLanguage());
+
+        void Refresh()
+        {
+            quit.Text = text.Text("title.quit");
+            language.Text = text.Text("title.language", text.Text("language.name"));
+        }
+
+        language.Pressed += () =>
+        {
+            text.Next();
+            Refresh();
+        };
+        Refresh();
 
         var version = new Label { Text = GameInfo.Version };
         version.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomRight, LayoutPresetMode.Minsize, 16);
