@@ -153,6 +153,25 @@ public sealed partial class Battle
         return true;
     }
 
+    public int MeleeCost(Unit unit) => unit.Type.Tu * Rules.MeleeTuPercent / 100;
+
+    /// <summary>A natural weapon against an adjacent enemy. Armour protects as against bullets.</summary>
+    public IReadOnlyList<BattleEvent> Strike(Unit unit, Unit target)
+    {
+        var events = new List<BattleEvent>();
+        if (!unit.Active || unit.Type.Melee <= 0 || !target.Active || target.Faction == unit.Faction
+            || !Adjacent(unit.Position, target.Position) || unit.Tu < MeleeCost(unit))
+            return events;
+
+        TurnTo(unit, target.Position);
+        if (unit.Tu < MeleeCost(unit)) return events;
+        unit.Tu -= MeleeCost(unit);
+        var damage = Hurt(target, unit.Type.Melee, unit.Position, Rules.BlastDamage, unit);
+        Emit(events, new Struck(unit, target, damage, !target.Alive));
+        React(unit, events);
+        return events;
+    }
+
     public int StunRodCost(Unit unit) => unit.Type.Tu * Rules.StunRodTuPercent / 100;
 
     /// <summary>Touches an adjacent enemy with a stun rod.</summary>

@@ -84,3 +84,23 @@ public class AlienTacticsTests
         Assert.False(Sight.CanSee(battle, battle.Units[0], battle.Units[1]));
     }
 }
+
+public class SkitterTests
+{
+    [Fact]
+    public void ASkitterRunsUpAndStrikes()
+    {
+        var skitter = Maps.Roster().Aliens.Single(a => a.Id == "skitter");
+        var battle = new Battle(Maps.From(Enumerable.Repeat("...", 7).ToArray()),
+            [
+                new Unit(1, Maps.Soldier(reactions: 0, health: 200), new(1, 6, 0)),
+                new Unit(2, skitter, new(1, 0, 0), Faction.Alien),
+            ],
+            Maps.Rules(), Maps.Armory(), new GameRandom(2));
+
+        var strikes = battle.EndTurn().OfType<Struck>().ToList();
+
+        Assert.True(strikes.Count > 0);
+        Assert.True(battle.Units[0].Health < 200);
+    }
+}

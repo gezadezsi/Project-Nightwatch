@@ -11,7 +11,7 @@ public enum ArmourSide { Front, Sides, Rear }
 
 /// <summary>The stats a unit starts a battle with.</summary>
 public sealed record UnitType(string Id, int Tu, int Energy, int Health, int Reactions, int Firing, Armour Armour, string Weapon,
-    int Strength = 30, int Bravery = 40, int Throwing = 60, List<string>? Kit = null);
+    int Strength = 30, int Bravery = 40, int Throwing = 60, List<string>? Kit = null, int Melee = 0);
 
 public sealed class Unit(int number, UnitType type, Position position, Faction faction = Faction.Player)
 {

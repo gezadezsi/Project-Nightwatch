@@ -36,6 +36,8 @@ public sealed record Panicked(Unit Unit, PanicKind Kind) : BattleEvent(Unit);
 
 public sealed record Stunned(Unit Unit, Unit Target, int Stun, bool Out) : BattleEvent(Unit);
 
+public sealed record Struck(Unit Unit, Unit Target, int Damage, bool Killed) : BattleEvent(Unit);
+
 public sealed record Turned(Unit Unit, Facing Facing) : BattleEvent(Unit);
 
 /// <summary>The state of one tactical battle.</summary>

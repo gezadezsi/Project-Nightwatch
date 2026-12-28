@@ -269,7 +269,7 @@
     ",,HHDDHH,,",
     ",,,,,,,,,,"
    ],
-   "extraAliens": 2
+   "extraAliens": 1
   },
   {
    "id": "destroyer",
@@ -297,7 +297,7 @@
     ",,,,,,,,,,,,,,,,,,,,",
     ",,,,,,,,,,,,,,,,,,,,"
    ],
-   "extraAliens": 4
+   "extraAliens": 3
   }
  ]
 }

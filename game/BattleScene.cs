@@ -595,6 +595,11 @@ public partial class BattleScene : Node3D
                         ShowDamage(stunned.Target, ViewOf(stunned.Target).Position, stunned.Stun, false)));
                     tween.TweenInterval(0.4);
                     break;
+                case Struck struck:
+                    tween.TweenCallback(Callable.From(() =>
+                        ShowDamage(struck.Target, ViewOf(struck.Target).Position, struck.Damage, struck.Killed)));
+                    tween.TweenInterval(0.4);
+                    break;
                 case Exploded blast:
                     tween.TweenCallback(Callable.From(() => ShowBlast(blast)));
                     tween.TweenInterval(0.7);

@@ -29,6 +29,12 @@ internal sealed class AlienAi(Battle battle)
             var hurt = alien.Health * 100 <= alien.Type.Health * battle.Rules.AiRetreatHealthPercent
                 && battle.Turn < battle.Rules.AiHuntTurn;
             var seen = Seen(alien);
+            if (alien.Type.Melee > 0)
+            {
+                if (!Charge(alien, seen, events)) break;
+                continue;
+            }
+
             if (seen.Count > 0)
             {
                 if (ThrowGrenade(alien, seen, events)) continue;
@@ -51,6 +57,19 @@ internal sealed class AlienAi(Battle battle)
         var seen = battle.Units.Where(u => u.Faction == Faction.Player && Sight.CanSee(battle, alien, u)).ToList();
         foreach (var soldier in seen) Notice(soldier);
         return seen.OrderBy(u => Distance(alien.Position, u.Position)).ToList();
+    }
+
+    /// <summary>Claws first: strike whoever is in reach, else run at them.</summary>
+    private bool Charge(Unit alien, List<Unit> seen, List<BattleEvent> events)
+    {
+        var prey = battle.Units.FirstOrDefault(u => u.Faction != alien.Faction && u.Active
+            && u.Position.Level == alien.Position.Level && Distance(alien.Position, u.Position) == 1);
+        if (prey is null) return Advance(alien, events, reserve: false);
+
+        Notice(prey);
+        var struck = battle.Strike(alien, prey);
+        events.AddRange(struck);
+        return struck.Count > 0;
     }
 
     /// <summary>Throws at a bunch of soldiers, if no alien stands near them.</summary>
@@ -150,7 +169,7 @@ internal sealed class AlienAi(Battle battle)
     }
 
     /// <summary>One step towards something of interest. False when the alien is done.</summary>
-    private bool Advance(Unit alien, List<BattleEvent> events)
+    private bool Advance(Unit alien, List<BattleEvent> events, bool reserve = true)
     {
         // After a long battle the aliens go looking, so it always ends.
         if (battle.Turn >= battle.Rules.AiHuntTurn && _known.Count == 0)
@@ -169,9 +188,9 @@ internal sealed class AlienAi(Battle battle)
         if (path is null) return false;
 
         // Keep enough TU for a reaction shot.
-        var reserve = battle.WeaponOf(alien)?.Snap is { } snap ? Shooting.Cost(alien, snap) : 0;
+        var kept = reserve && battle.WeaponOf(alien)?.Snap is { } snap ? Shooting.Cost(alien, snap) : 0;
         var step = path[0];
-        if (alien.Tu - step.Tu < reserve || alien.Energy < step.Energy) return false;
+        if (alien.Tu - step.Tu < kept || alien.Energy < step.Energy) return false;
 
         var moved = battle.Move(alien, step.To);
         events.AddRange(moved);
