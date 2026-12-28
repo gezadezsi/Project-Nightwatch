@@ -24,6 +24,10 @@ A single-player, turn-based strategy game for personal use: bases, a world map a
 dotnet test tests/Nightwatch.Core.Tests
 ```
 
-## Windows build
+## Builds
 
-Every pull request builds one. Open the run under the Actions tab, download `ProjectNightwatch-windows`, unzip it all and start `ProjectNightwatch.exe`.
+Every pull request builds Windows, Linux and macOS. Open the run under the Actions tab and download the one you want.
+
+- **Windows:** unzip it all and start `ProjectNightwatch.exe`.
+- **Linux:** unzip, then `tar -xzf ProjectNightwatch-linux.tar.gz` and start `ProjectNightwatch.x86_64`.
+- **macOS:** unzip down to `Project Nightwatch.app`. The app is not notarized, so the first start needs Control-click, then Open (on newer systems: System Settings, Privacy & Security, Open Anyway).
