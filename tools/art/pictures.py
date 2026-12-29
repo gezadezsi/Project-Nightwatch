@@ -1,5 +1,5 @@
 """Renders the pictures the menus use into game/assets/ui. Run after models.py:
-python3 tools/art/pictures.py [icons portraits facilities craft title skin]"""
+python3 tools/art/pictures.py [icons portraits facilities craft skin]"""
 import os, sys, subprocess
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -243,67 +243,6 @@ def craft():
         view((0, 0, 0), 34, 48, scale=6.4); light(45, -20, 4); light(20, 150, 2.5, "7fb0ff")
         shoot("craft_" + name)
 
-# ---------------------------------------------------------------- the picture behind the title
-def title():
-    M = studio(1600, 900, 96, film=False, sky="394a66", strength=.9)
-    R.seed(23)
-    ground = mat("tground", ["2c351d", "46492a", "5c5234", "6e6040"], .5, .97, .7, coords="World")
-    bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=120, y_segments=120, size=40)
-    for v in bm.verts: v.co.z = noise.noise(v.co * .22) * .25 - .06
-    mesh_obj("ground", bm, ground, smooth=True)
-    blade = [mat("tg%d" % i, c, 5, .9) for i, c in enumerate(("4d5a2a", "6e6c38", "39461f"))]
-    meshes = []
-    for m in blade:
-        bm = bmesh.new()
-        for i in range(14):
-            a = R.uniform(0, 6.3); r = R.uniform(0, .1); h = R.uniform(.08, .22)
-            base = V(math.cos(a) * r, math.sin(a) * r, 0); side = V(-math.sin(a), math.cos(a), 0) * .01
-            bm.faces.new([bm.verts.new(base - side), bm.verts.new(base + side), bm.verts.new(base + V(math.cos(a) * h * .5, math.sin(a) * h * .5, h))])
-        me = bpy.data.meshes.new("tuft"); bm.to_mesh(me); bm.free(); me.materials.append(m); meshes.append(me)
-    for _ in range(3000):
-        o = link(bpy.data.objects.new("t", R.choice(meshes))); o.location = (R.uniform(-10, 9), R.uniform(-9, 9), -.03)
-        o.rotation_euler.z = R.uniform(0, 6.3); o.scale = (R.uniform(.7, 1.4),) * 3
-    def figure(make, J, at, yaw, weapon=None):
-        before = set(bpy.data.objects)
-        make(M, J)
-        if weapon: load(weapon, frame_of(J, "gun"))
-        place = Matrix.Translation(V(*at)) @ Matrix.Rotation(yaw, 4, "Z")
-        bpy.context.view_layer.update()
-        for o in [o for o in bpy.data.objects if o not in before and o.parent is None]:
-            o.matrix_world = place @ o.matrix_world
-    # Yaw turns the figure from facing the camera (-Y); the squad looks right and into the distance.
-    figure(SOLDIERS["soldier"], aim("rifle", True), (-1.0, -1.3, 0), 2.1, "rifle")
-    figure(SOLDIERS["soldier_b"], aim("rifle", False), (-2.5, -.2, 0), 1.95, "rifle")
-    figure(SOLDIERS["soldier_d"], stand("rifle"), (-3.7, 1.5, 0), 1.4, "rifle")
-    figure(armoured, walk("rifle", .2), (-.9, 1.3, 0), 2.2, "laser_rifle")
-    figure(wisp_commander, stand("pistol"), (3.0, 3.2, 0), -.75, "plasma_pistol")
-    figure(carapace_leader, aim("pistol", False), (4.15, 2.5, 0), -1.1, "plasma_pistol")
-    figure(wisp, walk("pistol", .7), (1.7, 4.4, 0), -.5, "plasma_pistol")
-    before = set(bpy.data.objects); skitter_parts(bug(.55, .1))
-    for o in [o for o in bpy.data.objects if o not in before]:
-        o.matrix_world = Matrix.Translation(V(2.6, .5, 0)) @ Matrix.Rotation(-1.0, 4, "Z") @ o.matrix_world
-    # The downed saucer they came in.
-    g = empty((2.6, 9.5, .5), 0); g.rotation_euler = (math.radians(12), math.radians(-10), 0)
-    hull = mat("uhull", ["5f6670", "737b85", "454649"], 1.3, .32, .15, .85, stops=[0.0, 0.47, 0.64])
-    glow = mat("tglow", "39ffc0", 2, .3)
-    b = glow.node_tree.nodes["Principled BSDF"]; b.inputs["Emission Color"].default_value = lin("20ffb0"); b.inputs["Emission Strength"].default_value = 9
-    ball((0, 0, .2), 3.6, hull, g, (1, 1, .28), 6); ball((0, 0, 1.15), 1.25, mat("udark", "22262d", 4, .3, .1, .8), g, (1, 1, .65), 5)
-    for k in range(20):
-        a = k * .314; ball((math.cos(a) * 3.62, math.sin(a) * 3.62, .2), .17, glow, g)
-    lamp = bpy.data.lights.new("under", "POINT"); lamp.energy = 500; lamp.color = lin("20ffb0")[:3]
-    link(bpy.data.objects.new("under", lamp)).location = (2.6, 7.0, .7)
-    fire = bpy.data.lights.new("fire", "POINT"); fire.energy = 260; fire.color = lin("ff8a30")[:3]
-    link(bpy.data.objects.new("fire", fire)).location = (-4.5, 5.0, 1.2)
-    for p, s in (((-8.5, 8), 5.2), ((-6, 11), 6), ((-10, 4), 4.6), ((8.5, 10), 5.4), ((9.5, 5), 4.4), ((-2.5, 14), 6), ((5, 15), 5.5), ((-12, 12), 5), ((12, 13), 6), ((-7, 1.5), 3.6)):
-        props.pine(p, s)
-    for p, r in (((-4.8, -1.5), .5), ((5.6, -.8), .6), ((.6, 3.0), .25)): props.rock((p[0], p[1], r * .2), r)
-    light(16, -58, 3.4, "ffb878"); light(35, 140, 1.8, "6f98ff")
-    view((-.95, 2.2, 1.0), 13, -4, lens=42, dist=13)
-    # A photograph is far smaller as JPEG.
-    r = bpy.context.scene.render
-    r.image_settings.file_format = "JPEG"; r.image_settings.quality = 90
-    r.filepath = os.path.join(UI, "title.jpg"); bpy.ops.render.render(write_still=True)
-
 # ---------------------------------------------------------------- panels and buttons
 def skin():
     """Nine-patch pictures: a painted metal plate with a bevelled edge and a screw in each corner."""
@@ -339,6 +278,6 @@ def skin():
 
 if __name__ == "__main__":
     os.makedirs(UI, exist_ok=True)
-    jobs = {"icons": icons, "portraits": portraits, "facilities": facilities, "craft": craft, "title": title, "skin": skin}
+    jobs = {"icons": icons, "portraits": portraits, "facilities": facilities, "craft": craft, "skin": skin}
     for name in sys.argv[1:] or jobs:
         jobs[name]()
