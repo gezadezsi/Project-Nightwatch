@@ -4,14 +4,14 @@ using Nightwatch.Core;
 
 namespace Nightwatch.Game;
 
-/// <summary>Draws the tile map with placeholder shapes, one node per level.</summary>
+/// <summary>Draws the tile map as a toy brick model, one node per level.</summary>
 public partial class MapView : Node3D
 {
     public const float TileSize = 2f;
     public const float LevelHeight = 2.4f;
 
     private readonly List<Node3D> _levels = new();
-    private readonly Dictionary<string, StandardMaterial3D> _materials = new();
+    private readonly Dictionary<(string, int), ArrayMesh> _meshes = new();
 
     private readonly Dictionary<Position, (Node3D Tile, Node3D? Hidden)> _tiles = new();
     private StandardMaterial3D? _shade;
@@ -43,7 +43,7 @@ public partial class MapView : Node3D
                     {
                         hidden = new Node3D();
                         node.AddChild(hidden);
-                        Box(hidden, "05070f", new Vector3(TileSize - 0.05f, 0.2f, TileSize - 0.05f), ToWorld(p) + new Vector3(0, -0.1f, 0));
+                        hidden.AddChild(Bricks.One("plate-4x4", "05070f", ToWorld(p) + new Vector3(0, -Bricks.Plate, 0)));
                     }
 
                     _tiles[p] = (tile, hidden);
@@ -94,63 +94,80 @@ public partial class MapView : Node3D
 
     private void AddTile(Node3D parent, string id, Vector3 at)
     {
-        var (ground, height) = id switch
-        {
-            "rough" => ("7d8a45", 0.2f),
-            "brush" => ("3f7d3a", 0.2f),
-            "floor" or "door" or "landing" or "stairs" or "rubble" => ("a98f6b", 0.2f),
-            "lift" => ("5a6e8c", 0.2f),
-            "deck" => ("566480", 0.2f),
-            "water" => ("2c5f8a", 0.2f),
-            "tree" => ("7d8a45", 0.2f),
-            "pavement" => ("77797f", 0.2f),
-            _ => ("8d8f99", 0.2f),
-        };
+        // Neighbouring tiles differ a little, which shows the grid.
+        var variant = (Mathf.RoundToInt(at.X / TileSize) + Mathf.RoundToInt(at.Z / TileSize)) & 1;
+        if (!_meshes.TryGetValue((id, variant), out var mesh))
+            _meshes[(id, variant)] = mesh = Bricks.Join(Tile(id, variant));
+        parent.AddChild(new MeshInstance3D { Mesh = mesh, Position = at });
+    }
 
-        // A small gap between tiles shows the grid.
-        Box(parent, ground, new Vector3(TileSize - 0.05f, height, TileSize - 0.05f), at + new Vector3(0, -height / 2, 0));
+    /// <summary>The bricks of one tile, around its middle with the walking surface at height 0.</summary>
+    private static IEnumerable<Bricks.Part> Tile(string id, int variant)
+    {
+        var ground = id switch
+        {
+            "rough" or "tree" => variant == 0 ? "4f8a34" : "487f2f",
+            "brush" => variant == 0 ? "2e7a38" : "296f32",
+            "floor" or "door" or "landing" or "stairs" or "rubble" => variant == 0 ? "c99a62" : "bd8e57",
+            "lift" => "4f77b5",
+            "deck" => variant == 0 ? "59688c" : "505f82",
+            "water" => variant == 0 ? "1f6fc4" : "1b66b8",
+            "pavement" => variant == 0 ? "8d9099" : "83868f",
+            _ => variant == 0 ? "878a94" : "7e818b",
+        };
+        yield return new Bricks.Part("plate-4x4", ground, new Vector3(0, -Bricks.Plate, 0));
 
         switch (id)
         {
             case "wall":
-                Box(parent, "c9c3b4", new Vector3(TileSize, LevelHeight - 0.2f, TileSize), at + new Vector3(0, (LevelHeight - 0.2f) / 2, 0));
+                foreach (var part in Block(3, "b33a2a", "8f2c20", "d8d2c2")) yield return part;
                 break;
             case "hull":
-                Box(parent, "6f86a8", new Vector3(TileSize, LevelHeight - 0.5f, TileSize), at + new Vector3(0, (LevelHeight - 0.5f) / 2, 0));
+                foreach (var part in Block(2, "7d93bd", "677ba6", "59688c")) yield return part;
                 break;
             case "tree":
-                Box(parent, "6a4a2c", new Vector3(0.4f, 1.0f, 0.4f), at + new Vector3(0, 0.5f, 0));
-                Box(parent, "2e5e2b", new Vector3(1.5f, 1.1f, 1.5f), at + new Vector3(0, 1.45f, 0));
+                for (int i = 0; i < 2; i++)
+                    yield return new Bricks.Part("brick-2x2", "7a4a26", new Vector3(0, i * Bricks.Brick, 0));
+                // Two layers of leaves, the upper one smaller.
+                foreach (var x in new[] { -0.5f, 0.5f })
+                    foreach (var z in new[] { -0.5f, 0.5f })
+                        yield return new Bricks.Part("brick-2x2", "1f7a3d", new Vector3(x * 0.9f, 1.2f, z * 0.9f));
+                yield return new Bricks.Part("brick-2x2", "2c9a4c", new Vector3(0, 1.8f, 0));
                 break;
             case "door":
-                Box(parent, "8a5a2b", new Vector3(TileSize - 0.3f, 0.12f, TileSize - 0.3f), at + new Vector3(0, 0.02f, 0));
+                yield return new Bricks.Part("plate-2x2", "8a4b22", new Vector3(-0.4f, 0, 0));
+                yield return new Bricks.Part("plate-2x2", "8a4b22", new Vector3(0.4f, 0, 0));
                 break;
             case "rubble":
-                Box(parent, "8f897c", new Vector3(0.6f, 0.35f, 0.5f), at + new Vector3(-0.4f, 0.17f, 0.3f));
-                Box(parent, "a39d8f", new Vector3(0.45f, 0.25f, 0.45f), at + new Vector3(0.45f, 0.12f, -0.35f));
+                yield return new Bricks.Part("brick-1x2", "9b968a", new Vector3(-0.4f, 0, 0.3f), 25);
+                yield return new Bricks.Part("brick-1x1", "c8412f", new Vector3(0.45f, 0, -0.35f), 50);
+                yield return new Bricks.Part("plate-2x2", "d8d2c2", new Vector3(0.3f, 0, 0.45f), 70);
+                yield return new Bricks.Part("plate-1x1-round", "9b968a", new Vector3(-0.35f, 0, -0.5f));
                 break;
             case "brush":
-                Box(parent, "2f6b30", new Vector3(0.7f, 0.5f, 0.7f), at + new Vector3(0.3f, 0.25f, -0.3f));
+                yield return new Bricks.Part("brick-1x1", "1f7a3d", new Vector3(0.25f, 0, -0.25f));
+                yield return new Bricks.Part("brick-1x1", "1f7a3d", new Vector3(0.75f, 0, -0.25f));
+                yield return new Bricks.Part("brick-1x1", "2c9a4c", new Vector3(0.5f, Bricks.Brick, -0.25f));
+                yield return new Bricks.Part("plate-1x1-round", variant == 0 ? "ffd21f" : "e8405a", new Vector3(-0.5f, 0, 0.5f));
                 break;
             case "stairs":
                 for (int step = 0; step < 4; step++)
-                {
-                    float rise = (step + 1) * LevelHeight / 5;
-                    Box(parent, "6f5a3e", new Vector3(TileSize * 0.6f, rise, TileSize / 4), at + new Vector3(0, rise / 2, TileSize * (0.375f - step * 0.25f)));
-                }
+                    for (int brick = 0; brick <= step; brick++)
+                        yield return new Bricks.Part("brick-2x2", "8a6a43", new Vector3(0, brick * Bricks.Brick, TileSize * (0.375f - step * 0.25f)));
                 break;
         }
     }
 
-    private void Box(Node3D parent, string color, Vector3 size, Vector3 at)
+    /// <summary>A solid tile: rows of long bricks, turned every other row, capped with two plates.</summary>
+    /// <remarks>Every other row is a shade darker, so the courses can be told apart.</remarks>
+    private static IEnumerable<Bricks.Part> Block(int rows, string colour, string darker, string cap)
     {
-        if (!_materials.TryGetValue(color, out var material))
-            _materials[color] = material = new StandardMaterial3D { AlbedoColor = new Color(color), Roughness = 0.9f };
-
-        parent.AddChild(new MeshInstance3D
-        {
-            Mesh = new BoxMesh { Size = size, Material = material },
-            Position = at,
-        });
+        for (int row = 0; row < rows; row++)
+            foreach (var side in new[] { -0.5f, 0.5f })
+                yield return row % 2 == 0
+                    ? new Bricks.Part("brick-2x4", darker, new Vector3(0, row * Bricks.Brick, side))
+                    : new Bricks.Part("brick-2x4", colour, new Vector3(side, row * Bricks.Brick, 0), 90);
+        for (int plate = 0; plate < 2; plate++)
+            yield return new Bricks.Part("plate-4x4", cap, new Vector3(0, rows * Bricks.Brick + plate * Bricks.Plate, 0));
     }
 }
