@@ -12,7 +12,27 @@ public sealed partial class Campaign
     public IEnumerable<SoldierState> Fit => State.Soldiers.Where(s => s.WoundedDays == 0);
 
     /// <summary>Who goes if a squad is sent now.</summary>
-    public IReadOnlyList<int> Squad => Fit.Where(s => !s.Reserve).Take(Rules.Personnel.MaxSquad).Select(s => s.Number).ToList();
+    public IReadOnlyList<int> Squad => Fit.Where(s => !s.Reserve).Take(SoldierPlaces).Select(s => s.Number).ToList();
+
+    /// <summary>The vehicles that will go: those marked that are still in the stores.</summary>
+    public IReadOnlyList<string> VehiclesGoing => State.Vehicles.GroupBy(v => v)
+        .SelectMany(g => g.Take(Stock(g.Key))).Take(Rules.Vehicles.Max).ToList();
+
+    /// <summary>Places left for soldiers once the vehicles are aboard.</summary>
+    public int SoldierPlaces => Rules.Personnel.MaxSquad - VehiclesGoing.Count * Rules.Vehicles.Places;
+
+    public int VehiclesMarked(string id) => VehiclesGoing.Count(v => v == id);
+
+    /// <summary>Marks one more vehicle of this kind to go, or one fewer.</summary>
+    public bool TakeVehicle(string id, int change)
+    {
+        var going = VehiclesGoing.ToList();
+        if (change > 0 && (going.Count >= Rules.Vehicles.Max || going.Count(v => v == id) >= Stock(id))) return false;
+        if (change > 0) going.Add(id);
+        else if (!going.Remove(id)) return false;
+        State.Vehicles = going;
+        return true;
+    }
 
     /// <summary>
     /// Sends soldiers to a reported mission. They take what they took last time, as far as the stores allow;
@@ -21,13 +41,16 @@ public sealed partial class Campaign
     public Battle? Deploy(Offer offer, IReadOnlyList<int> numbers, MissionBook book, string terrainJson, UnitRoster roster,
         CombatRules combat, Armory armory)
     {
+        var vehicles = VehiclesGoing.ToList();
         var squad = numbers.Distinct().Select(n => Fit.FirstOrDefault(s => s.Number == n)).OfType<SoldierState>()
-            .Take(Rules.Personnel.MaxSquad).ToList();
+            .Take(SoldierPlaces).ToList();
         if (State.Out is not null || squad.Count == 0 || !State.Offers.Contains(offer)) return null;
-        var threat = ThreatFor(offer.Mission);
+        var threat = ThreatFor(offer.Mission, combat);
 
         var types = squad.Select(s => new UnitType("soldier", s.Tu, s.Energy, s.Health, s.Reactions, s.Firing, Rules.Armour[s.Armour], "",
-            s.Strength, s.Bravery, s.Throwing, [], 0, s.PsiSkill, s.PsiStrength)).ToList();
+            s.Strength, s.Bravery, s.Throwing, [], 0, s.PsiSkill, s.PsiStrength))
+            .Concat(vehicles.Select(id => roster.Vehicles!.First(v => v.Id == Rules.Vehicles.Types.First(t => t.Id == id).Unit)))
+            .ToList();
         var supply = State.Stores.Where(s => armory.Items.Items.Any(i => i.Id == s.Key)).ToDictionary(s => s.Key, s => s.Value);
         var locked = Rules.Goods.Where(g => g.Alien && !State.Researched.Contains(g.Id)).Select(g => g.Id).ToHashSet();
 
@@ -40,7 +63,13 @@ public sealed partial class Campaign
             Equip(battle, battle.Units[i], squad[i]);
 
         State.Offers.Remove(offer);
-        State.Out = new Deployment { Offer = offer, Soldiers = squad.Select(s => s.Number).ToList() };
+        State.Out = new Deployment
+        {
+            Offer = offer,
+            Soldiers = squad.Select(s => s.Number).ToList(),
+            // Only those that found a place to start.
+            Vehicles = vehicles.Take(battle.Units.Count(u => u.Faction == Faction.Player) - squad.Count).ToList(),
+        };
         return battle;
     }
 
@@ -91,6 +120,22 @@ public sealed partial class Campaign
         foreach (var craft in State.Craft.Where(c => c.Status == CraftStatus.Waiting)) craft.Status = CraftStatus.Returning;
     }
 
+    /// <summary>
+    /// What an alien craft or base held. A crash burns half the fuel, and each of the other things comes
+    /// through only by chance.
+    /// </summary>
+    private void Salvage(string mission, string? craft, Dictionary<string, int> loot)
+    {
+        var source = mission == "alien_base" ? "installation" : mission is "base_defence" or "final" ? "" : craft ?? "";
+        foreach (var (id, held) in Rules.Salvage.GetValueOrDefault(source) ?? new())
+        {
+            var count = held;
+            if (mission == "crashed")
+                count = id == Fuel ? held / 2 : Enumerable.Range(0, held).Count(_ => _random.Range(1, 100) <= Rules.CrashSurvivalPercent);
+            if (count > 0) loot[id] = loot.GetValueOrDefault(id) + count;
+        }
+    }
+
     /// <summary>The stunned go home in a containment cell, if there is one.</summary>
     private void TakeCaptives(Battle battle, Dictionary<string, int> loot)
     {
@@ -98,7 +143,8 @@ public sealed partial class Campaign
         foreach (var alien in battle.Units.Where(u => u.Faction == Faction.Alien && u.Alive && !u.Active))
         {
             if (Captives >= Rules.Escalation.CaptiveSpace) return;
-            var rank = alien.Type.Id.EndsWith("_commander") ? "commander" : alien.Type.Id.EndsWith("_leader") ? "leader" : "soldier";
+            var rank = alien.Type.Id.EndsWith("_commander") ? "commander" : alien.Type.Id.EndsWith("_leader") ? "leader"
+                : alien.Type.Id.EndsWith("_navigator") ? "navigator" : "soldier";
             Store($"captive_{rank}", 1);
             loot[$"captive_{rank}"] = loot.GetValueOrDefault($"captive_{rank}") + 1;
         }
@@ -143,6 +189,11 @@ public sealed partial class Campaign
             soldier.Bravery = Math.Min(100, soldier.Bravery + (_random.Range(1, 100) <= 20 ? 10 : 0));
         }
 
+        // Vehicles stay in the stores while they are away; a wreck is struck off.
+        for (int i = 0; i < squad.Vehicles.Count; i++)
+            if (!Returns(soldiers[squad.Soldiers.Count + i]))
+                Store(squad.Vehicles[i], -1);
+
         // The stores that went along are replaced by what came back.
         foreach (var id in State.Stores.Keys.Where(id => battle.Armory.Items.Items.Any(i => i.Id == id)).ToList())
             State.Stores.Remove(id);
@@ -162,6 +213,7 @@ public sealed partial class Campaign
             var alloys = Rules.Alloys.GetValueOrDefault(squad.Offer.Mission is "base_defence" or "alien_base" or "final" ? "" : battle.Craft ?? "");
             if (squad.Offer.Mission == "crashed") alloys = alloys * Rules.CrashedAlloyPercent / 100;
             if (alloys > 0) loot["alien_alloys"] = alloys;
+            Salvage(squad.Offer.Mission, battle.Craft, loot);
             foreach (var (id, count) in loot) Store(id, count);
         }
 

@@ -6,9 +6,11 @@ namespace Nightwatch.Core;
 
 public sealed record Country(string Id, double Lat, double Lon, double Radius, List<int> Funding);
 
-public sealed record CraftType(string Id, int Speed, int Hull, int Price, int Monthly, int Pods, int Seats);
+/// <summary>Without a price a craft cannot be bought, only built. The last mission needs the flagship.</summary>
+public sealed record CraftType(string Id, int Speed, int Hull, int Price, int Monthly, int Pods, int Seats, bool Flagship = false);
 
-public sealed record CraftWeapon(string Id, int Damage, int Range, int Accuracy, int Reload, int Shots);
+/// <summary>Item is the stores good the weapon is made of, and Ammo the good each shot uses up.</summary>
+public sealed record CraftWeapon(string Id, int Damage, int Range, int Accuracy, int Reload, int Shots, string? Item = null, string? Ammo = null);
 
 public sealed record UfoType(string Id, int Speed, int Power, int Range, int Hull, double Size, int Downed, int Destroyed, int Activity);
 

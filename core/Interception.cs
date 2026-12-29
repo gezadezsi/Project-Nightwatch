@@ -13,10 +13,12 @@ public sealed partial class Campaign
             Craft = craft.Number,
             Ufo = ufo.Number,
             Distance = World.InterceptKm,
-            Shots = craft.Pods.Select(p => World.Weapon(p).Shots).ToList(),
+            Shots = craft.Pods.Select(p => Loaded(World.Weapon(p))).ToList(),
             Cooldown = craft.Pods.Select(_ => 0).ToList(),
         };
     }
+
+    private int Loaded(CraftWeapon weapon) => weapon.Ammo is null ? weapon.Shots : Math.Min(weapon.Shots, Stock(weapon.Ammo));
 
     public CraftState FightCraft => State.Craft.First(c => c.Number == State.Fight!.Craft);
     public UfoState FightUfo => UfoNumbered(State.Fight!.Ufo)!;
@@ -55,6 +57,17 @@ public sealed partial class Campaign
             if (fight.Cooldown[i] > 0) fight.Cooldown[i]--;
             if (fight.Mode is CombatMode.BreakOff or CombatMode.Standoff || fight.Cooldown[i] > 0 || fight.Shots[i] <= 0 || fight.Distance > weapon.Range)
                 continue;
+
+            if (weapon.Ammo is { } ammo)
+            {
+                if (Stock(ammo) <= 0)
+                {
+                    fight.Shots[i] = 0;
+                    continue;
+                }
+
+                Store(ammo, -1);
+            }
 
             fight.Shots[i]--;
             // Missiles come slower from a careful pilot.

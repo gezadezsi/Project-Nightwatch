@@ -16,14 +16,8 @@
   "spreadAtFull": 1.7,
   "autoShots": 3,
   "shotRange": 60,
-  "damage": {
-    "min": 0,
-    "max": 200
-  },
-  "easedDamage": {
-    "min": 50,
-    "max": 150
-  },
+  "damage": {"min": 0, "max": 200},
+  "easedDamage": {"min": 50, "max": 150},
   "aiAutoRange": 4,
   "aiAimedRange": 10,
   "aiHuntTurn": 12,
@@ -38,30 +32,15 @@
   "arcPerTile": 0.2,
   "maxArc": 1.5,
   "blastFalloff": 10,
-  "blastDamage": {
-    "min": 50,
-    "max": 150
-  },
+  "blastDamage": {"min": 50, "max": 150},
   "blastTerrainPercent": 50,
-  "bulletTerrainPercent": {
-    "min": 25,
-    "max": 75
-  },
+  "bulletTerrainPercent": {"min": 25, "max": 75},
   "smokeRadius": 3,
-  "smokeTurns": {
-    "min": 15,
-    "max": 20
-  },
-  "fireTurns": {
-    "min": 2,
-    "max": 5
-  },
+  "smokeTurns": {"min": 15, "max": 20},
+  "fireTurns": {"min": 2, "max": 5},
   "fireChancePercent": 10,
   "fireSpreadPercent": 10,
-  "fireDamage": {
-    "min": 5,
-    "max": 10
-  },
+  "fireDamage": {"min": 5, "max": 10},
   "smokeSightLimit": 4,
   "firePathPenalty": 40,
   "sureWoundDamage": 11,
@@ -73,10 +52,7 @@
   "enemyDeathMorale": 10,
   "killerMorale": 20,
   "stunRecovery": 1,
-  "smokeStun": {
-    "min": 1,
-    "max": 3
-  },
+  "smokeStun": {"min": 1, "max": 3},
   "panicRecovery": 15,
   "fleeDistance": 6,
   "medikitTu": 10,
@@ -100,5 +76,12 @@
   "psiTuPercent": 25,
   "psiPanicMorale": 40,
   "psiRoll": 55,
-  "psiDistancePenalty": 2
+  "psiDistancePenalty": 2,
+  "guidedRange": 40,
+  "scannerTuPercent": 25,
+  "scannerRange": 20,
+  "probeTuPercent": 50,
+  "flyTu": 4,
+  "aliensRifleMonth": 1,
+  "aliensHeavyMonth": 3
 }

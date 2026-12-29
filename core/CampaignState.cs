@@ -100,6 +100,9 @@ public sealed class Deployment
 
     /// <summary>Soldier numbers in the order of the battle's units.</summary>
     public List<int> Soldiers { get; set; } = new();
+
+    /// <summary>Vehicle ids, in the order of the units after the soldiers.</summary>
+    public List<string> Vehicles { get; set; } = new();
 }
 
 public sealed class CampaignState
@@ -145,4 +148,7 @@ public sealed class CampaignState
     public List<Job> Jobs { get; set; } = new();
     public List<Offer> Offers { get; set; } = new();
     public Deployment? Out { get; set; }
+
+    /// <summary>The vehicles that go along on missions, one entry for each.</summary>
+    public List<string> Vehicles { get; set; } = new();
 }

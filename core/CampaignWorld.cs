@@ -46,7 +46,8 @@ public sealed partial class Campaign
 
     public int HangarSpace => State.Facilities.Count(f => f.DaysLeft == 0 && f.Id == "hangar");
 
-    public bool CanBuyCraft(string type) => State.Money >= World.Craft(type).Price && State.Craft.Count < HangarSpace;
+    public bool CanBuyCraft(string type) => World.Craft(type).Price > 0 && State.Money >= World.Craft(type).Price
+        && State.Craft.Count + CraftOnOrder < HangarSpace;
 
     public bool BuyCraft(string type)
     {
@@ -56,14 +57,32 @@ public sealed partial class Campaign
         return true;
     }
 
-    /// <summary>Swaps what hangs on a pod while the craft is at home.</summary>
+    /// <summary>
+    /// Swaps what hangs on a pod while the craft is at home, for the next weapon there is one of. Weapons of
+    /// our own making come out of the stores and go back there.
+    /// </summary>
     public bool NextWeapon(CraftState craft, int pod)
     {
         if (craft.Status != CraftStatus.Home || pod >= craft.Pods.Count) return false;
         var at = World.Weapons.FindIndex(w => w.Id == craft.Pods[pod]);
-        craft.Pods[pod] = World.Weapons[(at + 1) % World.Weapons.Count].Id;
-        return true;
+        var old = World.Weapons[at];
+        for (int step = 1; step < World.Weapons.Count; step++)
+        {
+            var next = World.Weapons[(at + step) % World.Weapons.Count];
+            if (next.Item is not null && Stock(next.Item) <= 0) continue;
+            if (old.Item is not null) Store(old.Item, 1);
+            if (next.Item is not null) Store(next.Item, -1);
+            craft.Pods[pod] = next.Id;
+            return true;
+        }
+
+        return false;
     }
+
+    /// <summary>The alien fuel that the craft of our own building burn.</summary>
+    public const string Fuel = "umbrite";
+
+    public int FuelFor(string craft) => Rules.CraftFuel.GetValueOrDefault(craft);
 
     // ---- Time ----
 
@@ -300,14 +319,17 @@ public sealed partial class Campaign
     public bool CanSend(CraftState craft, UfoState ufo)
     {
         if (!ufo.Detected || craft.Turnaround > 0 || craft.Status == CraftStatus.Waiting) return false;
+        // Fuel is taken on leaving the hangar.
+        if (craft.Status == CraftStatus.Home && Stock(Fuel) < FuelFor(craft.Type)) return false;
         var type = World.Craft(craft.Type);
-        if (type.Seats > 0) return Squad.Count > 0 && State.Offers.Any(o => o.Ufo == ufo.Number);
-        return ufo.Status == UfoStatus.Flying && craft.Damage < type.Hull / 2;
+        if (type.Pods > 0 && ufo.Status == UfoStatus.Flying) return craft.Damage < type.Hull / 2;
+        return type.Seats > 0 && Squad.Count > 0 && State.Offers.Any(o => o.Ufo == ufo.Number);
     }
 
     public bool Send(CraftState craft, UfoState ufo)
     {
         if (!CanSend(craft, ufo)) return false;
+        if (craft.Status == CraftStatus.Home) Store(Fuel, -FuelFor(craft.Type));
         craft.Status = CraftStatus.Out;
         craft.Target = ufo.Number;
         return true;
@@ -348,7 +370,7 @@ public sealed partial class Campaign
 
             craft.At = craft.At.Toward(ufo.At, type.Speed / 60.0);
             var distance = craft.At.DistanceTo(ufo.At);
-            if (type.Seats > 0)
+            if (type.Seats > 0 && !(type.Pods > 0 && ufo.Status == UfoStatus.Flying))
             {
                 if (distance > 1) continue;
                 if (State.Offers.Any(o => o.Ufo == ufo.Number))

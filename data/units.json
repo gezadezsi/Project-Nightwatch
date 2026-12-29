@@ -1,44 +1,16 @@
 {
   "version": 2,
   "recruit": {
-    "tu": {
-      "min": 50,
-      "max": 60
-    },
-    "energy": {
-      "min": 40,
-      "max": 70
-    },
-    "health": {
-      "min": 25,
-      "max": 40
-    },
-    "reactions": {
-      "min": 30,
-      "max": 60
-    },
-    "firing": {
-      "min": 40,
-      "max": 70
-    },
-    "armour": {
-      "front": 12,
-      "sides": 8,
-      "rear": 5
-    },
+    "tu": {"min": 50, "max": 60},
+    "energy": {"min": 40, "max": 70},
+    "health": {"min": 25, "max": 40},
+    "reactions": {"min": 30, "max": 60},
+    "firing": {"min": 40, "max": 70},
+    "armour": {"front": 12, "sides": 8, "rear": 5},
     "weapon": "rifle",
-    "strength": {
-      "min": 20,
-      "max": 40
-    },
-    "bravery": {
-      "min": 10,
-      "max": 60
-    },
-    "throwing": {
-      "min": 50,
-      "max": 80
-    }
+    "strength": {"min": 20, "max": 40},
+    "bravery": {"min": 10, "max": 60},
+    "throwing": {"min": 50, "max": 80}
   },
   "aliens": [
     {
@@ -48,20 +20,12 @@
       "health": 30,
       "reactions": 63,
       "firing": 52,
-      "armour": {
-        "front": 4,
-        "sides": 3,
-        "rear": 2
-      },
+      "armour": {"front": 4, "sides": 3, "rear": 2},
       "weapon": "plasma_pistol",
       "strength": 30,
       "bravery": 80,
       "throwing": 58,
-      "kit": [
-        "alien_grenade",
-        "plasma_pistol_clip",
-        "plasma_pistol_clip"
-      ]
+      "kit": ["alien_grenade", "plasma_pistol_clip", "plasma_pistol_clip"]
     },
     {
       "id": "carapace",
@@ -70,19 +34,12 @@
       "health": 70,
       "reactions": 45,
       "firing": 55,
-      "armour": {
-        "front": 14,
-        "sides": 10,
-        "rear": 8
-      },
+      "armour": {"front": 14, "sides": 10, "rear": 8},
       "weapon": "plasma_pistol",
       "strength": 50,
       "bravery": 100,
       "throwing": 50,
-      "kit": [
-        "plasma_pistol_clip",
-        "plasma_pistol_clip"
-      ]
+      "kit": ["plasma_pistol_clip", "plasma_pistol_clip"]
     },
     {
       "id": "skitter",
@@ -91,11 +48,7 @@
       "health": 45,
       "reactions": 70,
       "firing": 0,
-      "armour": {
-        "front": 8,
-        "sides": 6,
-        "rear": 4
-      },
+      "armour": {"front": 8, "sides": 6, "rear": 4},
       "weapon": "",
       "strength": 40,
       "bravery": 100,
@@ -111,11 +64,7 @@
     "health": 20,
     "reactions": 0,
     "firing": 0,
-    "armour": {
-      "front": 0,
-      "sides": 0,
-      "rear": 0
-    },
+    "armour": {"front": 0, "sides": 0, "rear": 0},
     "weapon": "",
     "strength": 20,
     "bravery": 50,
@@ -130,20 +79,12 @@
       "health": 40,
       "reactions": 63,
       "firing": 65,
-      "armour": {
-        "front": 4,
-        "sides": 3,
-        "rear": 2
-      },
+      "armour": {"front": 4, "sides": 3, "rear": 2},
       "weapon": "plasma_pistol",
       "strength": 30,
       "bravery": 80,
       "throwing": 58,
-      "kit": [
-        "alien_grenade",
-        "plasma_pistol_clip",
-        "plasma_pistol_clip"
-      ],
+      "kit": ["alien_grenade", "plasma_pistol_clip", "plasma_pistol_clip"],
       "psiSkill": 45,
       "psiStrength": 60
     },
@@ -154,19 +95,12 @@
       "health": 85,
       "reactions": 45,
       "firing": 65,
-      "armour": {
-        "front": 14,
-        "sides": 10,
-        "rear": 8
-      },
+      "armour": {"front": 14, "sides": 10, "rear": 8},
       "weapon": "plasma_pistol",
       "strength": 50,
       "bravery": 100,
       "throwing": 50,
-      "kit": [
-        "plasma_pistol_clip",
-        "plasma_pistol_clip"
-      ]
+      "kit": ["plasma_pistol_clip", "plasma_pistol_clip"]
     }
   ],
   "commanders": [
@@ -177,22 +111,128 @@
       "health": 55,
       "reactions": 63,
       "firing": 75,
-      "armour": {
-        "front": 20,
-        "sides": 15,
-        "rear": 12
-      },
+      "armour": {"front": 20, "sides": 15, "rear": 12},
       "weapon": "plasma_pistol",
       "strength": 30,
       "bravery": 80,
       "throwing": 58,
-      "kit": [
-        "alien_grenade",
-        "plasma_pistol_clip",
-        "plasma_pistol_clip"
-      ],
+      "kit": ["alien_grenade", "plasma_pistol_clip", "plasma_pistol_clip"],
       "psiSkill": 70,
       "psiStrength": 75
+    }
+  ],
+  "vehicles": [
+    {
+      "id": "tank_cannon",
+      "tu": 70,
+      "energy": 100,
+      "health": 90,
+      "reactions": 20,
+      "firing": 60,
+      "armour": {"front": 90, "sides": 75, "rear": 60, "fireproof": true},
+      "weapon": "gun_tank_cannon",
+      "strength": 60,
+      "bravery": 110,
+      "throwing": 0,
+      "kit": [],
+      "psiStrength": 100,
+      "machine": true
+    },
+    {
+      "id": "tank_rocket",
+      "tu": 70,
+      "energy": 100,
+      "health": 90,
+      "reactions": 20,
+      "firing": 60,
+      "armour": {"front": 90, "sides": 75, "rear": 60, "fireproof": true},
+      "weapon": "gun_tank_rocket",
+      "strength": 60,
+      "bravery": 110,
+      "throwing": 0,
+      "kit": [],
+      "psiStrength": 100,
+      "machine": true
+    },
+    {
+      "id": "tank_laser",
+      "tu": 70,
+      "energy": 100,
+      "health": 90,
+      "reactions": 20,
+      "firing": 60,
+      "armour": {"front": 90, "sides": 75, "rear": 60, "fireproof": true},
+      "weapon": "gun_tank_laser",
+      "strength": 60,
+      "bravery": 110,
+      "throwing": 0,
+      "kit": [],
+      "psiStrength": 100,
+      "machine": true
+    },
+    {
+      "id": "hover_plasma",
+      "tu": 100,
+      "energy": 100,
+      "health": 90,
+      "reactions": 20,
+      "firing": 60,
+      "armour": {"front": 130, "sides": 130, "rear": 130, "fireproof": true},
+      "weapon": "gun_hover_plasma",
+      "strength": 60,
+      "bravery": 110,
+      "throwing": 0,
+      "kit": [],
+      "psiStrength": 100,
+      "machine": true,
+      "flies": true
+    },
+    {
+      "id": "hover_sunfire",
+      "tu": 100,
+      "energy": 100,
+      "health": 90,
+      "reactions": 20,
+      "firing": 60,
+      "armour": {"front": 130, "sides": 130, "rear": 130, "fireproof": true},
+      "weapon": "gun_hover_sunfire",
+      "strength": 60,
+      "bravery": 110,
+      "throwing": 0,
+      "kit": [],
+      "psiStrength": 100,
+      "machine": true,
+      "flies": true
+    }
+  ],
+  "navigators": [
+    {
+      "id": "wisp_navigator",
+      "tu": 55,
+      "energy": 90,
+      "health": 35,
+      "reactions": 63,
+      "firing": 57,
+      "armour": {"front": 4, "sides": 3, "rear": 2},
+      "weapon": "plasma_pistol",
+      "strength": 30,
+      "bravery": 80,
+      "throwing": 58,
+      "kit": ["alien_grenade", "plasma_pistol_clip", "plasma_pistol_clip"]
+    },
+    {
+      "id": "carapace_navigator",
+      "tu": 60,
+      "energy": 80,
+      "health": 75,
+      "reactions": 45,
+      "firing": 60,
+      "armour": {"front": 14, "sides": 10, "rear": 8},
+      "weapon": "plasma_pistol",
+      "strength": 50,
+      "bravery": 100,
+      "throwing": 50,
+      "kit": ["plasma_pistol_clip", "plasma_pistol_clip"]
     }
   ]
 }

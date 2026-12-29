@@ -23,7 +23,7 @@ public sealed partial class Battle
                 .Select(u => u.Position).ToList();
             if (threats.Count == 0 && Random.Range(1, 100) > Rules.CivilianWanderPercent) continue;
 
-            var reach = Pathfinder.Reach(this, civilian.Position, civilian.Tu).Keys
+            var reach = Pathfinder.Reach(this, civilian, civilian.Position, civilian.Tu).Keys
                 .OrderBy(p => p.Level).ThenBy(p => p.Y).ThenBy(p => p.X).ToList();
             var goal = threats.Count > 0
                 // As far from the nearest alien as this turn allows.

@@ -12,8 +12,11 @@ public sealed partial class Battle
 {
     public int PsiCost(Unit unit) => unit.Type.Tu * Rules.PsiTuPercent / 100;
 
+    /// <summary>Can reach into minds: the aliens by nature, a soldier with skill and an amplifier in hand.</summary>
+    public bool HasMind(Unit unit) => unit.Type.PsiSkill > 0 && (unit.Faction != Faction.Player || Held(unit, ItemKind.Amp) is not null);
+
     public bool CanPsi(Unit unit, Unit target) =>
-        unit.Active && target.Active && unit.Type.PsiSkill > 0 && Hostile(unit, target) && target.Faction != Faction.Civilian
+        unit.Active && target.Active && HasMind(unit) && Hostile(unit, target) && target.Faction != Faction.Civilian && !target.Machine
         && unit.Tu >= PsiCost(unit);
 
     /// <summary>

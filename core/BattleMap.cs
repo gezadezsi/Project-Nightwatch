@@ -52,6 +52,9 @@ public sealed class BattleMap
 
     public bool Walkable(Position p) => Contains(p) && this[p].Walkable;
 
+    /// <summary>Somewhere a unit can be: ground to stand on, or for a flyer the open air above.</summary>
+    public bool Passable(Position p, bool flies) => Walkable(p) || (flies && Contains(p) && p.Level > 0 && this[p].Id == "air");
+
     public static BattleMap Load(string terrainJson, string mapJson, string source)
     {
         var terrain = Json.Read<TerrainFile>(terrainJson, "terrain.json");

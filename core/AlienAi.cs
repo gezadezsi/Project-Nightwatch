@@ -147,7 +147,7 @@ internal sealed class AlienAi(Battle battle)
     {
         var range = battle.Rules.AiCoverRange;
         var here = alien.Position;
-        var reach = Pathfinder.Reach(battle, here, alien.Tu);
+        var reach = Pathfinder.Reach(battle, alien, here, alien.Tu);
         var best = reach.Keys
             .Where(t => t != here && Math.Abs(t.X - here.X) <= range && Math.Abs(t.Y - here.Y) <= range)
             .OrderBy(t => reach[t]).ThenBy(t => t.Level).ThenBy(t => t.Y).ThenBy(t => t.X)
@@ -220,6 +220,8 @@ internal sealed class AlienAi(Battle battle)
     /// <summary>A path to the tile, or to the free tile closest to it.</summary>
     private IReadOnlyList<Step>? PathNear(Unit alien, Position goal)
     {
+        // Under a soldier who hangs in the air.
+        if (!battle.Map.Walkable(goal)) goal = goal with { Level = 0 };
         for (int ring = 0; ring <= 2; ring++)
             for (int dx = -ring; dx <= ring; dx++)
                 for (int dy = -ring; dy <= ring; dy++)

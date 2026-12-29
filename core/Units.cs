@@ -5,13 +5,14 @@ namespace Nightwatch.Core;
 public enum Faction { Player, Alien, Civilian }
 
 /// <summary>Armour points on each faction of a unit.</summary>
-public sealed record Armour(int Front, int Sides, int Rear);
+public sealed record Armour(int Front, int Sides, int Rear, bool Fireproof = false, bool Flies = false, bool Sealed = false);
 
 public enum ArmourSide { Front, Sides, Rear }
 
 /// <summary>The stats a unit starts a battle with.</summary>
 public sealed record UnitType(string Id, int Tu, int Energy, int Health, int Reactions, int Firing, Armour Armour, string Weapon,
-    int Strength = 30, int Bravery = 40, int Throwing = 60, List<string>? Kit = null, int Melee = 0, int PsiSkill = 0, int PsiStrength = 50);
+    int Strength = 30, int Bravery = 40, int Throwing = 60, List<string>? Kit = null, int Melee = 0, int PsiSkill = 0, int PsiStrength = 50,
+    bool Flies = false, bool Machine = false);
 
 public sealed class Unit(int number, UnitType type, Position position, Faction faction = Faction.Player)
 {
@@ -25,6 +26,12 @@ public sealed class Unit(int number, UnitType type, Position position, Faction f
     public int Energy { get; internal set; } = type.Energy;
     public int Health { get; internal set; } = type.Health;
     public bool Alive => Health > 0;
+
+    /// <summary>A vehicle: no nerves, no wounds, nothing to carry or drop.</summary>
+    public bool Machine => Type.Machine;
+
+    /// <summary>Can rise into the open air, by its own motors or those of its suit.</summary>
+    public bool Flies => Type.Flies || Type.Armour.Flies;
 
     /// <summary>Stun at or above health knocks a unit out.</summary>
     public int Stun { get; internal set; }

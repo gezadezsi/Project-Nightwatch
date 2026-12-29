@@ -79,7 +79,9 @@ public sealed partial class Battle
     /// <summary>The id of the alien craft on a generated map.</summary>
     public string? Craft { get; private set; }
 
-    public bool Usable(Unit unit, Item item) => unit.Faction != Faction.Player || !Locked.Contains(item.Def.Id);
+    public bool Usable(Unit unit, Item item) => Usable(unit, item.Def.Id);
+
+    private bool Usable(Unit unit, string? id) => unit.Faction != Faction.Player || id is null || !Locked.Contains(id);
     private readonly HashSet<Position> _explored = new();
     private HashSet<Position> _visible = new();
     private HashSet<int> _seenAliens = new();
@@ -188,9 +190,9 @@ public sealed partial class Battle
 
     public Unit? UnitAt(Position position) => Units.FirstOrDefault(u => u.Active && u.Position == position);
 
-    public bool IsFree(Position position) => Map.Walkable(position) && UnitAt(position) is null;
+    public bool IsFree(Position position, bool flies = false) => Map.Passable(position, flies) && UnitAt(position) is null;
 
-    public IReadOnlyList<Step>? PlanMove(Unit unit, Position goal) => Pathfinder.Find(this, unit.Position, goal);
+    public IReadOnlyList<Step>? PlanMove(Unit unit, Position goal) => Pathfinder.Find(this, unit, unit.Position, goal);
 
     /// <summary>How many steps of the path the unit can pay for.</summary>
     public static int Affordable(Unit unit, IReadOnlyList<Step> path)
@@ -199,7 +201,7 @@ public sealed partial class Battle
         foreach (var step in path)
         {
             tu += step.Tu;
-            energy += step.Energy;
+            energy += unit.Machine ? 0 : step.Energy;
             if (tu > unit.Tu || energy > unit.Energy) break;
             count++;
         }
@@ -220,7 +222,8 @@ public sealed partial class Battle
             unit.Facing = Facings.Towards(unit.Position, step.To, unit.Facing);
             unit.Position = step.To;
             unit.Tu -= step.Tu;
-            unit.Energy -= step.Energy;
+            unit.Energy -= unit.Machine ? 0 : step.Energy;
+            _moved.Add(unit.Number);
             var before = _seenAliens;
             Emit(events, new Moved(unit, step.To, unit.Facing));
             React(unit, events);
@@ -256,7 +259,7 @@ public sealed partial class Battle
     public bool ToggleKneel(Unit unit)
     {
         var cost = unit.Kneeling ? Rules.StandTu : Rules.KneelTu;
-        if (unit.Tu < cost) return false;
+        if (unit.Machine || unit.Tu < cost) return false;
         unit.Tu -= cost;
         unit.Kneeling = !unit.Kneeling;
         UpdateSight();
@@ -286,7 +289,9 @@ public sealed partial class Battle
     }
 
     public bool CanFire(Unit unit, Position target, FireModeKind kind) =>
-        unit.Active && ReadyWeapon(unit) is { } held && Usable(unit, held) && AmmoOf(unit) > 0 && FireCost(unit, target, kind) is { } cost && unit.Tu >= cost;
+        unit.Active && ReadyWeapon(unit) is { } held && Usable(unit, held) && Usable(unit, held.Def.Clip) && AmmoOf(unit) > 0
+        && FireCost(unit, target, kind) is { } cost && unit.Tu >= cost
+        && (!Armory.Weapons[held.Def.Id].Guided || Steer(unit.Position, target) is not null);
 
     public bool OneHanded(Unit unit) =>
         WeaponOf(unit) is { TwoHanded: true }
@@ -332,8 +337,24 @@ public sealed partial class Battle
         var weapon = Armory.Weapons[item.Def.Id];
         if (!weapon.Unlimited) item.Rounds--;
         var from = Point.At(shooter.Position, Sight.EyeOf(Rules, shooter));
+        if (weapon.Guided)
+        {
+            // A guided missile finds its own way, so it needs no aim.
+            var goal = new Position((int)Math.Round(aim.X), (int)Math.Round(aim.Y), (int)Math.Floor(aim.Z));
+            Emit(events, new Fired(shooter, from, aim, null, 0, false));
+            Detonate(shooter, goal, Warhead(weapon), events);
+            return;
+        }
+
         var heading = Shooting.Stray(Rules, Shooting.Accuracy(Rules, shooter, mode, OneHanded(shooter)), from, aim, Random);
         var hit = Sight.Trace(this, from, heading, Rules.ShotRange, shooter);
+        if (weapon.Explosive)
+        {
+            Emit(events, new Fired(shooter, from, hit.Point, null, 0, false));
+            Detonate(shooter, BurstAt(from, hit), Warhead(weapon), events);
+            return;
+        }
+
         var damage = hit.Unit is null ? 0 : Hurt(hit.Unit, weapon.Power, shooter.Position, Eased ? Rules.EasedDamage : Rules.Damage, shooter);
         Emit(events, new Fired(shooter, from, hit.Point, hit.Unit, damage, hit.Unit is { Alive: false }));
         if (hit.Obstacle == Obstacle.Wall)
@@ -399,6 +420,8 @@ public sealed partial class Battle
     public IReadOnlyList<BattleEvent> EndTurn()
     {
         var events = new List<BattleEvent>();
+        // The scanner shows what moves from here until the squad acts again.
+        _moved.Clear();
         BurnFuses(Units[0], events);
         Refill(Faction.Alien);
         Recover(Faction.Alien, events);

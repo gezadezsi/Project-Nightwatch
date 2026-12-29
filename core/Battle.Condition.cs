@@ -17,7 +17,7 @@ public sealed partial class Battle
     /// <summary>Morale loss and fatal wounds from a hit that took health.</summary>
     private void Suffer(Unit target, int loss)
     {
-        if (loss <= 0 || !target.Alive) return;
+        if (loss <= 0 || !target.Alive || target.Machine) return;
         Lose(target, (110 - target.Type.Bravery) * loss / 100);
         if (loss < Rules.SureWoundDamage && Random.Range(1, 100) > loss * Rules.WoundChancePerDamage) return;
 
@@ -28,11 +28,16 @@ public sealed partial class Battle
     /// <summary>A unit has died or passed out: it drops everything, and both sides feel a death.</summary>
     private void Fall(Unit unit, Unit? killer)
     {
-        DropAll(unit);
         unit.Tu = 0;
+        // Whoever was in the air comes down.
+        while (unit.Position.Level > 0 && Map[unit.Position].Id == "air")
+            unit.Position = unit.Position with { Level = unit.Position.Level - 1 };
+        // A wreck is only a wreck: it leaves nothing and frightens no one.
+        if (unit.Machine) return;
+        DropAll(unit);
         if (unit.Alive) return;
 
-        foreach (var other in Units.Where(u => u.Alive && u != unit))
+        foreach (var other in Units.Where(u => u.Alive && u != unit && !u.Machine))
             if (other.Faction == Faction.Civilian || (unit.Faction == Faction.Civilian && other.Faction == Faction.Player))
                 continue;
             else if (other.Faction == unit.Faction)
@@ -124,7 +129,7 @@ public sealed partial class Battle
     public bool UseMedikit(Unit user, Unit patient, MedikitUse use)
     {
         var kit = Held(user, ItemKind.Medikit);
-        if (!user.Active || kit is null || !patient.Alive || user.Tu < Rules.MedikitTu || !Adjacent(user.Position, patient.Position))
+        if (!user.Active || kit is null || !patient.Alive || patient.Machine || user.Tu < Rules.MedikitTu || !Adjacent(user.Position, patient.Position))
             return false;
 
         switch (use)
@@ -181,7 +186,7 @@ public sealed partial class Battle
     {
         var events = new List<BattleEvent>();
         var rod = Held(unit, ItemKind.Melee);
-        if (!unit.Active || rod is null || !target.Active || !Hostile(unit, target)
+        if (!unit.Active || rod is null || !target.Active || target.Machine || !Hostile(unit, target)
             || !Adjacent(unit.Position, target.Position) || unit.Tu < StunRodCost(unit))
             return events;
 

@@ -37,7 +37,7 @@ public class WarTests
             Assert.True(battle.Units.Count(u => u.Faction == Faction.Alien) >= 5);
             // Every alien can be walked to from the soldiers, or nobody could win.
             var start = battle.Units[0];
-            var reach = Pathfinder.Reach(battle, start.Position, 100000);
+            var reach = Pathfinder.Reach(battle, start, start.Position, 100000);
             Assert.True(reach.Count > 100);
         }
     }
@@ -60,7 +60,12 @@ public class WarTests
         Assert.False(campaign.CanAssaultCore);
         campaign.State.Researched.Add("alien_command");
         foreach (var craft in campaign.State.Craft) craft.Status = CraftStatus.Home;
+        // An ordinary transport cannot make the flight.
+        Assert.False(campaign.CanAssaultCore);
+        campaign.State.Craft[1].Type = "albatross";
+        campaign.State.Stores["umbrite"] = 15;
         Assert.True(campaign.AssaultCore());
+        Assert.Equal(0, campaign.Stock("umbrite"));
         campaign.Finish(Beaten(Deploy(campaign, campaign.SiteReached!), stunned: false));
         Assert.True(campaign.State.Won);
     }
