@@ -221,7 +221,7 @@ def title():
     figure(SOLDIERS["soldier_d"], stand("rifle"), (-3.7, 1.5, 0), 1.4, "rifle")
     figure(armoured, walk("rifle", .2), (-.9, 1.3, 0), 2.2, "laser_rifle")
     figure(wisp_commander, stand("pistol"), (3.0, 3.2, 0), -.75, "plasma_pistol")
-    figure(carapace_leader, aim("pistol", False), (4.7, 2.0, 0), -1.1, "plasma_pistol")
+    figure(carapace_leader, aim("pistol", False), (4.15, 2.5, 0), -1.1, "plasma_pistol")
     figure(wisp, walk("pistol", .7), (1.7, 4.4, 0), -.5, "plasma_pistol")
     before = set(bpy.data.objects); skitter_parts(bug(.55, .1))
     for o in [o for o in bpy.data.objects if o not in before]:
