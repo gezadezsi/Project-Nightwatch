@@ -5,7 +5,7 @@ python3 tools/art/backdrop.py [--draft]   writes game/assets/ui/title.jpg
 import math, pathlib, random, sys
 import bpy, bmesh
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from PIL import Image, ImageDraw, ImageFilter
 
 OUT = pathlib.Path(__file__).resolve().parents[2] / "game" / "assets" / "ui" / "title.jpg"
@@ -224,21 +224,63 @@ for _ in range(46):
     w = rng.uniform(5, 14)
     box(x, y, 0, w, w, h * .6, rock, taper=.75); box(x + w * .1, y, h * .6, w * .5, w * .5, h * .4, rock, taper=.5)
 
-# A crashed craft, half sunk in the sand.
-def saucer(x, y, r, tip):
-    rings = [(r, 0), (r * .97, .5), (r * .55, 1.7), (r * .3, 2.0), (r * .25, 2.9), (.1, 3.4)]
-    n = 36; v, f = [], []
-    for rr, zz in rings:
-        for i in range(n):
-            a = i * math.tau / n
-            v.append((x + rr * math.cos(a), y + rr * math.sin(a), zz + rr * math.cos(a) * tip - .6))
-    for k in range(len(rings) - 1):
-        for i in range(n): f.append((k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i))
-    mesh("saucer", v, f, hull)
-    for i in range(0, n, 3):
-        a = i * math.tau / n
-        if math.sin(a) < .2: box(x + r * .8 * math.cos(a), y + r * .8 * math.sin(a), .35 + r * .8 * math.cos(a) * tip, .5, .5, .35, glow)
-saucer(4.5, 72, 5.5, .2)
+# A downed starfighter: long nose dug into the sand, engines in the air. Its own +X is forwards.
+plate_ = toon("plate", "4c3044", "96707a", "ffd2a0", haze=.3)
+trim = toon("trim", "5a1420", "a82a24", "ee5a30", haze=.5)
+dark = toon("dark", "1e0c18", "3a1a2a", "6a3040", haze=.5)
+
+def solid(sections, m):
+    """Skins a row of cross-sections, each a list of the same number of points."""
+    n = len(sections[0]); v = [p for s_ in sections for p in s_]
+    f = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(len(sections) - 1) for i in range(n)]
+    f += [tuple(range(n))[::-1], tuple(range((len(sections) - 1) * n, len(sections) * n))]
+    ob = mesh("s", v, f, m)
+    bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(ob.data); bm.free()
+    return ob
+
+def hexagon(x, w, h, z=0.0):
+    return [(x, -w, z), (x, -w * .55, z + h), (x, w * .55, z + h), (x, w, z), (x, w * .6, z - h * .65), (x, -w * .6, z - h * .65)]
+
+def slab(outline, z, thick, m, rise=0.0):
+    """A wing or fin from its outline seen from above; rise lifts the points that are far out."""
+    low = [(x, y, z + abs(y) * rise) for x, y in outline]
+    return solid([low, [(x, y, h + thick) for x, y, h in low]], m)
+
+def starfighter(at, yaw, pitch, roll):
+    before = set(scene.collection.objects)
+    solid([hexagon(-7, 1.7, 1.1), hexagon(-4, 2.0, 1.35), hexagon(1, 1.55, 1.1), hexagon(6, .85, .6), hexagon(11.5, .18, .14)], plate_)
+    # Cockpit, framed, and a spine running back from it.
+    solid([hexagon(.2, .75, .15, 1.0), hexagon(1.6, .72, .85, 1.0), hexagon(3.4, .5, .55, .85), hexagon(4.6, .2, .08, .75)], dark)
+    for x, h, w in ((1.6, 1.92, .42), (3.4, 1.45, .3)): box(x, 0, h - .06, .12, w * 2, .12, plate_)
+    solid([hexagon(-6.6, .5, .35, 1.2), hexagon(-2, .65, .6, 1.2), hexagon(.3, .5, .3, 1.0)], trim)
+    for side in (-1, 1):
+        # Forward-raked wings with a gun at each tip.
+        slab([(1.0, side * 1.4), (-1.6, side * 7.6), (-3.6, side * 7.6), (-5.6, side * 1.6)], -.25, .28, plate_, rise=.16)
+        slab([(-.6, side * 4.2), (-1.3, side * 5.8), (-3.9, side * 5.8), (-4.3, side * 4.2)], 0.45 + .02, .22, trim, rise=.16)
+        rod((-4.0, side * 7.65, 1.0), (2.6, side * 7.65, 1.0), .2, dark, 10)
+        rod((2.6, side * 7.65, 1.0), (4.6, side * 7.65, 1.0), .08, dark, 8)
+        box(-2.6, side * 7.65, .72, 2.2, .55, .55, trim)
+        # Engines alongside the tail.
+        e = side * 2.55
+        rod((-8.0, e, .15), (-3.0, e, .15), 1.0, plate_, 16)
+        rod((-3.0, e, .15), (-2.2, e, .15), .72, dark, 16)
+        for x in (-7.6, -5.6): rod((x, e, .15), (x + .5, e, .15), 1.12, trim, 16)
+        rod((-8.55, e, .15), (-8.0, e, .15), .86, dark, 16)
+        rod((-8.62, e, .15), (-8.56, e, .15), .55, glow, 16)
+        # Twin tail fins, canted outwards.
+        solid([[(-6.8, side * 1.0, .9), (-4.0, side * 1.0, .9), (-4.0, side * 1.2, .9), (-6.8, side * 1.2, .9)],
+               [(-7.6, side * 2.2, 3.7), (-6.3, side * 2.2, 3.7), (-6.3, side * 2.34, 3.7), (-7.6, side * 2.34, 3.7)]], trim)
+    for x, w in ((-3.2, 1.55), (-1.0, 1.4), (6.2, .7), (8.2, .45)): box(x, 0, -.1, .14, w * 2.06, .16, dark)
+    for k in range(5): box(5.2 + k * .5, 0, .72 - k * .06, .26, .34, .1, trim)
+    place = Matrix.Translation(Vector(at)) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(pitch, 4, "Y") @ Matrix.Rotation(roll, 4, "X")
+    for ob in set(scene.collection.objects) - before:
+        ob.data.transform(place @ ob.matrix_basis); ob.matrix_basis.identity()
+
+starfighter((1.5, 48, 3.0), math.radians(20), math.radians(8), math.radians(27))
+# Wreckage thrown off as it came down.
+for x, y, sx_, t in ((-8, 49, 1.7, .6), (10.5, 52, 1.3, -.5), (-5, 44, .8, 1.3), (8, 61, 1.0, .2), (12, 46, .6, .9)):
+    box(x, y, -.1, sx_, sx_ * .6, .3, plate_, taper=.7, turn=t)
+    box(x + .2, y, .15, sx_ * .5, sx_ * .25, .25, trim, turn=t + .4)
 
 # ---- the ground --------------------------------------------------------------------------------
 def height(x, y):
@@ -257,6 +299,8 @@ def patch(points, m, z=.03): mesh("p", [(x, y, height(x, y) + z) for x, y in poi
 patch([(-60, 3), (-4.5, 3), (-2.5, 13), (-7, 19), (-3.5, 26), (-8, 33), (-12, 52), (-60, 60)], shade)
 patch([(60, 3), (13, 3), (15, 14), (9.5, 24), (12, 34), (9, 40), (16, 56), (60, 60)], sand, z=.025)
 patch([(60, 20), (17, 22), (12.5, 31), (18, 36), (14, 48), (60, 55)], shade)
+patch([(-11, 34), (-7.5, 33), (-2.5, 47), (-5.5, 50.5)], shade, z=.05)
+patch([(-13, 38), (-11.5, 37.5), (-7, 48), (-8, 49)], shade, z=.05)
 for _ in range(110):
     y = rng.uniform(9, 60); x = rng.uniform(-y * .7, y * .7)
     s = rng.uniform(.08, .5) * (1.8 if abs(x) > 9 else 1)
@@ -343,6 +387,17 @@ pale = np.clip((image[..., 1] - .25) / .3, 0, 1)
 near = np.clip((yy - horizon) / (H * .1), 0, 1)
 ink *= .92 - .55 * pale * (1 - near) - .25 * pale * near
 image = image * (1 - ink[..., None]) + image * rgb("3a1420") * ink[..., None]
+
+# Smoke from the broken hull, leaning with the wind.
+smoke = Image.new("L", (W, H), 0); sd = ImageDraw.Draw(smoke); sm = random.Random(6)
+for k in range(46):
+    f = k / 45
+    px = W * (.487 + .075 * f ** 1.6) + sm.uniform(-1, 1) * W * .004
+    py = horizon + H * (.015 - .34 * f) + sm.uniform(-1, 1) * H * .006
+    rad = H * (.008 + .028 * f) * sm.uniform(.7, 1.15)
+    sd.ellipse([px - rad * 1.2, py - rad, px + rad * 1.2, py + rad], fill=int(235 * (1 - f) ** .7))
+a = np.asarray(smoke.filter(ImageFilter.GaussianBlur(H / 700))).astype(np.float32)[..., None] / 255 * .7
+image = image * (1 - a) + rgb("5a2636") * a
 
 # Ripples in the sand, then the glow of the dusk over everything near the horizon.
 ripple = Image.new("L", (W, H), 0); rd = ImageDraw.Draw(ripple); rr_ = random.Random(21)
