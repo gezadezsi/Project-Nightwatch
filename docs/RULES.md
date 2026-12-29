@@ -349,13 +349,7 @@ A base is a 6×6 grid (Memory), up to 8 bases (Memory). New facilities must touc
 
 **Manufacturing** (Checked, [manufacturing](https://www.ufopaedia.org/index.php/Manufacturing)): a workshop has 50 space, shared by the item and its engineers. Money and materials are taken when a unit starts; production stops when they run out.
 
-**Research tree outline** (Our call):
-
-1. Alien materials → personal armour → powered suit → flight suit.
-2. Laser weapons → craft lasers.
-3. Alien weapon recovery → plasma weapons.
-4. Captured navigator → signal decoder.
-5. Captured leader → psi lab; captured commander → final mission.
+**Research tree** (Our call on names): the shape of the original tree under our own names. The full tree is below.
 
 ### In the game now (M5)
 
@@ -471,3 +465,44 @@ Everything here is our call unless marked. The numbers are in `data/campaign.jso
 - **Captives:** stunned aliens are kept if containment has room. A captive leader unlocks psionics; a captive commander unlocks the alien command research.
 - **Final mission:** after the alien command research, launched from the world map. Winning it wins the campaign; losing it ends it.
 - **Old saves** load; their soldiers are given a mind strength on loading.
+
+## The full research tree
+
+The numbers are in `data/campaign.json`, `items.json`, `weapons.json`, `units.json`, `combat.json` and `world.json`. It has the shape of the 1994 tree with our own names. This section replaces the older research, manufacturing and base defence lines above where they differ.
+
+**Lines:** lasers (up to the laser cannon and laser battery); plasma weapons, clips, cannon and battery; grenade, mind probe, stun launcher and shells; guided launcher and bombs; sunfire torpedo and battery; alien alloys, umbrite, reactor and flight core; personal, powered and flight armour; Shrike, Petrel and Albatross aircraft, gravity shield; psionics, psi amplifier, mind screen; deep-signal decoder; the three steps to the final mission.
+
+### Checked
+
+Confirmed on Ufopaedia pages during this work:
+
+- Research days for the laser line.
+- Weapon figures for the heavy laser, plasma rifle, heavy plasma, stun launcher and guided launcher.
+- Armour values.
+- Manufacturing money costs and sale prices.
+- Speed, damage, weapon pods and seats of the three new aircraft; craft weapon figures.
+- Plasma hovertank: TU 100, health 90, armour 130, damage 110, $850,000, 1,200 engineer-hours, 30 umbrite and 5 alloys.
+- Cannon tank: TU 70, health 90, armour 90/75/60, $420,000, damage 60.
+- Base facility costs, building days and upkeep.
+
+### Memory
+
+Believed to match the original, not confirmed:
+
+- Most research days outside the laser line.
+- Most engineer-hours and materials.
+- Strength and hit chance of the base defences.
+- Rocket tank, laser tank and fusion hovertank figures.
+- How much a shot-down craft yields.
+- Fuel used per sortie.
+- Alien navigator figures.
+
+### Our call
+
+- A vehicle takes 2 of the 8 places, and at most 2 go. It fills one tile.
+- A guided bomb finds its own way round walls; there are no waypoints to set.
+- Aliens do not fire stun or guided launchers; these come from shot-down craft.
+- Aliens carry rifles from the first month and heavy plasma from the third.
+- The medical kit can still be bought.
+- Psionic attacks need a psi amplifier in hand. Vehicles cannot be affected.
+- The final mission needs the Albatross and 15 umbrite.

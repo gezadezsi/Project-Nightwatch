@@ -11,7 +11,7 @@ public partial class UnitView : Node3D
 
     private readonly MeshInstance3D _ring;
     private readonly Node3D _body;
-    private readonly AnimationPlayer _animation;
+    private readonly AnimationPlayer? _animation;
     private readonly BoneAttachment3D? _hand;
     private string _kind;
     private Node3D? _weapon;
@@ -27,22 +27,25 @@ public partial class UnitView : Node3D
         Position = MapView.ToWorld(unit.Position);
         _kind = unit.Faction switch
         {
-            Faction.Player => Style.Soldier(unit.Number, unit.Type.Armour.Front > 12),
+            Faction.Player => unit.Machine ? unit.Type.Id : Style.Soldier(unit.Number, unit.Type.Armour),
             Faction.Civilian => unit.Number % 2 == 0 ? "civilian_a" : "civilian_b",
             _ => unit.Type.Id,
         };
         // A rank or kind without a model of its own wears its species'.
-        if (!Models.Has(_kind)) _kind = _kind.Split('_')[0];
+        if (!Models.Has(_kind) && !unit.Machine) _kind = _kind.Split('_')[0];
         _body = Models.New(_kind);
         AddChild(_body);
-        _animation = (AnimationPlayer)_body.FindChildren("*", "AnimationPlayer", true, false)[0];
-        _animation.PlaybackDefaultBlendTime = Blend;
-        foreach (var name in _animation.GetAnimationList())
-            if (name.EndsWith("idle") || name.EndsWith("walk") || name.EndsWith("run"))
-                _animation.GetAnimation(name).LoopMode = Animation.LoopModeEnum.Linear;
+        // Vehicles are one solid piece: no skeleton and nothing to play.
+        _animation = _body.FindChildren("*", "AnimationPlayer", true, false).FirstOrDefault() as AnimationPlayer;
+        if (_animation is not null)
+        {
+            _animation.PlaybackDefaultBlendTime = Blend;
+            foreach (var name in _animation.GetAnimationList())
+                if (name.EndsWith("idle") || name.EndsWith("walk") || name.EndsWith("run"))
+                    _animation.GetAnimation(name).LoopMode = Animation.LoopModeEnum.Linear;
+        }
 
-        var skeleton = (Skeleton3D)_body.FindChildren("*", "Skeleton3D", true, false)[0];
-        if (skeleton.FindBone("gun") >= 0)
+        if (_body.FindChildren("*", "Skeleton3D", true, false).FirstOrDefault() is Skeleton3D skeleton && skeleton.FindBone("gun") >= 0)
         {
             _hand = new BoneAttachment3D { BoneName = "gun" };
             skeleton.AddChild(_hand);
@@ -79,7 +82,7 @@ public partial class UnitView : Node3D
         _body.Rotation = new Vector3(0, _yaw, 0);
         Rest(0);
         // Not everyone breathes in step.
-        _animation.Seek(unit.Number * 0.37 % _animation.CurrentAnimationLength, true);
+        _animation?.Seek(unit.Number * 0.37 % _animation.CurrentAnimationLength, true);
     }
 
     public Unit Unit { get; }
@@ -114,7 +117,14 @@ public partial class UnitView : Node3D
                 .Select(m => m.GetAabb().End.Y).DefaultIfEmpty(0.5f).Max();
         }
 
-        var wanted = weapon is null ? "none" : weapon.EndsWith("rifle") ? "rifle" : "pistol";
+        if (_animation is null) return;
+        var wanted = weapon switch
+        {
+            null => "none",
+            "heavy_laser" or "heavy_plasma" or "stun_launcher" or "guided_launcher" => "rifle",
+            _ when weapon.EndsWith("rifle") => "rifle",
+            _ => "pistol",
+        };
         // Only soldiers have both rifle and pistol movements; aliens carry either as a pistol.
         if (wanted == "rifle" && !_animation.HasAnimation("rifle_idle")) wanted = "pistol";
         if (!_animation.HasAnimation($"{wanted}_idle")) wanted = "none";
@@ -127,7 +137,7 @@ public partial class UnitView : Node3D
     public void Show(Facing facing, bool kneeling)
     {
         _yaw = YawOf(facing);
-        if (kneeling == _kneeling || _down) return;
+        if (_animation is null || kneeling == _kneeling || _down) return;
         _kneeling = kneeling;
         if (kneeling) Act("kneel");
         else if (_animation.HasAnimation($"{_hold}_kneel"))
@@ -179,6 +189,16 @@ public partial class UnitView : Node3D
         _down = true;
         _moving = false;
         _settle = 0;
+        if (_animation is null)
+        {
+            // A wreck slumps to one side and is left burnt black.
+            _body.Position = new Vector3(0, -0.15f, 0);
+            _body.Rotation = new Vector3(0.12f, _body.Rotation.Y, 0.16f);
+            foreach (var mesh in _body.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>())
+                mesh.MaterialOverlay = new StandardMaterial3D { AlbedoColor = new Color(0.02f, 0.02f, 0.02f, 0.7f), Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
+            return;
+        }
+
         var clip = $"{_hold}_{(Unit.Number % 2 == 0 ? "die" : "diefront")}";
         _animation.Play(clip, atOnce ? 0 : 0.12);
         if (atOnce) _animation.Seek(_animation.GetAnimation(clip).Length, true);
@@ -195,6 +215,7 @@ public partial class UnitView : Node3D
 
     public override void _Process(double delta)
     {
+        if (_down && _animation is null) return;
         var turned = Mathf.LerpAngle(_body.Rotation.Y, _yaw, 1 - Mathf.Exp(-14 * (float)delta));
         _body.Rotation = new Vector3(0, turned, 0);
         if (_settle <= 0) return;
@@ -208,6 +229,7 @@ public partial class UnitView : Node3D
     private void Rest(float blend = Blend)
     {
         _settle = 0;
+        if (_animation is null) return;
         var clip = _moving ? (Runs ? "run" : "walk") : _kneeling && _animation.HasAnimation($"{_hold}_kneelidle") ? "kneelidle" : "idle";
         _animation.Play($"{_hold}_{clip}", blend, _moving ? Stride : 1);
     }
@@ -216,7 +238,7 @@ public partial class UnitView : Node3D
     private void Act(string clip, float? hold = null, bool restart = false)
     {
         var name = $"{_hold}_{clip}";
-        if (_down || !_animation.HasAnimation(name)) return;
+        if (_down || _animation is null || !_animation.HasAnimation(name)) return;
         if (restart) _animation.Stop(true);
         _animation.Play(name, restart ? 0.05 : Blend);
         _settle = hold ?? (float)_animation.GetAnimation(name).Length;

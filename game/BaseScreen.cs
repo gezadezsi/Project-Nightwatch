@@ -82,6 +82,9 @@ public partial class BaseScreen : Control
 
     private string Item(string id) => _text.Text($"item.{id}");
 
+    /// <summary>Something the workshop makes: goods are items, but craft have their own names and pictures.</summary>
+    private string Made(Product product) => _text.Text(product.Craft ? $"craft.{product.Id}" : $"item.{product.Id}");
+
     private static string Money(int amount) => Texts.Money(amount);
 
     private void Open(string tab)
@@ -212,19 +215,39 @@ public partial class BaseScreen : Control
 
     private void DrawSoldiers()
     {
-        Line(_text.Text("base.squad", _campaign.Squad.Count, _campaign.Rules.Personnel.MaxSquad));
+        Line(_text.Text("base.squad", _campaign.Squad.Count, _campaign.SoldierPlaces));
+        DrawVehicles();
         foreach (var s in State.Soldiers)
         {
             var row = Row();
-            row.AddChild(Style.Image($"face_{Style.Soldier(s.Number, s.Armour != "none")}", 48, 48));
+            row.AddChild(Style.Image($"face_{Style.Soldier(s.Number, _campaign.Rules.Armour[s.Armour])}", 48, 48));
             Cell(row, _text.Text("battle.unit", s.Number), 110);
             Cell(row, _text.Text("equip.stats", s.Tu, s.Health, s.Strength, s.Reactions, s.Firing, s.Throwing, s.Bravery) + (s.PsiSkill > 0 ? "\n" + _text.Text("base.psi", s.PsiStrength, s.PsiSkill) : ""), 610);
             if (s.WoundedDays > 0) Cell(row, _text.Text("base.wounded", s.WoundedDays), 170);
             else
                 Do(row, _text.Text(s.Reserve ? "base.stays" : "base.goes"), () => { s.Reserve = !s.Reserve; return true; }, 170);
-            var armoured = s.Armour != "none";
-            Do(row, armoured ? Item(s.Armour) : _text.Text("base.noArmour", _campaign.Stock("personal_armour")),
-                () => _campaign.SetArmour(s, armoured ? "none" : "personal_armour"), 200, _campaign.CanWear(s, armoured ? "none" : "personal_armour"));
+            // One press changes into the next kind of armour there is, and round to none again.
+            var kinds = _campaign.Rules.Armour.Keys.ToList();
+            var next = Enumerable.Range(1, kinds.Count - 1).Select(i => kinds[(kinds.IndexOf(s.Armour) + i) % kinds.Count])
+                .FirstOrDefault(a => _campaign.CanWear(s, a));
+            var spare = kinds.Where(a => a != "none").Sum(_campaign.Stock);
+            Do(row, s.Armour != "none" ? Item(s.Armour) : _text.Text("base.noArmour", spare),
+                () => next is not null && _campaign.SetArmour(s, next), 200, next is not null);
+        }
+    }
+
+    private void DrawVehicles()
+    {
+        foreach (var vehicle in _campaign.Rules.Vehicles.Types.Where(v => _campaign.Stock(v.Id) > 0))
+        {
+            var row = Row();
+            row.AddChild(Style.Image($"item_{vehicle.Id}", 72, 48));
+            Cell(row, Item(vehicle.Id), 260);
+            var going = _campaign.VehiclesMarked(vehicle.Id);
+            Cell(row, _text.Text("base.vehicles", going, _campaign.Stock(vehicle.Id), _campaign.Rules.Vehicles.Places), 420);
+            Do(row, "-1", () => _campaign.TakeVehicle(vehicle.Id, -1), 60, going > 0);
+            Do(row, "+1", () => _campaign.TakeVehicle(vehicle.Id, 1), 60,
+                going < _campaign.Stock(vehicle.Id) && _campaign.VehiclesGoing.Count < _campaign.Rules.Vehicles.Max);
         }
     }
 
@@ -280,7 +303,11 @@ public partial class BaseScreen : Control
 
         if (!_campaign.OpenTopics.Any()) Line(_text.Text("base.nothingToResearch"));
         if (State.Researched.Count > 0)
-            Line(_text.Text("base.done", string.Join(", ", State.Researched.Select(id => _text.Text($"research.{id}")))));
+            _content.AddChild(new Label
+            {
+                Text = _text.Text("base.done", string.Join(", ", State.Researched.Select(id => _text.Text($"research.{id}")))),
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            });
     }
 
     private void DrawWorkshop()
@@ -291,12 +318,13 @@ public partial class BaseScreen : Control
         {
             var job = State.Jobs.FirstOrDefault(j => j.Id == product.Id);
             var materials = string.Concat((product.Materials ?? new()).Select(m => $" + {Item(m.Key)} x{m.Value} ({_campaign.Stock(m.Key)})"));
-            Line(Item(product.Id) + ": " + _text.Text("base.cost", Money(product.Cost), product.Hours, product.Space) + materials);
+            Line(Made(product) + ": " + _text.Text("base.cost", Money(product.Cost), product.Hours, product.Space) + materials);
             var row = Row();
-            row.AddChild(Style.Image($"item_{product.Id}", 72, 36));
+            row.AddChild(Style.Image(product.Craft ? $"craft_{product.Id}" : $"item_{product.Id}", 72, 36));
             Cell(row, _text.Text("base.ordered", job?.Remaining ?? 0), 160);
             Do(row, "-1", () => _campaign.Produce(product.Id, -1), 60, job is not null);
-            Do(row, "+1", () => _campaign.Produce(product.Id, 1), 60, job is not null || _campaign.WorkshopUsed + product.Space <= _campaign.WorkshopSpace);
+            Do(row, "+1", () => _campaign.Produce(product.Id, 1), 60, (job is not null || _campaign.WorkshopUsed + product.Space <= _campaign.WorkshopSpace)
+                && (!product.Craft || State.Craft.Count + _campaign.CraftOnOrder < _campaign.HangarSpace));
             Cell(row, _text.Text("base.working", job?.Engineers ?? 0, (job?.Hours ?? 0) * 100 / product.Hours), 320);
             foreach (var step in new[] { -5, -1, 1, 5 })
                 Do(row, step.ToString("+0;-0"), () => _campaign.Staff(product.Id, step), 60,
@@ -308,6 +336,8 @@ public partial class BaseScreen : Control
     private void DrawHangar()
     {
         Line(_text.Text("base.hangars", State.Craft.Count, _campaign.HangarSpace));
+        if (_campaign.Stock(Campaign.Fuel) > 0 || State.Craft.Any(c => _campaign.FuelFor(c.Type) > 0))
+            Line(_text.Text("base.fuel", _campaign.Stock(Campaign.Fuel)));
         foreach (var craft in State.Craft)
         {
             var row = Row();
@@ -322,7 +352,7 @@ public partial class BaseScreen : Control
             }
         }
 
-        foreach (var type in _campaign.World.Crafts)
+        foreach (var type in _campaign.World.Crafts.Where(c => c.Price > 0))
             Do(Row(), _text.Text("base.buyCraft", _text.Text($"craft.{type.Id}"), Money(type.Price), Money(type.Monthly)),
                 () => _campaign.BuyCraft(type.Id), 520, _campaign.CanBuyCraft(type.Id));
     }

@@ -40,7 +40,8 @@ public partial class EquipScreen : Control
         var stats = new Label();
         column.AddChild(stats);
 
-        var soldiers = battle.Units.Where(u => u.Faction == Faction.Player).ToList();
+        // Vehicles carry nothing that could be swapped.
+        var soldiers = battle.Units.Where(u => u.Faction == Faction.Player && !u.Machine).ToList();
         var panel = new InventoryPanel(battle, soldiers[0], text, equipping: true);
         var frame = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
         frame.AddChild(panel);
@@ -58,7 +59,7 @@ public partial class EquipScreen : Control
         foreach (var soldier in soldiers)
         {
             var button = new Button { Text = text.Text("battle.unit", soldier.Number), ToggleMode = true, CustomMinimumSize = new Vector2(150, 96) };
-            Style.Icon(button, $"face_{Style.Soldier(soldier.Number, soldier.Type.Armour.Front > 12)}", 68, above: true);
+            Style.Icon(button, Style.Portrait(soldier), 68, above: true);
             button.Pressed += () => Pick(soldier);
             tabs.AddChild(button);
             buttons.Add(button);

@@ -151,6 +151,15 @@ public static class Style
     }
 
     /// <summary>The picture of a soldier, the same face every time for the same number.</summary>
-    public static string Soldier(int number, bool armoured) =>
-        armoured ? "soldier_armoured" : (number % 4) switch { 1 => "soldier", 2 => "soldier_b", 3 => "soldier_c", _ => "soldier_d" };
+    public static string Soldier(int number, Nightwatch.Core.Armour armour) => armour switch
+    {
+        { Flies: true } => "soldier_flight",
+        { Sealed: true } => "soldier_power",
+        { Front: > 12 } => "soldier_armoured",
+        _ => (number % 4) switch { 1 => "soldier", 2 => "soldier_b", 3 => "soldier_c", _ => "soldier_d" },
+    };
+
+    /// <summary>The face of one of ours: a vehicle shows itself.</summary>
+    public static string Portrait(Nightwatch.Core.Unit unit) =>
+        unit.Machine ? $"item_{unit.Type.Id}" : $"face_{Soldier(unit.Number, unit.Type.Armour)}";
 }

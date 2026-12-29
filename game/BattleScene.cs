@@ -40,6 +40,7 @@ public partial class BattleScene : Node3D
     private readonly Dictionary<string, Button> _aidButtons = new();
     private MedikitUse? _aid;
     private bool _stunning;
+    private bool _probing;
     private PsiAttackKind? _psi;
     private CanvasLayer _layer = null!;
     private Control? _inventory;
@@ -201,6 +202,8 @@ public partial class BattleScene : Node3D
             ("stun", ChooseStun),
             ("panic", () => ChoosePsi(PsiAttackKind.Panic)),
             ("control", () => ChoosePsi(PsiAttackKind.Control)),
+            ("scan", Scan),
+            ("probe", ChooseProbe),
         })
         {
             var button = new Button { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(190, 48), Visible = false };
@@ -235,11 +238,12 @@ public partial class BattleScene : Node3D
         _throwing = false;
         _aid = null;
         _stunning = false;
+        _probing = false;
         _psi = null;
-        if (unit is { Type.PsiSkill: > 0 }) Hint.Show(_layer, _text, "psi", new Vector2(450, 180));
+        if (unit is not null && _battle.HasMind(unit)) Hint.Show(_layer, _text, "psi", new Vector2(450, 180));
         ClearPath();
         foreach (var view in _units) view.Selected = view.Unit == unit;
-        _unitLabel.Text = unit is null ? _text.Text("battle.none") : _text.Text("battle.unit", unit.Number);
+        _unitLabel.Text = unit is null ? _text.Text("battle.none") : NameOf(unit);
         _costLabel.Text = unit is null ? "" : _text.Text("battle.hint");
         UpdateStats();
         UpdateFireButtons();
@@ -251,7 +255,7 @@ public partial class BattleScene : Node3D
         _face.Visible = _bars.Visible = _statsLabel.Visible = unit is not null;
         if (unit is null) return;
 
-        _face.Texture = Style.Picture($"face_{Style.Soldier(unit.Number, unit.Type.Armour.Front > 12)}");
+        _face.Texture = Style.Picture(Style.Portrait(unit));
         Style.Set(_tuBar, unit.Tu, unit.MaxTu, _text.Text("hud.tu", unit.Tu, unit.MaxTu));
         Style.Set(_energyBar, unit.Energy, unit.Type.Energy, _text.Text("hud.energy", unit.Energy, unit.Type.Energy));
         Style.Set(_healthBar, unit.Health, unit.Type.Health, _text.Text("hud.health", unit.Health, unit.Type.Health));
@@ -308,7 +312,8 @@ public partial class BattleScene : Node3D
             _aidButtons[name].Disabled = left == 0 || _selected!.Tu < _battle.Rules.MedikitTu;
         }
 
-        var mind = _selected is { Type.PsiSkill: > 0 };
+        var mind = _selected is not null && _battle.HasMind(_selected);
+        UpdateDeviceButtons();
         foreach (var (name, key) in new[] { ("panic", "psi.panic"), ("control", "psi.control") })
         {
             _aidButtons[name].Visible = mind;
@@ -322,6 +327,49 @@ public partial class BattleScene : Node3D
         if (!rod) return;
         _aidButtons["stun"].Text = _text.Text("aid.stun", _battle.StunRodCost(_selected!));
         _aidButtons["stun"].Disabled = _selected!.Tu < _battle.StunRodCost(_selected);
+    }
+
+    private void UpdateDeviceButtons()
+    {
+        var scanner = _selected is not null && _battle.Held(_selected, ItemKind.Scanner) is not null;
+        _aidButtons["scan"].Visible = scanner;
+        if (scanner)
+        {
+            _aidButtons["scan"].Text = _text.Text("aid.scan", _battle.ScanCost(_selected!));
+            _aidButtons["scan"].Disabled = !_battle.CanScan(_selected!);
+        }
+
+        var probe = _selected is not null && _battle.Held(_selected, ItemKind.Probe) is { } held && _battle.Usable(_selected, held);
+        _aidButtons["probe"].Visible = probe;
+        if (!probe) return;
+        _aidButtons["probe"].Text = _text.Text("aid.probe", _battle.ProbeCost(_selected!));
+        _aidButtons["probe"].Disabled = _selected!.Tu < _battle.ProbeCost(_selected);
+    }
+
+    /// <summary>Marks whatever the motion scanner picks up, until the next choice is made.</summary>
+    private void Scan()
+    {
+        if (_busy || _selected is null || _battle.Scan(_selected) is not { } found) return;
+        Select(_selected);
+        var material = new StandardMaterial3D
+        {
+            AlbedoColor = new Color("ff5a4a"), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, NoDepthTest = true,
+        };
+        foreach (var at in found)
+            _path.AddChild(new MeshInstance3D
+            {
+                Mesh = new TorusMesh { InnerRadius = 0.35f, OuterRadius = 0.55f, Material = material },
+                Position = MapView.ToWorld(at) + new Vector3(0, 0.4f, 0),
+            });
+        _costLabel.Text = _text.Text("battle.scanned", found.Count);
+    }
+
+    private void ChooseProbe()
+    {
+        if (_busy || _selected is null || _battle.Held(_selected, ItemKind.Probe) is null) return;
+        Select(_selected);
+        _probing = true;
+        _costLabel.Text = _text.Text("battle.probeWho");
     }
 
     private void ChooseAid(MedikitUse use)
@@ -342,7 +390,7 @@ public partial class BattleScene : Node3D
 
     private void ChoosePsi(PsiAttackKind kind)
     {
-        if (_busy || _selected is not { Type.PsiSkill: > 0 }) return;
+        if (_busy || _selected is null || !_battle.HasMind(_selected)) return;
         Select(_selected);
         _psi = kind;
         _costLabel.Text = _text.Text("battle.psiWho");
@@ -605,8 +653,9 @@ public partial class BattleScene : Node3D
         && (view.Unit.Faction == Faction.Player || _seen.Contains(view.Unit.Number) || _fallen.Contains(view.Unit.Number)
             || (view.Unit.Faction == Faction.Civilian && _inView.Contains(view.Unit.Position)));
 
-    private string NameOf(Unit unit) =>
-        unit.Faction == Faction.Player ? _text.Text("battle.unit", unit.Number) : _text.Text("psi.alien");
+    /// <summary>A soldier goes by number, a vehicle by what it is.</summary>
+    private string NameOf(Unit unit) => unit.Faction != Faction.Player ? _text.Text("psi.alien")
+        : unit.Machine ? _text.Text($"item.{unit.Type.Id}") : _text.Text("battle.unit", unit.Number);
 
     private UnitView ViewOf(Unit unit) => _units.First(v => v.Unit == unit);
 
@@ -639,6 +688,17 @@ public partial class BattleScene : Node3D
         }
 
         var unit = UnitAt(mouse);
+        if (_selected is not null && _probing)
+        {
+            var user = _selected;
+            var read = unit is not null && _battle.Probe(user, unit);
+            Select(user);
+            _costLabel.Text = read
+                ? _text.Text("battle.probed", unit!.Health, unit.Type.Health, unit.Tu, unit.Type.Reactions, unit.Type.Firing,
+                    unit.Armour.Front, unit.Armour.Sides, unit.Armour.Rear)
+                : _text.Text("battle.probeNo");
+            return;
+        }
         if (_selected is not null && _psi is { } attack)
         {
             var user = _selected;
@@ -718,7 +778,7 @@ public partial class BattleScene : Node3D
         var events = _battle.Fire(shooter, target, kind);
         if (events.Count == 0)
         {
-            _costLabel.Text = _text.Text("battle.noTu");
+            _costLabel.Text = _text.Text(_battle.WeaponOf(shooter)?.Guided == true ? "battle.noShot" : "battle.noTu");
             return;
         }
 
@@ -917,7 +977,7 @@ public partial class BattleScene : Node3D
         column.AddChild(faces);
         foreach (var soldier in soldiers)
         {
-            var face = Style.Image($"face_{Style.Soldier(soldier.Number, soldier.Type.Armour.Front > 12)}", 68, 68);
+            var face = Style.Image(Style.Portrait(soldier), 68, 68);
             if (!soldier.Alive) face.Modulate = new Color(0.45f, 0.2f, 0.2f, 0.75f);
             faces.AddChild(face);
         }

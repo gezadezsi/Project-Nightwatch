@@ -489,6 +489,37 @@ GEAR = {
     "flare": ([((.012, .1, .012), .27, .032, "cap")], [(.14, .4, 0, .03, "red"), (.4, .45, 0, .034, "cap"), (.12, .14, 0, .034, "cap"), (.19, .2, 0, .032, "cap"), (.45, .47, 0, .018, "cap")], colour(red="c0392b", cap="d8b13a")),
     "medikit": ([((.12, .28, .2), .28, 0, "white"), ((.125, .11, .04), .28, 0, "cross"), ((.125, .04, .11), .28, 0, "cross"), ((.05, .1, .03), .28, .12, "dark"), ((.135, .03, .045), .19, .09, "dark"), ((.135, .03, .045), .37, .09, "dark"), ((.03, .025, .06), .22, .12, "dark"), ((.03, .025, .06), .34, .12, "dark")], [], colour(white="e4e1d4", cross="c0392b", dark="3a3c3c")),
     "stun_rod": ([((.05, .08, .05), .44, 0, "yellow"), ((.015, .04, .02), .3, .035, "yellow"), ((.008, .05, .05), .86, 0, "spark")], [(.12, .34, 0, .028, "grip"), (.34, .82, 0, .016, "steel"), (.82, .9, 0, .032, "spark"), (.93, .95, 0, .022, "spark"), (.14, .16, 0, .032, "steel"), (.19, .2, 0, .031, "steel"), (.23, .24, 0, .031, "steel"), (.6, .62, 0, .024, "yellow")], colour(grip="26282a", steel="8d9396", spark="6fd8ff", yellow="d9a71e")),
+    # ---- the later guns, their loads and the devices ----
+    "heavy_laser": ([((.11, .34, .15), .3, 0, "shell"), ((.08, .14, .18), .03, -.03, "dark"), ((.07, .06, .13), .24, -.12, "dark"), ((.13, .2, .05), .34, .1, "dark"),
+                     ((.12, .02, .05), .5, .0, "lens"), ((.14, .09, .11), .56, 0, "dark"), *[((.14, .015, .12), .66 + .05 * k, 0, "shell") for k in range(4)]],
+                    [(.55, 1.14, .02, .05, "dark"), (1.12, 1.2, .02, .07, "shell"), (1.195, 1.215, .02, .042, "lens")], colour(shell="9aa0a8", dark="2b2f33", lens="ff4438")),
+    "plasma_rifle": ([((.085, .3, .1), .3, .01, "alloyc"), ((.05, .09, .15), .2, -.08, "alloyc"), ((.06, .18, .09), .02, -.02, "trimc"), ((.1, .12, .035), .34, .08, "glowc"),
+                      ((.11, .05, .11), .5, .01, "trimc"), ((.04, .14, .05), .42, -.06, "trimc"), *[((.092, .012, .07), .62 + .04 * k, .01, "trimc") for k in range(4)]],
+                     [(.44, .98, .01, .028, "alloyc"), (.55, .58, .01, .046, "glowc"), (.8, .83, .01, .042, "glowc"), (.97, 1.02, .01, .034, "glowc")], colour(alloyc="4b4470", glowc="58ff6a", trimc="8f8ac0")),
+    "heavy_plasma": ([((.15, .4, .17), .32, .01, "alloyc"), ((.06, .1, .16), .22, -.12, "alloyc"), ((.11, .2, .15), .02, -.02, "trimc"), ((.17, .16, .05), .36, .12, "glowc"),
+                      ((.19, .07, .18), .56, .01, "trimc"), ((.06, .2, .07), .44, -.11, "trimc"), *[((.02, .34, .05), .76, z, "trimc") for z in (-.075, .09)]],
+                     [(.5, 1.06, .01, .055, "alloyc"), (.62, .66, .01, .085, "glowc"), (.82, .86, .01, .08, "glowc"), (1.05, 1.1, .01, .065, "glowc")], colour(alloyc="4b4470", glowc="58ff6a", trimc="8f8ac0")),
+    "stun_launcher": ([((.11, .28, .12), .3, 0, "alloyc"), ((.05, .09, .15), .23, -.1, "alloyc"), ((.13, .1, .04), .3, .08, "glowc"), ((.06, .14, .09), .08, -.02, "trimc")],
+                      [(.44, .7, .02, .09, "alloyc"), (.66, .72, .02, .11, "trimc"), (.715, .735, .02, .075, "glowc")], colour(alloyc="4b4470", glowc="59d8ff", trimc="8f8ac0")),
+    "guided_launcher": ([((.07, .09, .18), .25, -.13, "trimc"), ((.07, .12, .1), .5, -.11, "trimc"), ((.09, .14, .07), .34, .15, "alloyc"), ((.06, .02, .04), .42, .16, "glowc")],
+                        [(-.1, .9, .02, .105, "alloyc"), (-.12, -.06, .02, .125, "trimc"), (.84, .92, .02, .13, "trimc"), (.915, .935, .02, .08, "glowc"), (.34, .4, .02, .115, "trimc")], colour(alloyc="4b4470", glowc="ff5cd0", trimc="8f8ac0")),
+    "plasma_rifle_clip": ([((.07, .11, .2), .26, 0, "alloyc"), ((.08, .045, .12), .26, 0, "glowc"), ((.075, .018, .22), .2, 0, "trimc")], [], colour(alloyc="4b4470", glowc="58ff6a", trimc="8f8ac0")),
+    "heavy_plasma_clip": ([((.11, .14, .2), .26, 0, "alloyc"), ((.12, .06, .12), .26, 0, "glowc"), ((.115, .02, .22), .19, 0, "trimc"), ((.115, .02, .22), .33, 0, "trimc")], [], colour(alloyc="4b4470", glowc="58ff6a", trimc="8f8ac0")),
+    "stun_shell": ([], [(.18, .34, 0, .06, "alloyc"), (.34, .4, 0, .045, "glowc"), (.21, .24, 0, .07, "edgec")], colour(alloyc="4b4470", glowc="59d8ff", edgec="8f8ac0")),
+    "guided_bomb": ([((.012, .09, .16), .14, 0, "edgec"), ((.16, .09, .012), .14, 0, "edgec")], [(.1, .4, 0, .055, "alloyc"), (.4, .46, 0, .04, "glowc"), (.46, .49, 0, .02, "glowc"), (.27, .3, 0, .064, "edgec")], colour(alloyc="4b4470", glowc="ff5cd0", edgec="8f8ac0")),
+    "motion_scanner": ([((.14, .2, .08), .28, 0, "body"), ((.11, .12, .012), .29, .045, "screen"), ((.02, .02, .014), .29, .055, "blip"), ((.05, .07, .1), .15, -.01, "dark"), ((.03, .03, .08), .39, .06, "dark")], [], colour(body="5d6443", screen="10331f", blip="58ff6a", dark="2b2f33")),
+    "psi_amp": ([((.05, .12, .06), .22, 0, "dark"), ((.14, .03, .025), .66, .0, "trimc"), ((.025, .03, .14), .66, .0, "trimc")],
+                [(.28, .72, 0, .022, "alloyc"), (.72, .82, 0, .055, "glowc"), (.7, .72, 0, .06, "trimc"), (.38, .41, 0, .035, "glowc"), (.5, .53, 0, .035, "glowc")], colour(alloyc="4b4470", glowc="c07aff", trimc="8f8ac0", dark="26282a")),
+    "mind_probe": ([((.1, .16, .06), .28, 0, "alloyc"), ((.07, .08, .012), .28, .035, "glowc"), ((.012, .1, .012), .41, .02, "trimc"), ((.012, .1, .012), .41, -.02, "trimc")], [(.45, .48, 0, .025, "glowc")], colour(alloyc="4b4470", glowc="c07aff", trimc="8f8ac0")),
+    "umbrite": ([((.09, .09, .1), .27, 0, "glowc"), ((.06, .06, .15), .34, .02, "deepc"), ((.05, .05, .08), .2, -.02, "deepc"), ((.14, .2, .03), .27, -.075, "base")], [], colour(glowc="ff9a3c", deepc="c0571c", base="3a3c3c")),
+    "alien_reactor": ([((.24, .24, .05), .28, -.11, "edgec"), ((.24, .24, .05), .28, .11, "edgec"), *[((.035, .035, .2), .28 + dy, 0, "alloyc") for dy in (-.1, .1)]],
+                      [(.21, .35, 0, .075, "glowc"), (.19, .37, 0, .03, "alloyc")], colour(alloyc="4b4470", glowc="ffb030", edgec="8f8ac0")),
+    "alien_nav": ([((.22, .22, .05), .28, -.02, "alloyc"), ((.15, .15, .03), .28, .025, "edgec"), ((.07, .07, .04), .28, .055, "glowc"), ((.03, .26, .012), .28, .01, "glowc"), ((.26, .03, .012), .28, .01, "glowc")], [], colour(alloyc="4b4470", glowc="30e0ff", edgec="8f8ac0")),
+    "laser_cannon": ([((.18, .34, .18), .24, 0, "dark"), ((.2, .08, .2), .08, 0, "shell"), ((.06, .1, .03), .26, .11, "lens")],
+                     [(.4, 1.0, .05, .04, "shell"), (.4, 1.0, -.05, .04, "shell"), (.98, 1.03, .05, .025, "lens"), (.98, 1.03, -.05, .025, "lens"), (.6, .66, 0, .1, "dark")], colour(shell="9aa0a8", dark="2b2f33", lens="ff4438")),
+    "plasma_beam": ([((.2, .32, .2), .22, 0, "alloyc"), ((.22, .08, .08), .22, .1, "glowc")], [(.38, .96, 0, .065, "alloyc"), (.5, .55, 0, .11, "trimc"), (.68, .73, 0, .1, "trimc"), (.95, 1.04, 0, .08, "glowc")], colour(alloyc="4b4470", glowc="58ff6a", trimc="8f8ac0")),
+    "sunfire_launcher": ([((.3, .36, .12), .24, -.06, "alloyc"), ((.04, .4, .2), .4, .04, "trimc")], [(.1, .9, .08, .085, "alloyc"), (.88, .95, .08, .1, "trimc"), (.945, .965, .08, .065, "glowc")], colour(alloyc="4b4470", glowc="ffb030", trimc="8f8ac0")),
+    "sunfire_ball": ([], [(.2, .23, 0, .07, "edgec"), (.23, .35, 0, .095, "glowc"), (.35, .38, 0, .07, "edgec"), (.165, .2, 0, .035, "alloyc"), (.38, .415, 0, .035, "alloyc")], colour(alloyc="4b4470", glowc="ffd060", edgec="8f8ac0")),
     "alien_alloys": ([((.2, .26, .05), .26, -.04, "alloyc"), ((.18, .2, .045), .29, .01, "edge"), ((.12, .14, .04), .23, .055, "alloyc")], [], colour(alloyc="5d5a86", edge="8f8ac0")),
 }
 
@@ -627,6 +658,81 @@ SOLDIERS = {
     "soldier_d": lambda M, J: soldier(M, J, "helmet", False, "6a432c", "140e0a"),
 }
 
+# ---------------------------------------------------------------- the heavy suits and the vehicles
+def power(M, J, jets=False):
+    """Powered armour: the armoured figure with heavier plates; flight armour adds jets on the back."""
+    out = armoured(M, J)
+    plate = mat("powerp" + str(jets), ["55606a", "65727d", "454f58"] if not jets else ["8a6a34", "9c7a40", "73582c"], 3, .35, .1, .6)
+    dark = mat("powerd", "1b1e22", 5, .5, 0, .4); lamp = mat("powerv" + str(jets), "ffb030" if not jets else "59d8ff", 2, .15, 0, .6)
+    ch = J["chest"]
+    out.append((box((.34, .09, .24), ch + V(0, -.23, -.04), plate, bevel=.05), "spine"))
+    out.append((box((.11, .03, .045), ch + V(0, -.285, -.01), lamp, bevel=.012), "spine"))
+    for s, x in (("L", 1), ("R", -1)):
+        out.append((box((.2, .25, .13), J["sh" + s] + V(x * .075, 0, .07), plate, bevel=.05, rot=(0, x * .3, 0)), "spine"))
+        out.append((cyl(J["el" + s].lerp(J["ha" + s], .15), J["el" + s].lerp(J["ha" + s], .8), .085, plate, seg=12), "fore" + s))
+        out.append((cyl(J["kn" + s].lerp(J["ft" + s], .2), J["kn" + s].lerp(J["ft" + s], .85), .105, plate, seg=12), "shin" + s))
+    if jets:
+        for x in (-1, 1):
+            out.append((cyl(ch + V(x * .13, .3, -.3), ch + V(x * .13, .3, .14), .085, plate, seg=12), "spine"))
+            out.append((cyl(ch + V(x * .13, .3, -.37), ch + V(x * .13, .3, -.3), .06, lamp, seg=12), "spine"))
+            out.append((box((.3, .04, .12), ch + V(x * .34, .27, .06), dark, bevel=.015), "spine"))
+    return out
+
+def flight(M, J): return power(M, J, True)
+
+def tank(name, hover, turret):
+    """A vehicle facing -Y, which the export turns to the game's forward."""
+    setup(64, 64, 8); materials(); R.seed(hash_of(name))
+    hull = mat("thull", ["55603c", "636e46", "465030"] if not hover else ["59566e", "67637f", "474459"], 3, .5, .1, .4)
+    dark = mat("tdark", "1d201c", 6, .6, 0, .4); steel = mat("tsteel", "70767a", 6, .35, 0, .7)
+    glow = mat("tglow" + turret, {"cannon": "d8b13a", "rocket": "c0392b", "laser": "ff4438", "plasma": "58ff6a", "sunfire": "ffb030"}[turret], 3, .3)
+    if hover:
+        ball((0, 0, .5), .85, hull, scale=(1.0, 1.25, .34), sub=4)
+        cyl((0, 0, .34), (0, 0, .46), .9, dark, seg=24)
+        for x in (-.6, .6):
+            for y in (-.75, .75):
+                cyl((x, y, .22), (x, y, .46), .2, steel, seg=14); cyl((x, y, .19), (x, y, .22), .15, glow, seg=14)
+        base = .72
+    else:
+        for x in (-.68, .68):
+            box((.36, 2.0, .46), (x, 0, .25), dark, bevel=.16)
+            for y in (-.72, -.24, .24, .72): cyl((x - .2, y, .24), (x + .2, y, .24), .17, steel, seg=12)
+        box((1.05, 1.85, .34), (0, 0, .46), hull, bevel=.08)
+        box((1.3, .5, .1), (0, .72, .64), hull, bevel=.03)
+        base = .66
+    box((.86, .95, .34), (0, .12, base + .16), hull, bevel=.12); cyl((.2, .3, base + .32), (.2, .3, base + .42), .14, dark, seg=12)
+    z = base + .18
+    if turret == "cannon":
+        cyl((0, -.3, z), (0, -1.35, z), .07, steel, seg=12); cyl((0, -1.25, z), (0, -1.4, z), .095, dark, seg=12)
+    elif turret == "rocket":
+        for x in (-.55, .55):
+            box((.3, .8, .3), (x, .05, z + .05), dark, bevel=.04)
+            for dx in (-.07, .07):
+                for dz in (-.07, .07): cyl((x + dx, -.36, z + .05 + dz), (x + dx, -.44, z + .05 + dz), .045, glow, seg=8)
+    elif turret == "laser":
+        for x in (-.13, .13):
+            cyl((x, -.3, z), (x, -1.2, z), .05, steel, seg=10); cyl((x, -1.18, z), (x, -1.24, z), .035, glow, seg=10)
+            for y in (-.55, -.75, -.95): cyl((x, y, z), (x, y - .05, z), .08, dark, seg=10)
+    elif turret == "plasma":
+        cyl((0, -.3, z), (0, -1.2, z), .11, hull, seg=14)
+        for y in (-.55, -.85, -1.15): cyl((0, y, z), (0, y - .06, z), .16, glow, seg=14)
+    else:
+        cyl((0, -.2, z + .08), (0, -.95, z + .08), .2, dark, seg=14); ball((0, -1.0, z + .08), .15, glow, sub=3)
+    box((.04, .04, .5), (-.32, .5, base + .55), dark)
+    objs = [o for o in bpy.context.scene.collection.objects if o.type == "MESH"]
+    baked_mesh(objs)
+    for o in objs:
+        for m in o.data.materials: plain(m)
+    select(objs); bpy.ops.object.join()
+    o = bpy.context.view_layer.objects.active; o.name = name
+    write(os.path.join(OUT, name + ".glb"), export_attributes=False)
+
+TANKS = {"tank_cannon": (False, "cannon"), "tank_rocket": (False, "rocket"), "tank_laser": (False, "laser"),
+         "hover_plasma": (True, "plasma"), "hover_sunfire": (True, "sunfire")}
+
+def vehicles():
+    for name, (hover, turret) in TANKS.items(): tank(name, hover, turret)
+
 # ----------------------------------------------------------------
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
@@ -636,6 +742,9 @@ if __name__ == "__main__":
         "soldier_c": lambda: humanoid("soldier_c", SOLDIERS["soldier_c"], ("rifle", "pistol", "none")),
         "soldier_d": lambda: humanoid("soldier_d", SOLDIERS["soldier_d"], ("rifle", "pistol", "none")),
         "soldier_armoured": lambda: humanoid("soldier_armoured", armoured, ("rifle", "pistol", "none")),
+        "soldier_power": lambda: humanoid("soldier_power", power, ("rifle", "pistol", "none")),
+        "soldier_flight": lambda: humanoid("soldier_flight", flight, ("rifle", "pistol", "none")),
+        "vehicles": vehicles,
         "wisp_leader": lambda: humanoid("wisp_leader", wisp_leader, ("pistol", "none")),
         "wisp_commander": lambda: humanoid("wisp_commander", wisp_commander, ("pistol", "none")),
         "carapace_leader": lambda: humanoid("carapace_leader", carapace_leader, ("pistol", "none")),

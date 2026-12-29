@@ -55,15 +55,26 @@ def icons():
         view((lo + hi) / 2, 12, 78, scale=max(size.y * 1.12, size.z * 2.2, .2))
         light(35, 55, 4); light(20, 130, 1.6, "a8c4ff")
         shoot("item_" + name)
-    # Personal armour is shown as the suit's chest and helmet.
-    M = studio(320, 160, 32); J = humanoid_clips(("none",))[0]
-    armoured(M, stand("none"))
-    view((0, 0, 1.45), 6, 15, scale=1.3); light(); light(20, 130, 1.6, "a8c4ff")
-    shoot("item_personal_armour")
+    suits()
+    vehicle_icons()
+
+def suits():
+    # Armour is shown as the suit's chest and helmet.
+    for name, make in (("personal_armour", armoured), ("power_suit", power), ("flight_suit", flight)):
+        M = studio(320, 160, 32); make(M, stand("none"))
+        view((0, 0, 1.45), 6, 15, scale=1.3 if name == "personal_armour" else 1.6); light(); light(20, 130, 1.6, "a8c4ff")
+        shoot("item_" + name)
+
+def vehicle_icons():
+    for name in TANKS:
+        studio(320, 200, 32)
+        bpy.ops.import_scene.gltf(filepath=os.path.join(OUT, name + ".glb"))
+        view((0, -.1, .6), 24, 48, scale=3.0); light(45, -20, 4); light(20, 150, 2.0, "a8c4ff")
+        shoot("item_" + name)
 
 # ---------------------------------------------------------------- portraits
 def portraits():
-    figures = {**SOLDIERS, "soldier_armoured": armoured, "wisp": wisp, "wisp_leader": wisp_leader, "wisp_commander": wisp_commander,
+    figures = {**SOLDIERS, "soldier_armoured": armoured, "soldier_power": power, "soldier_flight": flight, "wisp": wisp, "wisp_leader": wisp_leader, "wisp_commander": wisp_commander,
                "carapace": carapace, "carapace_leader": carapace_leader,
                "civilian_a": civilian("8c9aa8", "4a4236", "3a2a1a"), "civilian_b": civilian("a8574a", "3c4658", "8a6a34", True)}
     for name, make in figures.items():
@@ -72,6 +83,7 @@ def portraits():
         if name.startswith("carapace"): view((0, -.05, 1.5), 2, 22, scale=1.15)
         elif name.startswith("wisp"): view((0, -.05, 1.6), 4, 22, scale=.84 if "_" in name else .72)
         elif name == "soldier_armoured": view((0, -.05, 1.54), 0, 22, scale=.78)
+        elif name in ("soldier_power", "soldier_flight"): view((0, -.05, 1.52), 2, 22, scale=.92)
         else: view((0, -.05, 1.56), -7, 22, scale=.66)
         light(32, 20, 3.4); light(25, 140, 2.4, "7fb0ff")
         shoot("face_" + name)
@@ -132,7 +144,26 @@ def facilities():
         ball((0, 0, .65), .7, m["violet"], scale=(1, 1, .75), sub=4)
         for k in range(4):
             a = k * 1.571 + .785; cyl((math.cos(a) * .95, math.sin(a) * .95, .65), (math.cos(a) * .95, math.sin(a) * .95, 1.4), .05, m["steel"])
-    for name, fn in [(f.__name__, f) for f in (lift, quarters, lab, workshop, stores, hangar, small_radar, large_radar, containment, psi_lab)]:
+    def battery(m, colour, big):
+        cyl((0, 0, 0), (0, 0, .35), 1.05, m["wall"], seg=8)
+        for x in (-.5, .5):
+            cyl((x, 0, .35), (x, 0, .8), .3, m["steel"], seg=16)
+            cyl((x, -.1, .8), (x, -.9, 1.45), .09 + big, m["dark"], seg=10); ball((x, -.92, 1.47), .12 + big, m[colour], sub=3)
+        house(m, 0, .95, 1.1, .4, .45)
+    def missile_defence(m): battery(m, "red", 0)
+    def laser_defence(m): battery(m, "red", .03)
+    def plasma_defence(m): battery(m, "green", .06)
+    def sunfire_defence(m): battery(m, "yellow", .1)
+    def shield(m, colour):
+        cyl((0, 0, 0), (0, 0, .3), 1.1, m["steel"], seg=32)
+        for k in range(6):
+            a = k * 1.047; cyl((math.cos(a) * .9, math.sin(a) * .9, .3), (math.cos(a) * .55, math.sin(a) * .55, 1.3), .08, m["dark"])
+        ball((0, 0, 1.0), .38, m[colour], sub=4); cyl((0, 0, .3), (0, 0, .8), .14, m["steel"])
+    def grav_shield(m): shield(m, "green")
+    def mind_shield(m): shield(m, "violet")
+    def deep_decoder(m):
+        house(m, .85, .85, .8, .7, .6); dish(m, -.45, -.35, .7, .8); dish(m, .6, -.5, .45, .5); dish(m, -.55, .65, .45, .6)
+    for name, fn in [(f.__name__, f) for f in (missile_defence, laser_defence, plasma_defence, sunfire_defence, grav_shield, mind_shield, deep_decoder, lift, quarters, lab, workshop, stores, hangar, small_radar, large_radar, containment, psi_lab)]:
         studio(192, 192, 24); m = mats()
         box((3, 3, .16), (0, 0, -.08), m["slab"], bevel=.03)
         fn(m)
@@ -179,7 +210,32 @@ def craft():
         for k in range(spikes):
             a = k * 6.283 / spikes
             cyl((math.cos(a) * r * .8, math.sin(a) * r * .8, 0), (math.cos(a) * r * 1.45, math.sin(a) * r * 1.45, -.12 * r), .1 * r, dark, r2=.01)
-    jobs = {"interceptor": lambda: aircraft(False), "transport": lambda: aircraft(True),
+    def hybrid(kind):
+        # Our own builds: earthly hulls grown around alien drives.
+        body = mat("hplane", ["55527a", "67638c", "45425f"], 2.5, .35, .1, .7); dark = mat("hdark", "1d2026", 5, .4, 0, .6)
+        glass = mat("hglass", "2b5668", 2, .06, 0, .6)
+        glow = mat("hglow", "ffb030", 2, .3)
+        b = glow.node_tree.nodes["Principled BSDF"]; b.inputs["Emission Color"].default_value = lin("ff9020"); b.inputs["Emission Strength"].default_value = 4
+        def slab_(pts, z, t, m):
+            bm = bmesh.new()
+            lo = [bm.verts.new((x, y, z)) for x, y in pts]; hi = [bm.verts.new((x, y, z + t)) for x, y in pts]
+            bm.faces.new(lo); bm.faces.new(hi)
+            for i in range(len(pts)): bm.faces.new([lo[i], lo[(i + 1) % len(pts)], hi[(i + 1) % len(pts)], hi[i]])
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces); mesh_obj("wing", bm, m)
+        if kind == 0:
+            slab_([(0, 2.3), (1.6, -1.6), (.5, -1.2), (0, -1.7), (-.5, -1.2), (-1.6, -1.6)], -.08, .2, body)
+            jets = (-.45, .45); ball((0, .7, .12), .25, glass, scale=(.9, 2.2, .8), sub=4)
+        elif kind == 1:
+            slab_([(0, 2.4), (.8, .9), (2.5, -1.0), (2.3, -1.7), (.8, -1.4), (-.8, -1.4), (-2.3, -1.7), (-2.5, -1.0), (-.8, .9)], -.15, .36, body)
+            jets = (-.7, 0, .7); ball((0, 1.2, .18), .38, glass, scale=(1, 1.6, .7), sub=4)
+        else:
+            slab_([(.5, 2.6), (1.1, 1.0), (3.0, -.4), (3.0, -1.6), (1.4, -2.0), (-1.4, -2.0), (-3.0, -1.6), (-3.0, -.4), (-1.1, 1.0), (-.5, 2.6)], -.22, .5, body)
+            for x in (-2.55, 2.55): cyl((x, -1.9, .06), (x, .5, .06), .34, dark)
+            jets = (-1.0, -.35, .35, 1.0); ball((0, 1.3, .26), .55, glass, scale=(1.1, 1.5, .6), sub=4)
+        for x in jets:
+            cyl((x, -1.9, .05), (x, -1.2, .05), .2, dark); cyl((x, -1.98, .05), (x, -1.9, .05), .14, glow)
+    jobs = {"shrike": lambda: hybrid(0), "petrel": lambda: hybrid(1), "albatross": lambda: hybrid(2),
+            "interceptor": lambda: aircraft(False), "transport": lambda: aircraft(True),
             "scout": lambda: saucer_(1.5, .26, "30ffb0"), "harvester": lambda: saucer_(2.0, .4, "ffb030", 5),
             "destroyer": lambda: saucer_(2.4, .3, "ff4050", 8)}
     for name, fn in jobs.items():
