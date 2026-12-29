@@ -221,6 +221,8 @@ public partial class BattleScene : Node3D
         held.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft, Control.LayoutPresetMode.Minsize, 12);
         held.Position += new Vector2(0, -140);
 
+        DressHud(layer, sheet, endTurn, [bag, save, abort], fire, held, help);
+
         foreach (var unit in _battle.Units)
         {
             var view = new UnitView(unit, InHand(unit));
@@ -469,8 +471,9 @@ public partial class BattleScene : Node3D
     {
         UpdateThrowButtons();
         UpdateAidButtons();
+        UpdateCarried();
         var held = _selected is null ? null : InHand(_selected);
-        foreach (var button in _fireButtons.Values) Style.Icon(button, $"item_{held}", 56);
+        foreach (var button in _fireButtons.Values) Style.Icon(button, $"item_{held}", 72, above: true);
         foreach (var (kind, button) in _fireButtons)
         {
             var mode = _selected is not null && _battle.WeaponOf(_selected) is { } weapon ? Shooting.ModeOf(weapon, kind) : null;
@@ -1193,6 +1196,7 @@ public partial class BattleScene : Node3D
     public override void _Process(double delta)
     {
         _view.Face(_camera.Camera.GlobalBasis.Z);
+        UpdateOverhead();
         Engine.TimeScale = _busy && Input.IsPhysicalKeyPressed(Key.Space) ? 3 : 1;
         var tile = _busy || _inventory is not null ? null : TileAt(GetViewport().GetMousePosition());
         _cursor.Visible = tile is { } p && _battle.ExploredTiles.Contains(p);
