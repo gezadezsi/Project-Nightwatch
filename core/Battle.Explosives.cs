@@ -137,18 +137,27 @@ public sealed partial class Battle
             return;
         }
 
-        var radius = (def.Power - 1) / Rules.BlastFalloff;
+        var falloff = def.Falloff > 0 ? def.Falloff : Rules.BlastFalloff;
+        var radius = (def.Power - 1) / falloff;
         var reached = BlastTiles(centre, radius);
         var hits = new List<Hit>();
 
         foreach (var (tile, distance) in reached)
         {
-            var power = def.Power - (int)Math.Round(distance) * Rules.BlastFalloff;
+            var power = def.Power - (int)Math.Round(distance) * falloff;
             if (power <= 0) continue;
 
             // The unconscious lie there too.
             foreach (var unit in Units.Where(u => u.Alive && u.Position == tile).ToList())
             {
+                // A stun charge knocks out whatever armour is worn; machines do not care.
+                if (def.Stun)
+                {
+                    if (!unit.Machine) AddStun(unit, power * Rules.BlastDamage.Roll(Random) / 100, actor);
+                    hits.Add(new Hit(unit, 0, false));
+                    continue;
+                }
+
                 var damage = Hurt(unit, power, tile == centre ? BehindOf(unit) : centre, Rules.BlastDamage, actor);
                 hits.Add(new Hit(unit, damage, !unit.Alive));
             }
@@ -157,9 +166,9 @@ public sealed partial class Battle
         Emit(events, new Exploded(actor, centre, radius, hits));
 
         // Walls break after the damage is dealt, so they still shield what stood behind them.
-        foreach (var (tile, distance) in reached)
+        foreach (var (tile, distance) in def.Stun ? [] : reached)
         {
-            Damage(actor, tile, (def.Power - (int)Math.Round(distance) * Rules.BlastFalloff) * Rules.BlastTerrainPercent / 100, events);
+            Damage(actor, tile, (def.Power - (int)Math.Round(distance) * falloff) * Rules.BlastTerrainPercent / 100, events);
             if (Random.Range(1, 100) <= Rules.FireChancePercent) Ignite(tile);
         }
 
@@ -177,12 +186,80 @@ public sealed partial class Battle
                 var tile = new Position(x, y, centre.Level);
                 double dx = x - centre.X, dy = y - centre.Y;
                 var distance = Math.Sqrt(dx * dx + dy * dy);
-                if (distance > radius || !Map.Contains(tile) || Map[tile].Id == "air") continue;
+                if (distance > radius || !Map.Contains(tile) || (Map[tile].Id == "air" && UnitAt(tile) is null)) continue;
                 if (distance == 0 || Sight.Trace(this, from, Point.At(tile, 0.3), distance, units: false, goal: tile).Obstacle == Obstacle.None)
                     result.Add((tile, distance));
             }
 
         return result;
+    }
+
+    private static ItemDef Warhead(Weapon weapon) =>
+        new(weapon.Id, ItemKind.Grenade, 0, 1, 1, Power: weapon.Power, Falloff: weapon.Falloff, Stun: weapon.Stun);
+
+    /// <summary>Where an explosive shot goes off: at the one it hits, else just short of what stopped it.</summary>
+    private Position BurstAt(Point from, TraceHit hit)
+    {
+        if (hit.Unit is { } struck) return struck.Position;
+
+        double dx = hit.Point.X - from.X, dy = hit.Point.Y - from.Y, dz = hit.Point.Z - from.Z;
+        var size = Math.Max(1e-6, Math.Sqrt(dx * dx + dy * dy + dz * dz));
+        const double back = 0.2;
+        var at = new Position(
+            Math.Clamp((int)Math.Floor(hit.Point.X - dx / size * back + 0.5), 0, Map.Width - 1),
+            Math.Clamp((int)Math.Floor(hit.Point.Y - dy / size * back + 0.5), 0, Map.Depth - 1),
+            Math.Clamp((int)Math.Floor(hit.Point.Z - dz / size * back), 0, Map.Levels - 1));
+        while (at.Level > 0 && Map[at].Id == "air" && UnitAt(at) is null) at = at with { Level = at.Level - 1 };
+        return at;
+    }
+
+    /// <summary>
+    /// The way a guided missile would take, round walls and through openings, or null if there is none
+    /// within its range.
+    /// </summary>
+    public IReadOnlyList<Position>? Steer(Position from, Position to)
+    {
+        var came = new Dictionary<Position, Position>();
+        var length = new Dictionary<Position, int> { [from] = 0 };
+        var queue = new Queue<Position>();
+        queue.Enqueue(from);
+        bool Open(Position p) => Map.Contains(p) && !Map[p].Solid;
+
+        while (queue.TryDequeue(out var at))
+        {
+            if (at == to)
+            {
+                var path = new List<Position> { to };
+                while (path[^1] != from) path.Add(came[path[^1]]);
+                path.Reverse();
+                return path;
+            }
+
+            if (length[at] >= Rules.GuidedRange) continue;
+            var next = new List<Position>();
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    var side = at with { X = at.X + dx, Y = at.Y + dy };
+                    if ((dx != 0 || dy != 0) && Open(side) && Open(at with { X = side.X }) && Open(at with { Y = side.Y })) next.Add(side);
+                }
+
+            foreach (var step in new[] { -1, 1 })
+            {
+                var other = at with { Level = at.Level + step };
+                var upper = step == 1 ? other : at;
+                if (Open(other) && !Map[upper].HasFloor) next.Add(other);
+            }
+
+            foreach (var p in next)
+                if (length.TryAdd(p, length[at] + 1))
+                {
+                    came[p] = at;
+                    queue.Enqueue(p);
+                }
+        }
+
+        return null;
     }
 
     private static Position BehindOf(Unit unit)

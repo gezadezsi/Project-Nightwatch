@@ -4,12 +4,13 @@ using System.Linq;
 
 namespace Nightwatch.Core;
 
-public enum ItemKind { Weapon, Clip, Grenade, Smoke, Flare, Medikit, Melee }
+public enum ItemKind { Weapon, Clip, Grenade, Smoke, Flare, Medikit, Melee, Scanner, Probe, Amp }
 
 public enum Slot { RightHand, LeftHand, RightShoulder, LeftShoulder, RightLeg, LeftLeg, Belt, Backpack, Ground }
 
 public sealed record ItemDef(string Id, ItemKind Kind, int Weight, int Width, int Height,
-    string? Clip = null, int Rounds = 0, int Power = 0)
+    string? Clip = null, int Rounds = 0, int Power = 0,
+    int Falloff = 0, bool Stun = false)
 {
     public bool Throwable => Kind is ItemKind.Grenade or ItemKind.Smoke or ItemKind.Flare;
 

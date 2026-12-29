@@ -14,6 +14,7 @@ public static class Texts
         {
             "news.built" => text.Text($"facility.{n.Id}"),
             "news.arrived" when n.Id is "soldier" or "scientist" or "engineer" => text.Text($"post.{n.Id}"),
+            "news.made" or "news.stalled" when n.Id is "shrike" or "petrel" or "albatross" => text.Text($"craft.{n.Id}"),
             "news.arrived" or "news.made" or "news.stalled" => text.Text($"item.{n.Id}"),
             "news.researched" => text.Text($"research.{n.Id}"),
             "news.report" or "news.expired" => text.Text($"mission.{n.Id}"),

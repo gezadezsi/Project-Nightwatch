@@ -12,7 +12,7 @@ A single-player, turn-based strategy game for personal use: base management, a w
 - Engine: Godot 4.8 with C#. Pin the version; take patch updates only.
 - Platforms: Windows first, then Linux and macOS.
 - Setting: 1990s.
-- Art: low-poly with our own cartoon look.
+- Art: military, in the spirit of late-1990s tactics games: muted colours, a high orthographic camera, our own models made by `tools/art/`.
 - Rules: harsh original values by default. An optional eased setting narrows firearm damage from 0-200% to 50-150%.
 - Languages: multilingual, starting with English and Hungarian.
 

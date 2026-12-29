@@ -90,7 +90,7 @@ public sealed partial class Battle
     /// </summary>
     public bool MoveItem(Unit unit, Item item, Slot to, int x = 0, int y = 0)
     {
-        if (!unit.Active) return false;
+        if (!unit.Active || unit.Machine) return false;
         var from = unit.Inventory.Find(item)?.Slot;
         if (from is null && !GroundAt(unit.Position).Contains(item)) return false;
 
@@ -110,7 +110,7 @@ public sealed partial class Battle
     public bool Equip(Unit unit, Item item, Slot to, int x = 0, int y = 0)
     {
         var carried = unit.Inventory.Find(item) is not null;
-        if (Turn != 1 || (!carried && !_supply.Contains(item)) || !unit.Inventory.Fits(Armory.Items, item, to, x, y))
+        if (unit.Machine || Turn != 1 || (!carried && !_supply.Contains(item)) || !unit.Inventory.Fits(Armory.Items, item, to, x, y))
             return false;
 
         if (carried) unit.Inventory.Remove(item);

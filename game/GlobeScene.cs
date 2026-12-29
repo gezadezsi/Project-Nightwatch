@@ -39,11 +39,14 @@ public partial class GlobeScene : Node3D
         _campaign = Settings.Campaign!;
         _text = GameFiles.LoadText();
         _text.Use(Settings.Language);
+        Style.Apply();
 
         AddChild(new WorldEnvironment
         {
-            Environment = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color("060a18") },
+            Environment = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color("05080c") },
         });
+        AddChild(Stars());
+        AddChild(Air());
         AddChild(new MeshInstance3D { Mesh = Globe() });
         _camera = new Camera3D { Fov = 50 };
         AddChild(_camera);
@@ -58,9 +61,13 @@ public partial class GlobeScene : Node3D
         _overlay.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         _overlay.Draw += DrawMarkers;
 
-        var panel = new VBoxContainer { Position = new Vector2(830, 12), CustomMinimumSize = new Vector2(438, 0) };
-        _layer.AddChild(panel);
-        _clock = new Label();
+        var frame = new PanelContainer { Position = new Vector2(802, 8), CustomMinimumSize = new Vector2(470, 704) };
+        _layer.AddChild(frame);
+        var panel = new VBoxContainer();
+        frame.AddChild(panel);
+        _clock = Style.Title("", 14);
+        _clock.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _clock.CustomMinimumSize = new Vector2(434, 0);
         panel.AddChild(_clock);
         var speeds = new HBoxContainer();
         panel.AddChild(speeds);
@@ -81,13 +88,15 @@ public partial class GlobeScene : Node3D
         {
             if (_campaign.AssaultCore()) ShowList(force: true);
         }, 438);
-        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(438, 520), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(434, 0), SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         panel.AddChild(scroll);
         _list = new VBoxContainer { CustomMinimumSize = new Vector2(420, 0) };
         scroll.AddChild(_list);
 
-        _news = new Label { Position = new Vector2(12, 560), CustomMinimumSize = new Vector2(780, 150), VerticalAlignment = VerticalAlignment.Bottom };
-        _layer.AddChild(_news);
+        _news = new Label { CustomMinimumSize = new Vector2(760, 0), AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        var ticker = new PanelContainer { Position = new Vector2(12, 708), GrowVertical = Control.GrowDirection.Begin, Visible = false };
+        ticker.AddChild(_news);
+        _layer.AddChild(ticker);
 
         if (Settings.Outcome is { } outcome)
         {
@@ -131,6 +140,7 @@ public partial class GlobeScene : Node3D
         _log.Add(line);
         if (_log.Count > 5) _log.RemoveAt(0);
         _news.Text = string.Join("\n", _log);
+        _news.GetParent<Control>().Visible = true;
     }
 
     public override void _Process(double delta)
@@ -183,23 +193,31 @@ public partial class GlobeScene : Node3D
             child.QueueFree();
         }
 
-        _list.AddChild(new Label { Text = _text.Text("globe.contacts") });
+        _list.AddChild(Style.Title(_text.Text("globe.contacts"), 16));
         var contacts = State.Ufos.Where(u => u.Detected).ToList();
         if (contacts.Count == 0) _list.AddChild(new Label { Text = _text.Text("globe.noContacts") });
         foreach (var ufo in contacts)
         {
             var country = _campaign.World.CountryAt(ufo.At);
             var where = country is not null ? _text.Text($"country.{country.Id}") : _text.Text(_campaign.Map.IsLand(ufo.At) ? "globe.land" : "globe.sea");
-            _list.AddChild(new Label
+            var sighting = new HBoxContainer();
+            _list.AddChild(sighting);
+            sighting.AddChild(Style.Image($"craft_{ufo.Type}", 72, 44));
+            sighting.AddChild(new Label
             {
                 Text = _text.Text("globe.ufo", ufo.Number, _text.Text($"ufo.{ufo.Type}"), _text.Text($"ufoStatus.{ufo.Status.ToString().ToLowerInvariant()}"), where),
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                CustomMinimumSize = new Vector2(330, 0),
+                VerticalAlignment = VerticalAlignment.Center,
             });
             var row = new HBoxContainer();
             _list.AddChild(row);
             foreach (var craft in State.Craft)
             {
                 if (!_campaign.CanSend(craft, ufo) || (craft.Target == ufo.Number && craft.Status == CraftStatus.Out)) continue;
-                var seats = _campaign.World.Craft(craft.Type).Seats > 0;
+                // A craft with guns goes after what flies; otherwise it takes the squad.
+                var seats = _campaign.World.Craft(craft.Type).Pods == 0 || ufo.Status != UfoStatus.Flying;
                 Press(row, _text.Text(seats ? "globe.sendSquad" : "globe.intercept", craft.Number, _campaign.Squad.Count), () =>
                 {
                     _campaign.Send(craft, ufo);
@@ -209,14 +227,21 @@ public partial class GlobeScene : Node3D
         }
 
         _list.AddChild(new HSeparator());
-        _list.AddChild(new Label { Text = _text.Text("globe.craft") });
+        _list.AddChild(Style.Title(_text.Text("globe.craft"), 16));
         foreach (var craft in State.Craft)
         {
             var row = new HBoxContainer();
             _list.AddChild(row);
             var status = craft.Turnaround > 0 ? _text.Text("craftStatus.turnaround")
                 : _text.Text($"craftStatus.{craft.Status.ToString().ToLowerInvariant()}");
-            row.AddChild(new Label { Text = $"{_text.Text($"craft.{craft.Type}")} {craft.Number}: {status}", CustomMinimumSize = new Vector2(300, 32) });
+            row.AddChild(Style.Image($"craft_{craft.Type}", 72, 44));
+            row.AddChild(new Label
+            {
+                Text = $"{_text.Text($"craft.{craft.Type}")} {craft.Number}: {status}",
+                CustomMinimumSize = new Vector2(230, 32),
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                VerticalAlignment = VerticalAlignment.Center,
+            });
             if (craft.Status == CraftStatus.Out)
                 Press(row, _text.Text("globe.recall"), () => _campaign.Recall(craft), 110);
         }
@@ -228,10 +253,6 @@ public partial class GlobeScene : Node3D
     {
         ClosePopup();
         var box = new PanelContainer { Position = new Vector2(140, 200), CustomMinimumSize = new Vector2(560, 220) };
-        box.AddThemeStyleboxOverride("panel", new StyleBoxFlat
-        {
-            BgColor = new Color("17213f"), ContentMarginLeft = 16, ContentMarginRight = 16, ContentMarginTop = 16, ContentMarginBottom = 16,
-        });
         var column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", 12);
         box.AddChild(column);
@@ -282,6 +303,10 @@ public partial class GlobeScene : Node3D
         {
             SetSpeed(0);
             var column = OpenPopup();
+            var meeting = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+            column.AddChild(meeting);
+            meeting.AddChild(Style.Image($"craft_{_campaign.FightCraft.Type}", 200, 125));
+            meeting.AddChild(Style.Image($"craft_{_campaign.FightUfo.Type}", 200, 125));
             _fightLabel = new Label();
             column.AddChild(_fightLabel);
             var modes = new HBoxContainer();
@@ -327,13 +352,27 @@ public partial class GlobeScene : Node3D
         if (_texture is null)
         {
             var image = Image.CreateEmpty(720, 360, false, Image.Format.Rgb8);
+            // Seeded noise gives the land its patches; it decides nothing.
+            var noise = new FastNoiseLite { Seed = 3, Frequency = 0.9f, FractalOctaves = 4 };
+            bool Land(double lat, double lon) => _campaign.Map.IsLand(new GeoPoint(Math.Clamp(lat, -89.9, 89.9), ((lon + 540) % 360) - 180));
             for (int y = 0; y < 360; y++)
                 for (int x = 0; x < 720; x++)
                 {
                     var at = new GeoPoint(90 - (y + 0.5) / 2, (x + 0.5) / 2 - 180);
-                    var color = !_campaign.Map.IsLand(at) ? new Color("1b3a6b") : Math.Abs(at.Lat) > 63 ? new Color("cfd8e0") : new Color("4f8a4a");
+                    var on = OnGlobe(at);
+                    var patch = noise.GetNoise3D(on.X, on.Y, on.Z);
+                    var land = Land(at.Lat, at.Lon);
+                    var coast = false;
+                    foreach (var (dy, dx) in new[] { (1.2, 0.0), (-1.2, 0.0), (0.0, 1.2), (0.0, -1.2) })
+                        coast |= Land(at.Lat + dy, at.Lon + dx) != land;
+
+                    Color color;
+                    if (!land) color = coast ? new Color("2c5870") : new Color("122c42").Lerp(new Color("18384f"), patch + 0.5f);
+                    else if (Math.Abs(at.Lat) + patch * 8 > 64) color = new Color("c4c9c2").Darkened(Math.Max(0, -patch) * 0.3f);
+                    else color = new Color("4a5a30").Lerp(new Color("8a7a4a"), Math.Clamp(patch * 2 + (Math.Abs(Math.Abs(at.Lat) - 24) < 12 ? 0.6f : 0), 0, 1));
+                    if (land && coast) color = color.Lightened(0.22f);
                     // Grid lines every 30 degrees.
-                    if (x % 60 == 0 || y % 60 == 0) color = color.Lightened(0.12f);
+                    if (x % 60 == 0 || y % 60 == 0) color = color.Lerp(new Color("9fc09a"), 0.18f);
                     image.SetPixel(x, y, color);
                 }
 
@@ -365,6 +404,46 @@ public partial class GlobeScene : Node3D
         });
         return tool.Commit();
     }
+
+    private static MeshInstance3D Stars()
+    {
+        var random = new Random(5);
+        var tool = new SurfaceTool();
+        tool.Begin(Mesh.PrimitiveType.Points);
+        for (int i = 0; i < 1400; i++)
+        {
+            var at = new Vector3((float)random.NextDouble() - 0.5f, (float)random.NextDouble() - 0.5f, (float)random.NextDouble() - 0.5f);
+            if (at.LengthSquared() is > 0.25f or < 0.01f) continue;
+            var glow = 0.3f + 0.7f * (float)random.NextDouble();
+            tool.SetColor(new Color(glow, glow, glow));
+            tool.AddVertex(at.Normalized() * 200);
+        }
+
+        tool.SetMaterial(new StandardMaterial3D
+        {
+            VertexColorUseAsAlbedo = true, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, UsePointSize = true, PointSize = 2,
+        });
+        return new MeshInstance3D { Mesh = tool.Commit() };
+    }
+
+    /// <summary>A thin glow round the rim of the world: the far side of a slightly larger ball.</summary>
+    private static MeshInstance3D Air() => new()
+    {
+        Mesh = new SphereMesh
+        {
+            Radius = Radius * 1.035f,
+            Height = Radius * 2.07f,
+            RadialSegments = 96,
+            Rings = 48,
+            Material = new StandardMaterial3D
+            {
+                AlbedoColor = new Color(0.35f, 0.62f, 0.75f, 0.28f),
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                CullMode = BaseMaterial3D.CullModeEnum.Front,
+            },
+        },
+    };
 
     private void Aim()
     {

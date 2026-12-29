@@ -19,7 +19,7 @@ public class MapGeneratorTests
             {
                 var plan = MapGenerator.Generate(book, mission, Maps.Data("terrain.json"), new GameRandom(seed));
                 var empty = new Battle(plan.Map, [], Maps.Rules(), Maps.Armory());
-                var reach = Pathfinder.Reach(empty, plan.Map.Spawns[0], int.MaxValue);
+                var reach = Pathfinder.Reach(empty, new Unit(1, Maps.Soldier(), plan.Map.Spawns[0]), plan.Map.Spawns[0], int.MaxValue);
 
                 var cut = plan.Map.Spawns.Skip(1).Concat(plan.Map.AlienSpawns).Where(p => !reach.ContainsKey(p)).ToList();
                 if (cut.Count > 0) throw new Exception($"{mission.Id} seed {seed}: cannot reach {cut[0]}");

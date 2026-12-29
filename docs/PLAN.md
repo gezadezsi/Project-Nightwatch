@@ -69,7 +69,7 @@ Use Godot 4.8 with C#. It is free, open source, and builds for Windows, Linux an
 | Unity | Large asset store, mature | Heavier setup, licence terms to track |
 | Unreal | Best visuals | Large, binary assets, hard to review |
 
-- **Art:** stylised low-poly, made of modular tiles. Use free CC0 packs first.
+- **Art:** military, late-1990s tactics look: muted colours and a high camera. Our own models, made by `tools/art/`.
 - **Target hardware:** a mid-range PC at 1080p and 60 fps.
 - **macOS:** builds may need a Mac for testing and will show an unsigned-app warning.
 
@@ -129,7 +129,7 @@ then propose the issues. Do not start M1 until I approve.
 | Risk | Response |
 | --- | --- |
 | Scope grows and nothing gets finished | One milestone at a time; M2 is a playable stopping point |
-| Art and animation take over | Placeholder shapes until M3; CC0 packs after |
+| Art and animation take over | Placeholder shapes until M3; our own models after |
 | Alien AI feels stupid | Budget AI work in M2, M3 and M7; test with replays |
 | Line of sight and destruction bugs | Test these in the rules core from M1 |
 | Some Ufopaedia pages are incomplete | Decide our own rule and record it in the data files |

@@ -27,25 +27,25 @@ public partial class EquipScreen : Control
 
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 
-        var background = new ColorRect { Color = new Color("101a33") };
-        background.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(background);
+        Style.Apply();
+        Style.Backdrop(this);
 
-        var column = new VBoxContainer { Position = new Vector2(24, 16) };
+        var column = new VBoxContainer { Position = new Vector2(16, 8) };
         AddChild(column);
         // What the squad is flying into.
-        column.AddChild(new Label
-        {
-            Text = text.Text("equip.briefing", text.Text($"mission.{battle.Mission}"), text.Text(battle.Night ? "time.night" : "time.day")),
-        });
+        column.AddChild(Style.Title(
+            text.Text("equip.briefing", text.Text($"mission.{battle.Mission}"), text.Text(battle.Night ? "time.night" : "time.day")), 20));
         var tabs = new HBoxContainer();
         column.AddChild(tabs);
         var stats = new Label();
         column.AddChild(stats);
 
-        var soldiers = battle.Units.Where(u => u.Faction == Faction.Player).ToList();
+        // Vehicles carry nothing that could be swapped.
+        var soldiers = battle.Units.Where(u => u.Faction == Faction.Player && !u.Machine).ToList();
         var panel = new InventoryPanel(battle, soldiers[0], text, equipping: true);
-        column.AddChild(panel);
+        var frame = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        frame.AddChild(panel);
+        column.AddChild(frame);
 
         var buttons = new List<Button>();
         void Pick(Unit unit)
@@ -58,7 +58,8 @@ public partial class EquipScreen : Control
 
         foreach (var soldier in soldiers)
         {
-            var button = new Button { Text = text.Text("battle.unit", soldier.Number), ToggleMode = true, CustomMinimumSize = new Vector2(150, 40) };
+            var button = new Button { Text = text.Text("battle.unit", soldier.Number), ToggleMode = true, CustomMinimumSize = new Vector2(150, 96) };
+            Style.Icon(button, Style.Portrait(soldier), 68, above: true);
             button.Pressed += () => Pick(soldier);
             tabs.AddChild(button);
             buttons.Add(button);
@@ -66,7 +67,7 @@ public partial class EquipScreen : Control
 
         Pick(soldiers[0]);
 
-        var start = new Button { Text = text.Text("equip.start"), CustomMinimumSize = new Vector2(220, 56) };
+        var start = new Button { Text = text.Text("equip.start"), CustomMinimumSize = new Vector2(156, 56) };
         start.Pressed += () =>
         {
             Settings.Battle = battle;
@@ -79,8 +80,8 @@ public partial class EquipScreen : Control
             GetTree().ChangeSceneToFile("res://BattleScene.tscn");
         };
         AddChild(start);
-        start.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomRight, LayoutPresetMode.Minsize, 24);
-        Hint.Show(this, text, "equip", new Vector2(24, 560));
+        start.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomRight, LayoutPresetMode.Minsize, 12);
+        Hint.Show(this, text, "equip", new Vector2(820, 180));
     }
 
     public override void _UnhandledInput(InputEvent @event)

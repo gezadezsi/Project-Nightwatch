@@ -12,10 +12,6 @@ public static class Hint
     {
         if (!Settings.Hints || Settings.HintSeen(id)) return;
         var panel = new PanelContainer { Position = at };
-        panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat
-        {
-            BgColor = new Color("24345c"), ContentMarginLeft = 12, ContentMarginRight = 12, ContentMarginTop = 8, ContentMarginBottom = 8,
-        });
         var column = new VBoxContainer();
         panel.AddChild(column);
         column.AddChild(new Label { Text = text.Text($"hint.{id}"), CustomMinimumSize = new Vector2(360, 0), AutowrapMode = TextServer.AutowrapMode.WordSmart });

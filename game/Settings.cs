@@ -33,6 +33,19 @@ public static class Settings
 
     public static bool Sound { get => Get("sound", true); set => Set("sound", value); }
 
+    public static int EffectsVolume { get => Get("effects_volume", 80); set => Set("effects_volume", value); }
+
+    public static int MusicVolume { get => Get("music_volume", 60); set => Set("music_volume", value); }
+
+    public static Nightwatch.Core.MusicMode MusicMode
+    {
+        get => (Nightwatch.Core.MusicMode)Get("music_mode", 0);
+        set => Set("music_mode", (int)value);
+    }
+
+    /// <summary>The file name of the chosen track.</summary>
+    public static string MusicTrack { get => Get("music_track", ""); set => Set("music_track", value); }
+
     /// <summary>Show short hints the first time each screen is opened.</summary>
     public static bool Hints { get => Get("hints", true); set => Set("hints", value); }
 

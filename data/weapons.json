@@ -1,71 +1,32 @@
 {
   "version": 1,
   "weapons": [
-    {
-      "id": "pistol",
-      "power": 26,
-      "ammo": 12,
-      "snap": {
-        "accuracy": 60,
-        "tuPercent": 18
-      },
-      "aimed": {
-        "accuracy": 78,
-        "tuPercent": 30
-      }
-    },
+    {"id": "pistol", "power": 26, "ammo": 12, "snap": {"accuracy": 60, "tuPercent": 18}, "aimed": {"accuracy": 78, "tuPercent": 30}},
     {
       "id": "rifle",
       "twoHanded": true,
       "power": 30,
       "ammo": 20,
-      "snap": {
-        "accuracy": 60,
-        "tuPercent": 25
-      },
-      "aimed": {
-        "accuracy": 110,
-        "tuPercent": 80
-      },
-      "auto": {
-        "accuracy": 35,
-        "tuPercent": 35
-      }
+      "snap": {"accuracy": 60, "tuPercent": 25},
+      "aimed": {"accuracy": 110, "tuPercent": 80},
+      "auto": {"accuracy": 35, "tuPercent": 35}
     },
     {
       "id": "plasma_pistol",
       "power": 52,
       "ammo": 26,
-      "snap": {
-        "accuracy": 65,
-        "tuPercent": 30
-      },
-      "aimed": {
-        "accuracy": 85,
-        "tuPercent": 60
-      },
-      "auto": {
-        "accuracy": 50,
-        "tuPercent": 30
-      }
+      "snap": {"accuracy": 65, "tuPercent": 30},
+      "aimed": {"accuracy": 85, "tuPercent": 60},
+      "auto": {"accuracy": 50, "tuPercent": 30}
     },
     {
       "id": "laser_pistol",
       "power": 46,
       "ammo": 99,
       "unlimited": true,
-      "snap": {
-        "accuracy": 40,
-        "tuPercent": 20
-      },
-      "aimed": {
-        "accuracy": 68,
-        "tuPercent": 55
-      },
-      "auto": {
-        "accuracy": 28,
-        "tuPercent": 25
-      }
+      "snap": {"accuracy": 40, "tuPercent": 20},
+      "aimed": {"accuracy": 68, "tuPercent": 55},
+      "auto": {"accuracy": 28, "tuPercent": 25}
     },
     {
       "id": "laser_rifle",
@@ -73,18 +34,98 @@
       "power": 60,
       "ammo": 99,
       "unlimited": true,
-      "snap": {
-        "accuracy": 65,
-        "tuPercent": 25
-      },
-      "aimed": {
-        "accuracy": 100,
-        "tuPercent": 50
-      },
-      "auto": {
-        "accuracy": 46,
-        "tuPercent": 34
-      }
+      "snap": {"accuracy": 65, "tuPercent": 25},
+      "aimed": {"accuracy": 100, "tuPercent": 50},
+      "auto": {"accuracy": 46, "tuPercent": 34}
+    },
+    {
+      "id": "heavy_laser",
+      "power": 85,
+      "ammo": 99,
+      "twoHanded": true,
+      "unlimited": true,
+      "snap": {"accuracy": 50, "tuPercent": 33},
+      "aimed": {"accuracy": 84, "tuPercent": 75}
+    },
+    {
+      "id": "plasma_rifle",
+      "power": 80,
+      "ammo": 28,
+      "twoHanded": true,
+      "snap": {"accuracy": 86, "tuPercent": 30},
+      "aimed": {"accuracy": 100, "tuPercent": 60},
+      "auto": {"accuracy": 55, "tuPercent": 36}
+    },
+    {
+      "id": "heavy_plasma",
+      "power": 115,
+      "ammo": 35,
+      "twoHanded": true,
+      "snap": {"accuracy": 75, "tuPercent": 30},
+      "aimed": {"accuracy": 110, "tuPercent": 60},
+      "auto": {"accuracy": 50, "tuPercent": 35}
+    },
+    {
+      "id": "stun_launcher",
+      "power": 90,
+      "ammo": 1,
+      "explosive": true,
+      "stun": true,
+      "falloff": 30,
+      "snap": {"accuracy": 65, "tuPercent": 40},
+      "aimed": {"accuracy": 110, "tuPercent": 75}
+    },
+    {
+      "id": "guided_launcher",
+      "power": 200,
+      "ammo": 1,
+      "twoHanded": true,
+      "explosive": true,
+      "guided": true,
+      "falloff": 18,
+      "aimed": {"accuracy": 120, "tuPercent": 66}
+    },
+    {
+      "id": "gun_tank_cannon",
+      "power": 60,
+      "ammo": 30,
+      "unlimited": true,
+      "snap": {"accuracy": 60, "tuPercent": 33},
+      "aimed": {"accuracy": 90, "tuPercent": 80}
+    },
+    {
+      "id": "gun_tank_rocket",
+      "power": 85,
+      "ammo": 8,
+      "explosive": true,
+      "falloff": 20,
+      "snap": {"accuracy": 55, "tuPercent": 45},
+      "aimed": {"accuracy": 115, "tuPercent": 75}
+    },
+    {
+      "id": "gun_tank_laser",
+      "power": 110,
+      "ammo": 99,
+      "unlimited": true,
+      "snap": {"accuracy": 85, "tuPercent": 30},
+      "aimed": {"accuracy": 115, "tuPercent": 60}
+    },
+    {
+      "id": "gun_hover_plasma",
+      "power": 110,
+      "ammo": 99,
+      "unlimited": true,
+      "snap": {"accuracy": 85, "tuPercent": 30},
+      "aimed": {"accuracy": 100, "tuPercent": 60}
+    },
+    {
+      "id": "gun_hover_sunfire",
+      "power": 140,
+      "ammo": 8,
+      "explosive": true,
+      "guided": true,
+      "falloff": 18,
+      "aimed": {"accuracy": 120, "tuPercent": 66}
     }
   ]
 }

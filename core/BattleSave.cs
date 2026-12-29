@@ -19,7 +19,7 @@ public sealed record SavedNote(int Number, Position At);
 
 public sealed record SavedBattle(int Version, List<List<string>> Map, List<SavedUnit> Units, List<SavedItem> Supply, List<SavedPile> Ground,
     List<SavedCloud> Smoke, List<SavedCloud> Fire, List<Position> Explored, int Turn, bool Aborted, bool Night, bool Eased, string? Mission,
-    List<string> Locked, ulong Random, List<SavedNote> Known, List<SavedNote> Patrol, string TerrainJson, string? Craft);
+    List<string> Locked, ulong Random, List<SavedNote> Known, List<SavedNote> Patrol, string TerrainJson, string? Craft, List<int>? Moved = null);
 
 public sealed partial class Battle
 {
@@ -41,7 +41,7 @@ public sealed partial class Battle
             _explored.ToList(), Turn, Aborted, Night, Eased, Mission, Locked.ToList(), Random.State,
             _ai.Known.Select(n => new SavedNote(n.Key, n.Value)).ToList(),
             _ai.Patrols.Select(n => new SavedNote(n.Key, n.Value)).ToList(),
-            TerrainJson ?? throw new InvalidOperationException("Only generated missions can be saved."), Craft);
+            TerrainJson ?? throw new InvalidOperationException("Only generated missions can be saved."), Craft, _moved.ToList());
     }
 
     public static Battle Restore(SavedBattle save, CombatRules rules, Armory armory)
@@ -92,6 +92,7 @@ public sealed partial class Battle
             units.Add(unit);
         }
 
+        battle._moved.UnionWith(save.Moved ?? []);
         battle._supply.AddRange(save.Supply.Select(Read));
         foreach (var pile in save.Ground) battle._ground[pile.At] = pile.Items.Select(Read).ToList();
         foreach (var cloud in save.Smoke) battle._smoke[cloud.At] = cloud.Turns;

@@ -30,20 +30,21 @@ public partial class BaseScreen : Control
         _text.Use(Settings.Language);
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 
-        var background = new ColorRect { Color = new Color("101a33") };
-        background.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(background);
+        Style.Apply();
+        Style.Backdrop(this);
 
         var margin = new MarginContainer();
         margin.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        foreach (var side in new[] { "left", "right", "top", "bottom" }) margin.AddThemeConstantOverride($"margin_{side}", 16);
+        foreach (var side in new[] { "left", "right", "top", "bottom" }) margin.AddThemeConstantOverride($"margin_{side}", 10);
         AddChild(margin);
         var column = new VBoxContainer();
-        column.AddThemeConstantOverride("separation", 10);
+        column.AddThemeConstantOverride("separation", 6);
         margin.AddChild(column);
 
         _header = new Label();
-        _header.AddThemeFontSizeOverride("font_size", 24);
+        _header.AddThemeFontSizeOverride("font_size", 20);
+        _header.AddThemeFontOverride("font", Style.Heading);
+        _header.AddThemeColorOverride("font_color", Style.Brass);
         column.AddChild(_header);
 
         var tabs = new HBoxContainer();
@@ -58,13 +59,15 @@ public partial class BaseScreen : Control
     }
 
         var scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-        column.AddChild(scroll);
+        var sheet = new PanelContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        sheet.AddChild(scroll);
+        column.AddChild(sheet);
         _content = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         scroll.AddChild(_content);
 
         var bottom = new HBoxContainer();
         column.AddChild(bottom);
-        _news = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(400, 72) };
+        _news = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(400, 60) };
         bottom.AddChild(_news);
         Press(bottom, _text.Text("base.world"), () => GetTree().ChangeSceneToFile("res://GlobeScene.tscn"), 200);
         Press(bottom, _text.Text("result.menu"), () => GetTree().ChangeSceneToFile("res://TitleScreen.tscn"), 160);
@@ -78,6 +81,9 @@ public partial class BaseScreen : Control
     }
 
     private string Item(string id) => _text.Text($"item.{id}");
+
+    /// <summary>Something the workshop makes: goods are items, but craft have their own names and pictures.</summary>
+    private string Made(Product product) => _text.Text(product.Craft ? $"craft.{product.Id}" : $"item.{product.Id}");
 
     private static string Money(int amount) => Texts.Money(amount);
 
@@ -176,9 +182,15 @@ public partial class BaseScreen : Control
                     if (facility is not null) _chosen = facility;
                     else if (_building is not null && _campaign.Build(_building, cx, cy)) _building = null;
                     Redraw();
-                }, 130, facility is not null || open);
-                button.CustomMinimumSize = new Vector2(130, 70);
-                button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                }, 138, facility is not null || open);
+                button.CustomMinimumSize = new Vector2(138, 72);
+                button.ClipText = true;
+                button.AddThemeFontSizeOverride("font_size", 12);
+                if (facility is not null)
+                {
+                    Style.Icon(button, $"facility_{facility.Id}", 56, above: true);
+                    button.TooltipText = button.Text;
+                }
                 if (facility is { DaysLeft: > 0 }) button.Modulate = new Color(1, 1, 1, 0.6f);
             }
 
@@ -203,18 +215,39 @@ public partial class BaseScreen : Control
 
     private void DrawSoldiers()
     {
-        Line(_text.Text("base.squad", _campaign.Squad.Count, _campaign.Rules.Personnel.MaxSquad));
+        Line(_text.Text("base.squad", _campaign.Squad.Count, _campaign.SoldierPlaces));
+        DrawVehicles();
         foreach (var s in State.Soldiers)
         {
             var row = Row();
-            Cell(row, _text.Text("battle.unit", s.Number), 130);
-            Cell(row, _text.Text("equip.stats", s.Tu, s.Health, s.Strength, s.Reactions, s.Firing, s.Throwing, s.Bravery) + (s.PsiSkill > 0 ? "\n" + _text.Text("base.psi", s.PsiStrength, s.PsiSkill) : ""), 700);
+            row.AddChild(Style.Image($"face_{Style.Soldier(s.Number, _campaign.Rules.Armour[s.Armour])}", 48, 48));
+            Cell(row, _text.Text("battle.unit", s.Number), 110);
+            Cell(row, _text.Text("equip.stats", s.Tu, s.Health, s.Strength, s.Reactions, s.Firing, s.Throwing, s.Bravery) + (s.PsiSkill > 0 ? "\n" + _text.Text("base.psi", s.PsiStrength, s.PsiSkill) : ""), 610);
             if (s.WoundedDays > 0) Cell(row, _text.Text("base.wounded", s.WoundedDays), 170);
             else
                 Do(row, _text.Text(s.Reserve ? "base.stays" : "base.goes"), () => { s.Reserve = !s.Reserve; return true; }, 170);
-            var armoured = s.Armour != "none";
-            Do(row, armoured ? Item(s.Armour) : _text.Text("base.noArmour", _campaign.Stock("personal_armour")),
-                () => _campaign.SetArmour(s, armoured ? "none" : "personal_armour"), 210, _campaign.CanWear(s, armoured ? "none" : "personal_armour"));
+            // One press changes into the next kind of armour there is, and round to none again.
+            var kinds = _campaign.Rules.Armour.Keys.ToList();
+            var next = Enumerable.Range(1, kinds.Count - 1).Select(i => kinds[(kinds.IndexOf(s.Armour) + i) % kinds.Count])
+                .FirstOrDefault(a => _campaign.CanWear(s, a));
+            var spare = kinds.Where(a => a != "none").Sum(_campaign.Stock);
+            Do(row, s.Armour != "none" ? Item(s.Armour) : _text.Text("base.noArmour", spare),
+                () => next is not null && _campaign.SetArmour(s, next), 200, next is not null);
+        }
+    }
+
+    private void DrawVehicles()
+    {
+        foreach (var vehicle in _campaign.Rules.Vehicles.Types.Where(v => _campaign.Stock(v.Id) > 0))
+        {
+            var row = Row();
+            row.AddChild(Style.Image($"item_{vehicle.Id}", 72, 48));
+            Cell(row, Item(vehicle.Id), 260);
+            var going = _campaign.VehiclesMarked(vehicle.Id);
+            Cell(row, _text.Text("base.vehicles", going, _campaign.Stock(vehicle.Id), _campaign.Rules.Vehicles.Places), 420);
+            Do(row, "-1", () => _campaign.TakeVehicle(vehicle.Id, -1), 60, going > 0);
+            Do(row, "+1", () => _campaign.TakeVehicle(vehicle.Id, 1), 60,
+                going < _campaign.Stock(vehicle.Id) && _campaign.VehiclesGoing.Count < _campaign.Rules.Vehicles.Max);
         }
     }
 
@@ -244,6 +277,7 @@ public partial class BaseScreen : Control
             var coming = State.Arrivals.Where(a => a.Id == good.Id).Sum(a => a.Count);
             if (good.Buy == 0 && stock == 0) continue;
             var row = Row();
+            row.AddChild(Style.Image($"item_{good.Id}", 72, 36));
             Cell(row, Item(good.Id), 260);
             Cell(row, _text.Text("base.stock", stock, coming), 220);
             if (good.Buy > 0) Do(row, _text.Text("base.buy", Money(good.Buy)), () => _campaign.Buy(good.Id), 200, _campaign.CanBuy(good.Id));
@@ -269,7 +303,11 @@ public partial class BaseScreen : Control
 
         if (!_campaign.OpenTopics.Any()) Line(_text.Text("base.nothingToResearch"));
         if (State.Researched.Count > 0)
-            Line(_text.Text("base.done", string.Join(", ", State.Researched.Select(id => _text.Text($"research.{id}")))));
+            _content.AddChild(new Label
+            {
+                Text = _text.Text("base.done", string.Join(", ", State.Researched.Select(id => _text.Text($"research.{id}")))),
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            });
     }
 
     private void DrawWorkshop()
@@ -280,11 +318,13 @@ public partial class BaseScreen : Control
         {
             var job = State.Jobs.FirstOrDefault(j => j.Id == product.Id);
             var materials = string.Concat((product.Materials ?? new()).Select(m => $" + {Item(m.Key)} x{m.Value} ({_campaign.Stock(m.Key)})"));
-            Line(Item(product.Id) + ": " + _text.Text("base.cost", Money(product.Cost), product.Hours, product.Space) + materials);
+            Line(Made(product) + ": " + _text.Text("base.cost", Money(product.Cost), product.Hours, product.Space) + materials);
             var row = Row();
+            row.AddChild(Style.Image(product.Craft ? $"craft_{product.Id}" : $"item_{product.Id}", 72, 36));
             Cell(row, _text.Text("base.ordered", job?.Remaining ?? 0), 160);
             Do(row, "-1", () => _campaign.Produce(product.Id, -1), 60, job is not null);
-            Do(row, "+1", () => _campaign.Produce(product.Id, 1), 60, job is not null || _campaign.WorkshopUsed + product.Space <= _campaign.WorkshopSpace);
+            Do(row, "+1", () => _campaign.Produce(product.Id, 1), 60, (job is not null || _campaign.WorkshopUsed + product.Space <= _campaign.WorkshopSpace)
+                && (!product.Craft || State.Craft.Count + _campaign.CraftOnOrder < _campaign.HangarSpace));
             Cell(row, _text.Text("base.working", job?.Engineers ?? 0, (job?.Hours ?? 0) * 100 / product.Hours), 320);
             foreach (var step in new[] { -5, -1, 1, 5 })
                 Do(row, step.ToString("+0;-0"), () => _campaign.Staff(product.Id, step), 60,
@@ -296,10 +336,13 @@ public partial class BaseScreen : Control
     private void DrawHangar()
     {
         Line(_text.Text("base.hangars", State.Craft.Count, _campaign.HangarSpace));
+        if (_campaign.Stock(Campaign.Fuel) > 0 || State.Craft.Any(c => _campaign.FuelFor(c.Type) > 0))
+            Line(_text.Text("base.fuel", _campaign.Stock(Campaign.Fuel)));
         foreach (var craft in State.Craft)
         {
             var row = Row();
-            Cell(row, _text.Text($"craft.{craft.Type}") + " " + craft.Number, 220);
+            row.AddChild(Style.Image($"craft_{craft.Type}", 120, 75));
+            Cell(row, _text.Text($"craft.{craft.Type}") + " " + craft.Number, 180);
             Cell(row, _text.Text($"craftStatus.{craft.Status.ToString().ToLowerInvariant()}"), 180);
             Cell(row, _text.Text("base.damage", craft.Damage * 100 / _campaign.World.Craft(craft.Type).Hull), 160);
             for (int i = 0; i < craft.Pods.Count; i++)
@@ -309,7 +352,7 @@ public partial class BaseScreen : Control
             }
         }
 
-        foreach (var type in _campaign.World.Crafts)
+        foreach (var type in _campaign.World.Crafts.Where(c => c.Price > 0))
             Do(Row(), _text.Text("base.buyCraft", _text.Text($"craft.{type.Id}"), Money(type.Price), Money(type.Monthly)),
                 () => _campaign.BuyCraft(type.Id), 520, _campaign.CanBuyCraft(type.Id));
     }

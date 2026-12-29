@@ -14,12 +14,14 @@ public sealed partial class Campaign
     public Difficulty Difficulty => Rules.Difficulties[State.Difficulty];
 
     /// <summary>How hard the aliens of a mission are now.</summary>
-    public Threat ThreatFor(string mission)
+    public Threat ThreatFor(string mission, CombatRules combat)
     {
         var war = Rules.Escalation;
         var leaders = Month >= war.LeadersFromMonth || mission is "alien_base" or "final" or "base_defence" ? 1 : 0;
         return new Threat(Math.Min(war.MaxExtraAliens, Month / war.MonthsPerExtraAlien) + Difficulty.ExtraAliens,
-            mission == "final" ? 3 : leaders, mission is "alien_base" or "final", Difficulty.SkillPercent);
+            mission == "final" ? 3 : leaders, mission is "alien_base" or "final", Difficulty.SkillPercent,
+            mission is "landed" or "crashed" or "alien_base",
+            mission is "alien_base" or "final" || Month >= combat.AliensHeavyMonth ? 2 : Month >= combat.AliensRifleMonth ? 1 : 0);
     }
 
     // ---- Alien bases and attacks on ours ----
@@ -43,7 +45,7 @@ public sealed partial class Campaign
             && _random.Range(1, 100) <= war.BasePercent)
             FoundAlienBase();
 
-        if (Month >= war.AssaultFromMonth && State.Assault == 0 && _random.Range(1, 100) <= war.AssaultPercent)
+        if (Month >= war.AssaultFromMonth && State.Assault == 0 && _random.Range(1, 100) <= war.AssaultPercent * (100 - Hidden) / 100)
             LaunchAssault();
     }
 
@@ -72,12 +74,43 @@ public sealed partial class Campaign
 
     private void Arrive(UfoState ufo, List<Notice> news)
     {
-        State.Assault = ufo.Number;
         ufo.Detected = true;
+        if (Defend(ufo, news)) return;
+        State.Assault = ufo.Number;
         ufo.Minutes = 24 * 60;
         ufo.Status = UfoStatus.Landed;
         State.Offers.Add(new Offer { Ufo = ufo.Number, Mission = "base_defence", Craft = null, Seed = _random.NextUInt64() });
         news.Add(new Notice("news.baseAttack"));
+    }
+
+    private IEnumerable<FacilityType> Built => State.Facilities.Where(f => f.DaysLeft == 0).Select(f => Rules.Facility(f.Id));
+
+    /// <summary>How much less often a mind screen lets the aliens find the base, in percent.</summary>
+    private int Hidden => Built.Select(f => f.Hides).DefaultIfEmpty().Max();
+
+    /// <summary>The base's guns fire on the raider as it comes in; a gravity shield buys them another volley.</summary>
+    private bool Defend(UfoState ufo, List<Notice> news)
+    {
+        var guns = Built.Where(f => f.Defence > 0).ToList();
+        if (guns.Count == 0) return false;
+
+        var type = World.Ufo(ufo.Type);
+        var volleys = 1 + Built.Select(f => f.Shields).DefaultIfEmpty().Max();
+        for (int volley = 0; volley < volleys; volley++)
+            foreach (var gun in guns)
+            {
+                if (_random.Range(1, 100) > gun.HitChance) continue;
+                ufo.Damage += gun.Defence * _random.Range(50, 150) / 100;
+                if (ufo.Damage < type.Hull) continue;
+                State.Score += type.Destroyed;
+                Credit(ufo.At, type.Destroyed);
+                Remove(ufo);
+                news.Add(new Notice("news.baseGuns"));
+                return true;
+            }
+
+        news.Add(new Notice("news.gunsFired", "", ufo.Damage * 100 / type.Hull));
+        return false;
     }
 
     private void WatchBases(List<Notice> news)
@@ -100,15 +133,20 @@ public sealed partial class Campaign
 
     /// <summary>With the alien command understood, the last mission can be flown.</summary>
     public bool CanAssaultCore => State.Researched.Contains("alien_command") && !Over && State.Out is null && State.Assault == 0
-        && State.Craft.Any(c => World.Craft(c.Type).Seats > 0 && c.Status == CraftStatus.Home && c.Turnaround == 0)
-        && Squad.Count > 0;
+        && ReadyFlagship is not null && Squad.Count > 0;
+
+    /// <summary>A flagship at home, fuelled and fit to fly: the only craft that can reach their source.</summary>
+    private CraftState? ReadyFlagship => State.Craft.FirstOrDefault(c => World.Craft(c.Type).Flagship
+        && c.Status == CraftStatus.Home && c.Turnaround == 0 && Stock(Fuel) >= FuelFor(c.Type));
 
     public bool AssaultCore()
     {
         if (!CanAssaultCore) return false;
         State.Offers.RemoveAll(o => o.Mission == "final");
         State.Offers.Add(new Offer { Mission = "final", Seed = _random.NextUInt64() });
-        State.Craft.First(c => World.Craft(c.Type).Seats > 0 && c.Status == CraftStatus.Home && c.Turnaround == 0).Status = CraftStatus.Waiting;
+        var flagship = ReadyFlagship!;
+        Store(Fuel, -FuelFor(flagship.Type));
+        flagship.Status = CraftStatus.Waiting;
         Sync();
         return true;
     }

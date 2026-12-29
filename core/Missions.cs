@@ -18,7 +18,8 @@ public sealed record Mission(string Id, int Side, List<string> Themes, List<stri
     string Start = "transport", bool Special = false);
 
 /// <summary>How hard the aliens of a mission are: more of them, ranked leaders, better skills.</summary>
-public sealed record Threat(int ExtraAliens = 0, int Leaders = 0, bool Commander = false, int SkillPercent = 100);
+public sealed record Threat(int ExtraAliens = 0, int Leaders = 0, bool Commander = false, int SkillPercent = 100,
+    bool Navigator = false, int Arms = 0);
 
 /// <summary>The blocks and mission types, read from data/blocks.json and data/missions.json.</summary>
 public sealed class MissionBook
@@ -206,6 +207,9 @@ public sealed partial class Battle
             if (i == 0 && threat.Commander && roster.Commanders is { Count: > 0 } commanders) alien = commanders[0];
             else if (i < threat.Leaders + (threat.Commander ? 1 : 0) && roster.Leaders is { Count: > 0 } leaders)
                 alien = leaders[random.Range(0, leaders.Count - 1)];
+            else if (threat.Navigator && i == threat.Leaders + (threat.Commander ? 1 : 0) && roster.Navigators is { Count: > 0 } navigators)
+                alien = navigators[random.Range(0, navigators.Count - 1)];
+            alien = Armed(alien, threat.Arms);
             if (threat.SkillPercent != 100)
                 alien = alien with { Firing = alien.Firing * threat.SkillPercent / 100, Reactions = alien.Reactions * threat.SkillPercent / 100 };
             units.Add(new Unit(units.Count + 1, alien, at, Faction.Alien));
@@ -229,6 +233,22 @@ public sealed partial class Battle
         battle.Mission = type.Id;
         if (type.Wreck is not null) battle.SetAlight(plan.CraftGround, type.Wreck.Fires);
         return battle;
+    }
+
+    /// <summary>
+    /// As the war goes on the aliens bring heavier guns: first rifles for the strong, then heavy guns for
+    /// their leaders and rifles for all.
+    /// </summary>
+    private static UnitType Armed(UnitType alien, int arms)
+    {
+        if (arms <= 0 || alien.Weapon != "plasma_pistol") return alien;
+        var ranked = alien.Id.EndsWith("_leader") || alien.Id.EndsWith("_commander");
+        var weapon = arms >= 2 && ranked ? "heavy_plasma" : arms >= 2 || alien.Id.StartsWith("carapace") ? "plasma_rifle" : alien.Weapon;
+        return alien with
+        {
+            Weapon = weapon,
+            Kit = alien.Kit?.Select(id => id == "plasma_pistol_clip" ? weapon + "_clip" : id).ToList(),
+        };
     }
 
     /// <summary>Starts fires on some of the flammable tiles given.</summary>

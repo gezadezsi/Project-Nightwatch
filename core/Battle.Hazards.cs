@@ -41,7 +41,7 @@ public sealed partial class Battle
     {
         foreach (var tile in _fire.Keys.ToList())
         {
-            if (UnitAt(tile) is { } unit)
+            if (UnitAt(tile) is { Armour.Fireproof: false } unit)
             {
                 var damage = Math.Min(unit.Health, Rules.FireDamage.Roll(Random));
                 unit.Health -= damage;
@@ -56,7 +56,7 @@ public sealed partial class Battle
         }
 
         // Smoke slowly chokes soldiers without sealed armour. Aliens are unharmed.
-        foreach (var unit in Units.Where(u => u.Faction == Faction.Player && u.Active && _smoke.ContainsKey(u.Position)).ToList())
+        foreach (var unit in Units.Where(u => u.Faction == Faction.Player && u.Active && !u.Machine && _smoke.ContainsKey(u.Position) && !u.Type.Armour.Sealed).ToList())
             AddStun(unit, Rules.SmokeStun.Roll(Random), null);
 
         foreach (var cloud in new[] { _smoke, _fire })

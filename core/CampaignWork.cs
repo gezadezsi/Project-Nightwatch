@@ -15,7 +15,9 @@ public sealed partial class Campaign
     public IEnumerable<ResearchTopic> OpenTopics => Rules.Research.Where(t =>
         !State.Researched.Contains(t.Id)
         && (t.Requires ?? []).All(State.Researched.Contains)
-        && (t.Needs is null || Stock(t.Needs) > 0 || State.Projects.Any(p => p.Id == t.Id)));
+        && (t.RequiresAny is null || t.RequiresAny.Any(State.Researched.Contains))
+        && (State.Projects.Any(p => p.Id == t.Id)
+            || ((t.Needs is null || Stock(t.Needs) > 0) && (t.NeedsAny is null || t.NeedsAny.Any(n => Stock(n) > 0)))));
 
     /// <summary>Puts one more scientist on a topic, or takes one off.</summary>
     public bool Assign(string topic, int change)
@@ -64,7 +66,11 @@ public sealed partial class Campaign
 
     public Product Product(string id) => Rules.Manufacture.First(p => p.Id == id);
 
-    public IEnumerable<Product> OpenProducts => Rules.Manufacture.Where(p => State.Researched.Contains(p.Research));
+    public IEnumerable<Product> OpenProducts => Rules.Manufacture.Where(p =>
+        State.Researched.Contains(p.Research) && (p.Also ?? []).All(State.Researched.Contains));
+
+    /// <summary>Craft being built each need a hangar kept free.</summary>
+    public int CraftOnOrder => State.Jobs.Where(j => Product(j.Id).Craft).Sum(j => j.Remaining);
 
     /// <summary>Orders one more, or one fewer, of a product.</summary>
     public bool Produce(string id, int change)
@@ -73,6 +79,7 @@ public sealed partial class Campaign
         if (change > 0)
         {
             if (OpenProducts.All(p => p.Id != id)) return false;
+            if (Product(id).Craft && State.Craft.Count + CraftOnOrder >= HangarSpace) return false;
             if (job is null)
             {
                 if (WorkshopUsed + Product(id).Space > WorkshopSpace) return false;
@@ -131,7 +138,8 @@ public sealed partial class Campaign
                 job.Started = false;
                 job.Remaining--;
                 made++;
-                Store(job.Id, 1);
+                if (product.Craft) AddCraft(job.Id);
+                else Store(job.Id, 1);
             }
 
             if (made > 0) news.Add(new Notice("news.made", job.Id, made));
