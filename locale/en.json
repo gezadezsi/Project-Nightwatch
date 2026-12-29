@@ -1,6 +1,8 @@
 {
   "language.name": "English",
   "title.start": "Start battle",
+  "title.artTest": "Art test: military look",
+  "artTest.help": "Left click: walk   F: fire standing   K: fire kneeling   R: replay   Right-drag, Q/E: rotate   WASD: camera   Wheel: zoom   Esc: menu",
   "title.quit": "Quit",
   "title.language": "Language: {0}",
   "battle.level": "Level {0} of {1}",

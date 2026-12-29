@@ -1,6 +1,8 @@
 {
   "language.name": "Magyar",
   "title.start": "Csata indítása",
+  "title.artTest": "Látványteszt: katonai stílus",
+  "artTest.help": "Bal kattintás: mozgás   F: tüzelés állva   K: tüzelés térdelve   R: újrajátszás   Jobb húzás, Q/E: forgatás   WASD: kamera   Görgő: nagyítás   Esc: menü",
   "title.quit": "Kilépés",
   "title.language": "Nyelv: {0}",
   "battle.level": "Szint: {0} / {1}",

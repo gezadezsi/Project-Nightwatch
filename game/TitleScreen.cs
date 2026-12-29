@@ -79,6 +79,11 @@ public partial class TitleScreen : Control
         column.AddChild(mission);
         column.MoveChild(mission, quit.GetIndex());
 
+        var artTest = new Button { CustomMinimumSize = new Vector2(280, 40), SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+        artTest.Pressed += () => GetTree().ChangeSceneToFile("res://ArtTest.tscn");
+        column.AddChild(artTest);
+        column.MoveChild(artTest, quit.GetIndex());
+
         var row = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
 
         var eased = new CheckButton
@@ -142,6 +147,7 @@ public partial class TitleScreen : Control
             sound.Text = text.Text("title.sound");
             hints.Text = text.Text("title.hints");
             quit.Text = text.Text("title.quit");
+            artTest.Text = text.Text("title.artTest");
             language.Text = text.Text("title.language", text.Text("language.name"));
         }
 
