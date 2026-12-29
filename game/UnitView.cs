@@ -51,6 +51,8 @@ public partial class UnitView : Node3D
             skeleton.AddChild(_hand);
         }
 
+        Stylise();
+
         // Ranks wear a marker over their heads: leaders a silver one, commanders a golden one.
         if (unit.Type.Id.EndsWith("_leader") || unit.Type.Id.EndsWith("_commander"))
             AddChild(new MeshInstance3D
@@ -83,6 +85,55 @@ public partial class UnitView : Node3D
         Rest(0);
         // Not everyone breathes in step.
         _animation?.Seek(unit.Number * 0.37 % _animation.CurrentAnimationLength, true);
+    }
+
+    private static readonly System.Collections.Generic.Dictionary<BaseMaterial3D, BaseMaterial3D> Lit = [];
+
+    // One copy per source material, shared by every figure that wears it.
+    private static BaseMaterial3D Brighter(BaseMaterial3D source)
+    {
+        if (Lit.TryGetValue(source, out var copy)) return copy;
+        copy = (BaseMaterial3D)source.Duplicate();
+        copy.AlbedoColor = new Color(source.AlbedoColor.R * 1.25f, source.AlbedoColor.G * 1.25f, source.AlbedoColor.B * 1.25f, source.AlbedoColor.A);
+        return Lit[source] = copy;
+    }
+
+    /// <summary>Chunkier, with a dark outline, so a figure reads at a glance against a busy ground.</summary>
+    private void Stylise()
+    {
+        var outline = new StandardMaterial3D
+        {
+            AlbedoColor = new Color("14130f"),
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            CullMode = BaseMaterial3D.CullModeEnum.Front,
+            Grow = true,
+            GrowAmount = 0.022f,
+        };
+        foreach (var mesh in _body.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>())
+        {
+            mesh.MaterialOverlay = outline;
+            for (int i = 0; i < mesh.Mesh.GetSurfaceCount(); i++)
+                // Aliens are pale or loud already; only people need lifting out of the ground.
+                if (Unit.Faction != Faction.Alien && mesh.Mesh.SurfaceGetMaterial(i) is BaseMaterial3D material) mesh.SetSurfaceOverrideMaterial(i, Brighter(material));
+        }
+
+        // Vehicles keep their size, or they would stick out of their square.
+        if (Unit.Machine) return;
+        _body.Scale = Vector3.One * 1.12f;
+        if (_body.FindChildren("*", "Skeleton3D", true, false).FirstOrDefault() is not Skeleton3D skeleton) return;
+        var head = skeleton.FindBone("head");
+        if (head < 0 || _kind == "skitter") return;
+        // The clips would set the head back to its own size every frame.
+        if (_animation is not null)
+            foreach (var name in _animation.GetAnimationList())
+            {
+                var clip = _animation.GetAnimation(name);
+                for (int track = clip.GetTrackCount() - 1; track >= 0; track--)
+                    if (clip.TrackGetType(track) == Animation.TrackType.Scale3D && clip.TrackGetPath(track).ToString().EndsWith(":head"))
+                        clip.RemoveTrack(track);
+            }
+
+        skeleton.SetBonePoseScale(head, Vector3.One * 1.18f);
     }
 
     public Unit Unit { get; }

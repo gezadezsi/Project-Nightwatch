@@ -223,6 +223,27 @@ def wisp(M, J):
         for k in (-1, 0, 1):
             out.append((capsules("finger", [(ha + along * .035, ha + along * (.13 - abs(k) * .015) + V(k * .032, 0, 0), .011, .006)], skin, .004), "fore" + s))
     out.append((cyl(hip + V(0, 0, .03), hip + V(0, 0, .065), .097, mat("wbelt", "c7a54a", 5, .35, 0, .8)), "hips"))
+    # A fitted carapace over the suit, so it reads as a soldier from above: pads, bracers, greaves, a lit core.
+    armour = mat("warmour", ["57607a", "6c7690", "454c63"], 4, .3, .15, .7)
+    trim = mat("wtrim", "b9c0d6", 5, .25, 0, .8)
+    core = mat("wcore", "58ff9a", 3, .2)
+    out.append((box((.21, .07, .17), ch + V(0, -.1, -.01), armour, bevel=.035), "spine"))
+    out.append((box((.13, .05, .09), ch + V(0, -.095, -.14), armour, bevel=.02), "spine"))
+    out.append((ball(ch + V(0, -.14, -.01), .024, core, scale=(1, .5, 1.3)), "spine"))
+    out.append((box((.17, .09, .24), ch + V(0, .13, -.03), armour, bevel=.04), "spine"))
+    for k in range(3): out.append((box((.05, .02, .03), ch + V(0, .178, .04 - .06 * k), core, bevel=.006), "spine"))
+    out.append((cyl(ch + V(0, 0, .075), ch + V(0, 0, .135), .085, armour, r2=.055, seg=16), "spine"))
+    for s, x in (("L", 1), ("R", -1)):
+        out.append((ball(J["sh" + s] + V(x * .04, 0, .042), .078, armour, scale=(1.25, 1.1, .55), sub=4), "spine"))
+        out.append((cyl(J["sh" + s] + V(x * .06, 0, .06), J["sh" + s] + V(x * .17, .02, .13), .022, trim, r2=.003, seg=8), "spine"))
+        out.append((cyl(J["el" + s].lerp(J["ha" + s], .3), J["el" + s].lerp(J["ha" + s], .9), .048, armour, r2=.04, seg=12), "fore" + s))
+        out.append((cyl(J["el" + s].lerp(J["ha" + s], .82), J["el" + s].lerp(J["ha" + s], .9), .05, trim, seg=12), "fore" + s))
+        out.append((cyl(J["kn" + s].lerp(J["ft" + s], .1), J["kn" + s].lerp(J["ft" + s], .85), .058, armour, r2=.05, seg=12), "shin" + s))
+        out.append((ball(J["kn" + s] + V(0, -.045, 0), .048, trim), "shin" + s))
+        out.append((ball(J["hp" + s].lerp(J["kn" + s], .45) + V(x * .03, -.02, 0), .058, armour, scale=(.9, .9, 1.6)), "thigh" + s))
+    # A heavier brow and a ridge over the skull.
+    for x in (-1, 1): out.append((capsules("brow", [(hd + V(x * .02, -.168, .085), hd + V(x * .13, -.135, .075), .022, .014)], skin, .005), "head"))
+    for k in range(5): out.append((ball(hd + V(0, -.1 + .055 * k, .235 - .006 * (k - 2) ** 2), .022, armour, scale=(.7, 1.5, .8)), "head"))
     return out
 
 def carapace(M, J):

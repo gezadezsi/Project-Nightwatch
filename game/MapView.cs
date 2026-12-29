@@ -286,6 +286,9 @@ public partial class MapView : Node3D
         _ => 3,
     };
 
+    // Aliens start on plain floor inside their craft, which should still read as deck.
+    private int KindAt(Position p, string id) => id == "floor" && InCraft(p) ? 5 : GroundOf(id);
+
     private void PaintGround(Position p)
     {
         var splat = _grounds[p.Level].Splat;
@@ -293,7 +296,7 @@ public partial class MapView : Node3D
         for (int sy = 0; sy < Fine; sy++)
             for (int sx = 0; sx < Fine; sx++)
             {
-                var kind = GroundOf(id);
+                var kind = KindAt(p, id);
                 // Under a wall or a doorway, each corner shows the ground of whatever lies on that side of it.
                 if (id is "wall" or "door")
                 {
@@ -301,11 +304,24 @@ public partial class MapView : Node3D
                     var beside = new[] { (dx, 0), (0, dy), (dx, dy) }
                         .Select(d => _ids.GetValueOrDefault(new Position(p.X + d.Item1, p.Y + d.Item2, p.Level)))
                         .FirstOrDefault(n => n is not null and not "wall" and not "door");
-                    kind = beside is null ? 3 : GroundOf(beside);
+                    var (ox, oy) = new[] { (dx, 0), (0, dy), (dx, dy) }
+                        .FirstOrDefault(d => _ids.GetValueOrDefault(new Position(p.X + d.Item1, p.Y + d.Item2, p.Level)) is not null and not "wall" and not "door");
+                    kind = beside is null ? 3 : KindAt(new Position(p.X + ox, p.Y + oy, p.Level), beside);
                 }
 
                 splat.SetPixel(p.X * Fine + sx, p.Y * Fine + sy, new Color(kind / 255f, 0, 0));
             }
+    }
+
+    private static readonly StandardMaterial3D AlienMetal = new() { AlbedoColor = new Color("7d8794"), Metallic = 0.7f, Roughness = 0.4f };
+
+    private bool InCraft(Position p)
+    {
+        for (int dy = -2; dy <= 2; dy++)
+            for (int dx = -2; dx <= 2; dx++)
+                if (_ids.GetValueOrDefault(new Position(p.X + dx, p.Y + dy, p.Level)) is "deck" or "lift" or "hull")
+                    return true;
+        return false;
     }
 
     private void AddTile(Position p, string id)
@@ -349,6 +365,9 @@ public partial class MapView : Node3D
             case "door":
                 var across = !(Joins(p, -1, 0) || Joins(p, 1, 0));
                 Put(parent, "door", at, across ? Mathf.Pi / 2 : 0);
+                if (InCraft(p))
+                    foreach (var mesh in parent.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>())
+                        mesh.MaterialOverride = AlienMetal;
                 break;
             case "lift":
                 Box(parent, "#c7a53a", new Vector3(TileSize - 0.3f, 0.04f, TileSize - 0.3f), at + new Vector3(0, 0.02f, 0));
