@@ -11,3 +11,4 @@ Every third-party dependency and asset, with its source and licence.
 | actions/checkout, actions/setup-dotnet | https://github.com/actions | MIT |
 | actions/upload-artifact | https://github.com/actions/upload-artifact | MIT |
 | Godot export templates 4.8 | https://github.com/godotengine/godot-builds | MIT |
+| Blender 5.3.1 as a Python module (`bpy`), only to generate the models in `game/assets/military/` from `tools/art/`; not shipped with the game | https://www.blender.org | GPL (the tool; the models made with it are this project's own) |

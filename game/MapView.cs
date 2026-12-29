@@ -1,10 +1,11 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Nightwatch.Core;
 
 namespace Nightwatch.Game;
 
-/// <summary>Draws the tile map with placeholder shapes, one node per level.</summary>
+/// <summary>Draws the tile map, one node per level.</summary>
 public partial class MapView : Node3D
 {
     public const float TileSize = 2f;
@@ -14,6 +15,7 @@ public partial class MapView : Node3D
     private readonly Dictionary<string, StandardMaterial3D> _materials = new();
 
     private readonly Dictionary<Position, (Node3D Tile, Node3D? Hidden)> _tiles = new();
+    private readonly Dictionary<Position, List<MeshInstance3D>> _meshes = new();
     private StandardMaterial3D? _shade;
 
     public static Vector3 ToWorld(Position p) =>
@@ -21,6 +23,8 @@ public partial class MapView : Node3D
 
     public void Build(BattleMap map)
     {
+        var dark = Models.Plain("0b0d08", 1);
+        dark.ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded;
         for (int level = 0; level < map.Levels; level++)
         {
             var node = new Node3D { Name = $"Level{level}" };
@@ -35,18 +39,21 @@ public partial class MapView : Node3D
 
                     var tile = new Node3D();
                     node.AddChild(tile);
-                    AddTile(tile, map[p].Id, ToWorld(p));
 
-                    // Unexplored ground stays black.
+                    // Unexplored ground stays dark.
                     Node3D? hidden = null;
                     if (level == 0)
                     {
-                        hidden = new Node3D();
+                        hidden = new MeshInstance3D
+                        {
+                            Mesh = new BoxMesh { Size = new Vector3(TileSize, 0.2f, TileSize), Material = dark },
+                            Position = ToWorld(p) + new Vector3(0, -0.1f, 0),
+                        };
                         node.AddChild(hidden);
-                        Box(hidden, "05070f", new Vector3(TileSize - 0.05f, 0.2f, TileSize - 0.05f), ToWorld(p) + new Vector3(0, -0.1f, 0));
                     }
 
                     _tiles[p] = (tile, hidden);
+                    AddTile(p, map[p].Id);
                 }
         }
     }
@@ -68,15 +75,17 @@ public partial class MapView : Node3D
             child.QueueFree();
         }
 
-        AddTile(entry.Tile, id, ToWorld(p));
+        AddTile(p, id);
     }
 
-    /// <summary>Unexplored tiles are black, explored ones out of sight are shaded.</summary>
+    /// <summary>Unexplored tiles are dark, explored ones out of sight are shaded.</summary>
     public void ShowFog(IReadOnlySet<Position> visible, IReadOnlySet<Position> explored)
     {
         _shade ??= new StandardMaterial3D
         {
-            AlbedoColor = new Color(0, 0, 0.05f, 0.55f),
+            AlbedoColor = new Color(0.01f, 0.02f, 0.05f, 0.55f),
+            Grow = true,
+            GrowAmount = 0.004f,
             Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
             ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
         };
@@ -86,66 +95,104 @@ public partial class MapView : Node3D
             var known = explored.Contains(position);
             tile.Visible = known;
             if (hidden is not null) hidden.Visible = !known;
-            foreach (var child in tile.GetChildren())
-                if (child is MeshInstance3D mesh)
-                    mesh.MaterialOverlay = visible.Contains(position) ? null : _shade;
+            var overlay = visible.Contains(position) ? null : _shade;
+            foreach (var mesh in _meshes[position]) mesh.MaterialOverlay = overlay;
         }
     }
 
-    private void AddTile(Node3D parent, string id, Vector3 at)
+    private void AddTile(Position p, string id)
     {
-        var (ground, height) = id switch
-        {
-            "rough" => ("7d8a45", 0.2f),
-            "brush" => ("3f7d3a", 0.2f),
-            "floor" or "door" or "landing" or "stairs" or "rubble" => ("a98f6b", 0.2f),
-            "lift" => ("5a6e8c", 0.2f),
-            "deck" => ("566480", 0.2f),
-            "water" => ("2c5f8a", 0.2f),
-            "tree" => ("7d8a45", 0.2f),
-            "pavement" => ("77797f", 0.2f),
-            _ => ("8d8f99", 0.2f),
-        };
+        var parent = _tiles[p].Tile;
+        var at = ToWorld(p);
+        // The same tile always gets the same scatter, whatever changes around it.
+        var random = new RandomNumberGenerator { Seed = (ulong)(p.X * 7919 + p.Y * 104729 + p.Level * 31 + 1) };
 
-        // A small gap between tiles shows the grid.
-        Box(parent, ground, new Vector3(TileSize - 0.05f, height, TileSize - 0.05f), at + new Vector3(0, -height / 2, 0));
+        var ground = id switch
+        {
+            "rough" or "brush" or "tree" => "grass",
+            "rubble" => "soil",
+            "floor" or "door" or "landing" or "stairs" => "planks",
+            "deck" or "lift" or "hull" => "deck",
+            "water" => "water",
+            "pavement" => "pavement",
+            _ => "concrete",
+        };
+        var sunk = id == "water" ? 0.14f : 0;
+        Box(parent, ground, new Vector3(TileSize, 0.2f, TileSize), at + new Vector3(0, -0.1f - sunk, 0));
 
         switch (id)
         {
-            case "wall":
-                Box(parent, "c9c3b4", new Vector3(TileSize, LevelHeight - 0.2f, TileSize), at + new Vector3(0, (LevelHeight - 0.2f) / 2, 0));
-                break;
-            case "hull":
-                Box(parent, "6f86a8", new Vector3(TileSize, LevelHeight - 0.5f, TileSize), at + new Vector3(0, (LevelHeight - 0.5f) / 2, 0));
-                break;
-            case "tree":
-                Box(parent, "6a4a2c", new Vector3(0.4f, 1.0f, 0.4f), at + new Vector3(0, 0.5f, 0));
-                Box(parent, "2e5e2b", new Vector3(1.5f, 1.1f, 1.5f), at + new Vector3(0, 1.45f, 0));
-                break;
-            case "door":
-                Box(parent, "8a5a2b", new Vector3(TileSize - 0.3f, 0.12f, TileSize - 0.3f), at + new Vector3(0, 0.02f, 0));
-                break;
-            case "rubble":
-                Box(parent, "8f897c", new Vector3(0.6f, 0.35f, 0.5f), at + new Vector3(-0.4f, 0.17f, 0.3f));
-                Box(parent, "a39d8f", new Vector3(0.45f, 0.25f, 0.45f), at + new Vector3(0.45f, 0.12f, -0.35f));
+            case "rough":
+                for (int i = random.RandiRange(1, 5); i > 0; i--) Prop(parent, "tuft", at + Spot(random, 0.9f), random);
+                if (random.Randf() < 0.07f) Prop(parent, "stone", at, random);
                 break;
             case "brush":
-                Box(parent, "2f6b30", new Vector3(0.7f, 0.5f, 0.7f), at + new Vector3(0.3f, 0.25f, -0.3f));
+                Prop(parent, "brush", at, random);
+                break;
+            case "tree":
+                Prop(parent, random.Randf() < 0.5f ? "pine" : "pine_small", at + Spot(random, 0.2f), random);
+                for (int i = 0; i < 3; i++) Prop(parent, "tuft", at + Spot(random, 0.9f), random);
+                break;
+            case "rubble":
+                Prop(parent, "rubble", at, random);
+                break;
+            case "wall":
+                Box(parent, "brick", new Vector3(TileSize, 2.05f, TileSize), at + new Vector3(0, 1.025f, 0));
+                Box(parent, "concrete", new Vector3(TileSize, 0.14f, TileSize), at + new Vector3(0, 2.12f, 0));
+                break;
+            case "hull":
+                Box(parent, "hull", new Vector3(TileSize, 1.7f, TileSize), at + new Vector3(0, 0.85f, 0));
+                Box(parent, "deck", new Vector3(TileSize * 0.8f, 0.2f, TileSize * 0.8f), at + new Vector3(0, 1.8f, 0));
+                break;
+            case "door":
+                // Two posts and a sill, so the doorway reads from any side.
+                Box(parent, "#4a3220", new Vector3(TileSize - 0.2f, 0.06f, TileSize - 0.2f), at + new Vector3(0, 0.03f, 0));
+                foreach (var side in new[] { -1f, 1f })
+                    Box(parent, "#6e4a2a", new Vector3(0.14f, 1.9f, 0.14f), at + new Vector3(side * 0.9f, 0.95f, side * 0.9f));
+                break;
+            case "lift":
+                Box(parent, "#c7a53a", new Vector3(TileSize - 0.3f, 0.04f, TileSize - 0.3f), at + new Vector3(0, 0.02f, 0));
+                Box(parent, "deck", new Vector3(TileSize - 0.55f, 0.06f, TileSize - 0.55f), at + new Vector3(0, 0.03f, 0));
                 break;
             case "stairs":
-                for (int step = 0; step < 4; step++)
+                for (int step = 0; step < 6; step++)
                 {
-                    float rise = (step + 1) * LevelHeight / 5;
-                    Box(parent, "6f5a3e", new Vector3(TileSize * 0.6f, rise, TileSize / 4), at + new Vector3(0, rise / 2, TileSize * (0.375f - step * 0.25f)));
+                    float rise = (step + 1) * LevelHeight / 7;
+                    Box(parent, "planks", new Vector3(TileSize * 0.6f, rise, TileSize / 6), at + new Vector3(0, rise / 2, TileSize * (5f / 12 - step / 6f)));
                 }
+
                 break;
         }
+
+        _meshes[p] = parent.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>().ToList();
     }
 
-    private void Box(Node3D parent, string color, Vector3 size, Vector3 at)
+    private static Vector3 Spot(RandomNumberGenerator random, float reach) =>
+        new(random.RandfRange(-reach, reach), 0, random.RandfRange(-reach, reach));
+
+    private static void Prop(Node3D parent, string name, Vector3 at, RandomNumberGenerator random)
     {
-        if (!_materials.TryGetValue(color, out var material))
-            _materials[color] = material = new StandardMaterial3D { AlbedoColor = new Color(color), Roughness = 0.9f };
+        var prop = Models.New(name);
+        prop.Position = at;
+        prop.Rotation = new Vector3(0, random.RandfRange(0, Mathf.Tau), 0);
+        parent.AddChild(prop);
+    }
+
+    /// <summary>A box in a named surface, or in one colour when the name starts with #.</summary>
+    private void Box(Node3D parent, string surface, Vector3 size, Vector3 at)
+    {
+        if (!_materials.TryGetValue(surface, out var material))
+            _materials[surface] = material = surface switch
+            {
+                _ when surface.StartsWith('#') => Models.Plain(surface),
+                "grass" => Models.Surface(surface, 11),
+                "soil" or "concrete" => Models.Surface(surface, 7),
+                "brick" => Models.Surface(surface, 2.4f),
+                "pavement" => Models.Surface(surface, 4),
+                "hull" => Models.Surface(surface, 4, 0.45f),
+                "water" => Models.Surface(surface, 6, 0.15f),
+                _ => Models.Surface(surface, 2),
+            };
 
         parent.AddChild(new MeshInstance3D
         {

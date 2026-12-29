@@ -4,7 +4,7 @@
   "title.quit": "Kilépés",
   "title.language": "Nyelv: {0}",
   "battle.level": "Szint: {0} / {1}",
-  "battle.help": "Jobb gomb húzás, Q/E: forgatás   WASD: kamera   Görgő: nagyítás   R/F: szint   K: térdelés   L: újratöltés   T: fordulás az egér felé   Esc: menü",
+  "battle.help": "Jobb gomb húzás, Q/E: forgatás   WASD: kamera   Görgő: nagyítás   R/F: szint   K: térdelés   L: újratöltés   T: fordulás az egér felé   Szóköz (nyomva): gyorsítás   Esc: menü",
   "battle.unit": "{0}. katona",
   "battle.stats": "IE {0}/{1}   Energia {2}/{3}   Életerő {4}/{5}   Lőszer {6}",
   "battle.none": "Kattints egy katonára a kijelöléshez",

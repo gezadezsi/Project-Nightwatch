@@ -41,6 +41,8 @@ public partial class BattleScene : Node3D
     private Control? _inventory;
     private readonly Node3D _items = new();
     private readonly Node3D _hazards = new();
+    private readonly Dictionary<(Position, bool), Node3D> _clouds = new();
+    private MeshInstance3D _cursor = null!;
 
     public override void _Ready()
     {
@@ -51,16 +53,24 @@ public partial class BattleScene : Node3D
         AddChild(_view);
         _view.Build(_map);
 
-        AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-55, -35, 0), ShadowEnabled = true, LightEnergy = _battle.Night ? 0.12f : 0.65f });
+        AddChild(new DirectionalLight3D
+        {
+            RotationDegrees = new Vector3(-48, -55, 0),
+            LightColor = new Color(_battle.Night ? "9db4e8" : "ffe4b8"),
+            LightEnergy = _battle.Night ? 0.18f : 1.25f,
+            ShadowEnabled = true,
+            DirectionalShadowMaxDistance = 140,
+            ShadowBlur = 1.5f,
+        });
         AddChild(new WorldEnvironment
         {
             Environment = new Environment
             {
                 BackgroundMode = Environment.BGMode.Color,
-                BackgroundColor = new Color(_battle.Night ? "03060f" : "101a33"),
+                BackgroundColor = new Color(_battle.Night ? "04060a" : "0b0d08"),
                 AmbientLightSource = Environment.AmbientSource.Color,
-                AmbientLightColor = _battle.Night ? new Color("8090d0") : Colors.White,
-                AmbientLightEnergy = _battle.Night ? 0.22f : 0.35f,
+                AmbientLightColor = new Color(_battle.Night ? "7f90cc" : "a3adc2"),
+                AmbientLightEnergy = _battle.Night ? 0.3f : 0.7f,
             },
         });
 
@@ -69,7 +79,7 @@ public partial class BattleScene : Node3D
         AddChild(_camera);
         // Start over the squad.
         var squad = _battle.Units.Where(u => u.Faction == Faction.Player).Select(u => MapView.ToWorld(u.Position)).ToList();
-        _camera.Setup(squad.Aggregate(Vector3.Zero, (a, b) => a + b) / squad.Count - new Vector3(0, 0, 6), Vector2.Zero, max);
+        _camera.Setup(squad.Aggregate(Vector3.Zero, (a, b) => a + b) / squad.Count, Vector2.Zero, max);
 
         _text = GameFiles.LoadText();
         _text.Use(Settings.Language);
@@ -94,6 +104,8 @@ public partial class BattleScene : Node3D
         AddChild(_path);
         AddChild(_items);
         AddChild(_hazards);
+        _cursor = Cursor();
+        AddChild(_cursor);
 
         var bag = new Button { Text = _text.Text("battle.inventory"), FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(160, 40) };
         bag.Pressed += ToggleInventory;
@@ -175,11 +187,11 @@ public partial class BattleScene : Node3D
 
         foreach (var unit in _battle.Units)
         {
-            var view = new UnitView(unit);
+            var view = new UnitView(unit, _battle.ReadyWeapon(unit)?.Def.Id);
             AddChild(view);
             _units.Add(view);
             // A loaded battle may have units already down.
-            Settle(view);
+            Settle(view, atOnce: true);
         }
 
         ShowLevel(0);
@@ -304,13 +316,18 @@ public partial class BattleScene : Node3D
     }
 
     /// <summary>Lays down whoever is out and lifts whoever has come round.</summary>
-    private void Settle(UnitView view)
+    private void Settle(UnitView view, bool atOnce = false)
     {
         if (!view.Unit.Active)
         {
-            if (_fallen.Add(view.Unit.Number)) view.Die();
+            if (_fallen.Add(view.Unit.Number)) view.Die(atOnce);
         }
-        else if (_fallen.Remove(view.Unit.Number)) view.Rise();
+        else
+        {
+            if (_fallen.Remove(view.Unit.Number)) view.Rise();
+            // What is in hand may have changed.
+            view.Wear(_battle.ReadyWeapon(view.Unit)?.Def.Id);
+        }
     }
 
     private void Prime(int timer)
@@ -396,7 +413,8 @@ public partial class BattleScene : Node3D
     private void ShowItems()
     {
         foreach (var child in _items.GetChildren()) child.QueueFree();
-        var material = new StandardMaterial3D { AlbedoColor = new Color("e8b23a") };
+        var canvas = Models.Plain("6d6a3c");
+        var strap = Models.Plain("c9a53a");
         // A burning flare lights its surroundings.
         foreach (var (position, item) in _battle.GroundItems)
             if (item.Def.Kind == ItemKind.Flare && position.Level <= _level)
@@ -409,41 +427,83 @@ public partial class BattleScene : Node3D
                 });
         foreach (var position in _battle.GroundItems.Select(g => g.Position).Distinct())
             if (position.Level <= _level && _battle.ExploredTiles.Contains(position))
-                _items.AddChild(new MeshInstance3D
+            {
+                var pack = new MeshInstance3D
                 {
-                    Mesh = new BoxMesh { Size = new Vector3(0.45f, 0.2f, 0.45f), Material = material },
-                    Position = MapView.ToWorld(position) + new Vector3(-0.5f, 0.1f, 0.5f),
-                });
+                    Mesh = new BoxMesh { Size = new Vector3(0.45f, 0.18f, 0.32f), Material = canvas },
+                    Position = MapView.ToWorld(position) + new Vector3(-0.55f, 0.09f, 0.55f),
+                };
+                pack.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.07f, 0.2f, 0.34f), Material = strap } });
+                _items.AddChild(pack);
+            }
     }
 
+    /// <summary>Keeps one cloud on each smoking tile and one flame on each burning one.</summary>
     private void ShowHazards()
     {
-        foreach (var child in _hazards.GetChildren()) child.QueueFree();
-        var smoke = Flat(new Color(0.75f, 0.77f, 0.8f, 0.45f));
-        var fire = Flat(new Color(1, 0.45f, 0.05f, 0.85f));
-        foreach (var p in _battle.Smoke.Where(Shown))
-            _hazards.AddChild(new MeshInstance3D
-            {
-                Mesh = new SphereMesh { Radius = 1.15f, Height = 1.7f, Material = smoke },
-                Position = MapView.ToWorld(p) + new Vector3(0, 0.85f, 0),
-            });
-        foreach (var p in _battle.Fires.Where(Shown))
-            foreach (var (x, z, h) in new[] { (-0.4f, 0.3f, 0.9f), (0.35f, -0.2f, 1.3f), (0.2f, 0.45f, 0.6f) })
-                _hazards.AddChild(new MeshInstance3D
-                {
-                    Mesh = new CylinderMesh { TopRadius = 0, BottomRadius = 0.35f, Height = h, Material = fire },
-                    Position = MapView.ToWorld(p) + new Vector3(x, h / 2, z),
-                });
+        var now = _battle.Smoke.Select(p => (p, false)).Concat(_battle.Fires.Select(p => (p, true))).ToHashSet();
+        foreach (var key in _clouds.Keys.Where(k => !now.Contains(k)).ToList())
+        {
+            _clouds[key].QueueFree();
+            _clouds.Remove(key);
+        }
 
-        bool Shown(Position p) => p.Level <= _level && _battle.ExploredTiles.Contains(p);
+        foreach (var (position, burning) in now)
+        {
+            if (!_clouds.TryGetValue((position, burning), out var cloud))
+            {
+                cloud = burning ? Fire() : Smoke();
+                cloud.Position = MapView.ToWorld(position);
+                _hazards.AddChild(cloud);
+                _clouds[(position, burning)] = cloud;
+            }
+
+            cloud.Visible = position.Level <= _level && _battle.ExploredTiles.Contains(position);
+        }
     }
 
-    private static StandardMaterial3D Flat(Color color) => new()
+    private static Node3D Smoke() => Particles(14, 3.2, 0.62f, new Color(0.62f, 0.63f, 0.62f, 0.34f), 0.12f, 0.35f, false);
+
+    private static Node3D Fire()
     {
-        AlbedoColor = color,
-        Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-    };
+        var fire = Particles(26, 0.8, 0.24f, new Color(1, 0.55f, 0.1f, 0.85f), 0.9f, 1.8f, true);
+        fire.AddChild(new OmniLight3D { LightColor = new Color("ff8a30"), LightEnergy = 1.6f, OmniRange = 4, Position = Vector3.Up });
+        var smoke = Particles(10, 2.6, 0.4f, new Color(0.12f, 0.11f, 0.1f, 0.4f), 0.5f, 0.9f, false);
+        smoke.Position = Vector3.Up;
+        fire.AddChild(smoke);
+        return fire;
+    }
+
+    private static CpuParticles3D Particles(int amount, double life, float radius, Color colour, float slow, float fast, bool glowing)
+    {
+        var material = new StandardMaterial3D
+        {
+            AlbedoColor = colour,
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            VertexColorUseAsAlbedo = true,
+        };
+        if (glowing) material.ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded;
+        var fade = new Gradient();
+        fade.SetColor(0, Colors.White);
+        fade.SetColor(1, glowing ? new Color(0.8f, 0.2f, 0.1f, 0) : new Color(1, 1, 1, 0));
+        return new CpuParticles3D
+        {
+            Mesh = new SphereMesh { Radius = radius, Height = radius * 2, RadialSegments = 10, Rings = 5, Material = material },
+            Amount = amount,
+            Lifetime = life,
+            Preprocess = life,
+            EmissionShape = CpuParticles3D.EmissionShapeEnum.Box,
+            EmissionBoxExtents = new Vector3(0.75f, 0.2f, 0.75f),
+            Direction = Vector3.Up,
+            Spread = 15,
+            Gravity = Vector3.Zero,
+            InitialVelocityMin = slow,
+            InitialVelocityMax = fast,
+            ScaleAmountMin = 0.7f,
+            ScaleAmountMax = 1.3f,
+            ColorRamp = fade,
+        };
+    }
 
     private void ToggleInventory()
     {
@@ -452,6 +512,7 @@ public partial class BattleScene : Node3D
             _inventory.QueueFree();
             _inventory = null;
             Select(_selected);
+            foreach (var view in _units) Settle(view);
             Refresh();
             return;
         }
@@ -607,12 +668,13 @@ public partial class BattleScene : Node3D
         }
 
         var tween = CreateTween();
-        foreach (var e in events)
+        for (int i = 0; i < events.Count; i++)
+        {
+            var e = events[i];
             switch (e)
             {
                 case Moved moved:
                     var view = ViewOf(moved.Unit);
-                    tween.TweenCallback(Callable.From(() => view.Show(moved.Facing, false)));
                     // Aliens out of sight move at once.
                     var hidden = moved.Unit.Faction switch
                     {
@@ -620,9 +682,23 @@ public partial class BattleScene : Node3D
                         Faction.Civilian => !moved.VisibleTiles.Contains(moved.To),
                         _ => false,
                     };
-                    if (!hidden) tween.TweenCallback(Callable.From(() => Sound.Play("step")));
-                    tween.TweenProperty(view, "position", MapView.ToWorld(moved.To), hidden ? 0.01 : 0.18);
-                    tween.TweenCallback(Callable.From(() => ShowSight(moved.VisibleTiles, moved.SeenAliens)));
+                    // A run of steps is one movement: it starts once and stops once.
+                    var first = i == 0 || events[i - 1] is not Moved before || before.Unit != moved.Unit;
+                    var last = i == events.Count - 1 || events[i + 1] is not Moved after || after.Unit != moved.Unit;
+                    var from = first ? view.Position : MapView.ToWorld(((Moved)events[i - 1]).To);
+                    var to = MapView.ToWorld(moved.To);
+                    tween.TweenCallback(Callable.From(() =>
+                    {
+                        view.Show(moved.Facing, false);
+                        if (first && !hidden) view.BeginMove();
+                        if (!hidden) Sound.Play("step");
+                    }));
+                    tween.TweenProperty(view, "position", to, hidden ? 0.01 : from.DistanceTo(to) / view.Speed);
+                    tween.TweenCallback(Callable.From(() =>
+                    {
+                        if (last) view.EndMove();
+                        ShowSight(moved.VisibleTiles, moved.SeenAliens);
+                    }));
                     break;
                 case Turned turned:
                     var turning = ViewOf(turned.Unit);
@@ -631,9 +707,17 @@ public partial class BattleScene : Node3D
                         turning.Show(turned.Facing, turned.Unit.Kneeling);
                         ShowSight(turned.VisibleTiles, turned.SeenAliens);
                     }));
-                    tween.TweenInterval(0.15);
+                    tween.TweenInterval(0.2);
                     break;
                 case Thrown thrown:
+                    var thrower = ViewOf(thrown.Unit);
+                    tween.TweenCallback(Callable.From(() =>
+                    {
+                        thrower.LookTo(MapView.ToWorld(thrown.To));
+                        thrower.Throw();
+                    }));
+                    // The hand lets go at the top of the swing.
+                    tween.TweenInterval(0.5);
                     tween.TweenCallback(Callable.From(() => ShowThrow(thrown)));
                     tween.TweenInterval(0.5);
                     break;
@@ -660,11 +744,13 @@ public partial class BattleScene : Node3D
                     tween.TweenInterval(1.4);
                     break;
                 case Stunned stunned:
+                    Lunge(tween, stunned.Unit, stunned.Target);
                     tween.TweenCallback(Callable.From(() =>
                         ShowDamage(stunned.Target, ViewOf(stunned.Target).Position, stunned.Stun, false)));
                     tween.TweenInterval(0.4);
                     break;
                 case Struck struck:
+                    Lunge(tween, struck.Unit, struck.Target);
                     tween.TweenCallback(Callable.From(() =>
                         ShowDamage(struck.Target, ViewOf(struck.Target).Position, struck.Damage, struck.Killed)));
                     tween.TweenInterval(0.4);
@@ -681,13 +767,22 @@ public partial class BattleScene : Node3D
                     }));
                     break;
                 case Fired fired:
+                    // The weapon comes up once, before the first bullet of a burst.
+                    if (i == 0 || events[i - 1] is not Fired previous || previous.Unit != fired.Unit)
+                    {
+                        tween.TweenCallback(Callable.From(() => ViewOf(fired.Unit).Aim(ToWorld(fired.To))));
+                        tween.TweenInterval(0.35);
+                    }
+
                     tween.TweenCallback(Callable.From(() => ShowShot(fired)));
-                    tween.TweenInterval(0.4);
+                    var more = i < events.Count - 1 && events[i + 1] is Fired next && next.Unit == fired.Unit;
+                    tween.TweenInterval(more ? 0.18 : 0.5);
                     break;
             }
+        }
 
         _busy = true;
-        var follow = events[^1] is Moved last && last.Unit == _selected ? _selected : null;
+        var follow = events[^1] is Moved end && end.Unit == _selected ? _selected : null;
         tween.Finished += () =>
         {
             _busy = false;
@@ -699,6 +794,17 @@ public partial class BattleScene : Node3D
             Refresh();
             if (_battle.Winner is { } winner) ShowResult(winner);
         };
+    }
+
+    private void Lunge(Tween tween, Unit attacker, Unit target)
+    {
+        var view = ViewOf(attacker);
+        tween.TweenCallback(Callable.From(() =>
+        {
+            view.LookTo(ViewOf(target).Position);
+            view.Strike();
+        }));
+        tween.TweenInterval(0.3);
     }
 
     /// <summary>Covers the battle with the result and the way on.</summary>
@@ -764,7 +870,11 @@ public partial class BattleScene : Node3D
     /// <summary>A tracer, the damage done, and the fall of anyone killed.</summary>
     private void ShowShot(Fired shot)
     {
-        var from = ToWorld(shot.From);
+        var shooter = ViewOf(shot.Unit);
+        shooter.LookTo(ToWorld(shot.To));
+        shooter.Shoot();
+        // A shooter nobody can see has no drawn barrel to start from.
+        var from = shooter.Visible ? shooter.Muzzle : ToWorld(shot.From);
         var to = ToWorld(shot.To);
         var material = new StandardMaterial3D
         {
@@ -773,15 +883,15 @@ public partial class BattleScene : Node3D
         };
         var tracer = new MeshInstance3D
         {
-            Mesh = new BoxMesh { Size = new Vector3(0.08f, 0.08f, Mathf.Max(0.1f, from.DistanceTo(to))), Material = material },
+            Mesh = new BoxMesh { Size = new Vector3(0.035f, 0.035f, Mathf.Max(0.1f, from.DistanceTo(to))), Material = material },
         };
         AddChild(tracer);
         tracer.LookAtFromPosition((from + to) / 2, to, Vector3.Up);
-        GetTree().CreateTimer(0.3).Timeout += tracer.QueueFree;
+        GetTree().CreateTimer(0.09).Timeout += tracer.QueueFree;
         Sound.Play(shot.Unit.Faction == Faction.Alien ? "alien_shot" : "shot");
-        Flash(from, material.AlbedoColor, 0.12f);
+        Flash(from, material.AlbedoColor, 0.08f);
         // Sparks where the shot ends, whether it met flesh or a wall.
-        Flash(to, new Color("ffb347"), 0.2f);
+        Flash(to, new Color("ffb347"), 0.1f);
 
         if (shot.Hit is { } hit) ShowDamage(hit, to, shot.Damage, shot.Killed);
 
@@ -805,6 +915,7 @@ public partial class BattleScene : Node3D
         var falls = (killed || !hit.Active) && _fallen.Add(hit.Number);
         Sound.Play(falls ? "die" : "hit");
         if (falls) ViewOf(hit).Die();
+        else if (damage > 0 && !_fallen.Contains(hit.Number)) ViewOf(hit).Flinch();
     }
 
     private void ShowPanic(Panicked panic)
@@ -939,6 +1050,40 @@ public partial class BattleScene : Node3D
         Play(events);
     }
 
+    public override void _Process(double delta)
+    {
+        Engine.TimeScale = _busy && Input.IsPhysicalKeyPressed(Key.Space) ? 3 : 1;
+        var tile = _busy || _inventory is not null ? null : TileAt(GetViewport().GetMousePosition());
+        _cursor.Visible = tile is { } p && _battle.ExploredTiles.Contains(p);
+        if (tile is { } at) _cursor.Position = MapView.ToWorld(at) + new Vector3(0, 0.07f, 0);
+    }
+
+    public override void _ExitTree() => Engine.TimeScale = 1;
+
+    /// <summary>The corners of the tile under the mouse.</summary>
+    private static MeshInstance3D Cursor()
+    {
+        var material = new StandardMaterial3D { AlbedoColor = new Color("e8f0c8"), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
+        var cursor = new MeshInstance3D();
+        const float Half = MapView.TileSize / 2 - 0.08f;
+        foreach (var x in new[] { -1f, 1f })
+            foreach (var z in new[] { -1f, 1f })
+            {
+                cursor.AddChild(new MeshInstance3D
+                {
+                    Mesh = new BoxMesh { Size = new Vector3(0.45f, 0.02f, 0.05f), Material = material },
+                    Position = new Vector3(x * (Half - 0.22f), 0, z * Half),
+                });
+                cursor.AddChild(new MeshInstance3D
+                {
+                    Mesh = new BoxMesh { Size = new Vector3(0.05f, 0.02f, 0.45f), Material = material },
+                    Position = new Vector3(x * Half, 0, z * (Half - 0.22f)),
+                });
+            }
+
+        return cursor;
+    }
+
     /// <summary>The tile under the mouse on the visible level.</summary>
     private Position? TileAt(Vector2 mouse)
     {
@@ -957,8 +1102,11 @@ public partial class BattleScene : Node3D
         var camera = _camera.Camera;
         return _units
             .Where(v => v.Visible && v.Unit.Alive)
-            .Select(v => (v.Unit, Distance: camera.UnprojectPosition(v.Position + new Vector3(0, 0.8f, 0)).DistanceTo(mouse)))
-            .Where(c => c.Distance < 30)
+            // Anywhere on the figure counts, from boots to helmet, at any zoom.
+            .Select(v => (v.Unit, Distance: Geometry2D.GetClosestPointToSegment(mouse,
+                camera.UnprojectPosition(v.Position + new Vector3(0, 0.2f, 0)),
+                camera.UnprojectPosition(v.Position + new Vector3(0, 1.7f, 0))).DistanceTo(mouse)))
+            .Where(c => c.Distance < 26)
             .OrderBy(c => c.Distance)
             .Select(c => c.Unit)
             .FirstOrDefault();
