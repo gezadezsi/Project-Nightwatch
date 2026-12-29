@@ -13,6 +13,10 @@ public partial class BattleScene : Node3D
     private readonly List<UnitView> _units = new();
     private Label _unitLabel = null!;
     private Label _statsLabel = null!;
+    private TextureRect _face = null!;
+    private VBoxContainer _bars = null!;
+    private ProgressBar _tuBar = null!, _energyBar = null!, _healthBar = null!, _moraleBar = null!;
+    private HBoxContainer _sighted = null!;
     private Unit? _selected;
     private Label _costLabel = null!;
     private readonly Node3D _path = new();
@@ -85,14 +89,39 @@ public partial class BattleScene : Node3D
         _text.Use(Settings.Language);
         var layer = _layer = new CanvasLayer();
         AddChild(layer);
-        _hud = new VBoxContainer { Position = new Vector2(16, 16) };
-        layer.AddChild(_hud);
+        Style.Apply();
+        var sheet = new PanelContainer { Position = new Vector2(12, 12), CustomMinimumSize = new Vector2(360, 0) };
+        layer.AddChild(sheet);
+        _hud = new VBoxContainer();
+        sheet.AddChild(_hud);
         _levelLabel = AddLabel();
-        _unitLabel = AddLabel();
+        var who = new HBoxContainer();
+        _hud.AddChild(who);
+        _face = Style.Image("face_soldier", 84, 84);
+        who.AddChild(_face);
+        var measures = new VBoxContainer();
+        who.AddChild(measures);
+        _unitLabel = Style.Title("", 17);
+        measures.AddChild(_unitLabel);
+        _bars = new VBoxContainer();
+        _bars.AddThemeConstantOverride("separation", 2);
+        measures.AddChild(_bars);
+        _tuBar = Style.Bar(new Color("5f8a2f"), 250);
+        _energyBar = Style.Bar(new Color("a87a22"), 250);
+        _healthBar = Style.Bar(new Color("a03c30"), 250);
+        _moraleBar = Style.Bar(new Color("3d6a8c"), 250);
+        foreach (var bar in new[] { _tuBar, _energyBar, _healthBar, _moraleBar }) _bars.AddChild(bar);
         _statsLabel = AddLabel();
         _costLabel = AddLabel();
+        _costLabel.AddThemeColorOverride("font_color", Style.Brass);
         _sightLabel = AddLabel();
+        _sightLabel.AddThemeColorOverride("font_color", Style.Alert);
+        _sighted = new HBoxContainer();
+        _hud.AddChild(_sighted);
         var help = new Label { Text = _text.Text("battle.help") };
+        help.AddThemeFontSizeOverride("font_size", 13);
+        help.AddThemeConstantOverride("outline_size", 4);
+        help.AddThemeColorOverride("font_outline_color", Colors.Black);
         layer.AddChild(help);
         help.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft, Control.LayoutPresetMode.Minsize, 12);
 
@@ -187,7 +216,7 @@ public partial class BattleScene : Node3D
 
         foreach (var unit in _battle.Units)
         {
-            var view = new UnitView(unit, _battle.ReadyWeapon(unit)?.Def.Id);
+            var view = new UnitView(unit, InHand(unit));
             AddChild(view);
             _units.Add(view);
             // A loaded battle may have units already down.
@@ -216,12 +245,36 @@ public partial class BattleScene : Node3D
         UpdateFireButtons();
     }
 
-    private void UpdateStats() =>
-        _statsLabel.Text = _selected is { } unit
-            ? _text.Text("battle.stats", unit.Tu, unit.MaxTu, unit.Energy, unit.Type.Energy, unit.Health, unit.Type.Health, _battle.AmmoOf(unit))
-              + "\n" + _text.Text("battle.condition", unit.Morale, unit.Stun, unit.Wounds.Count)
-              + (_battle.ReadyWeapon(unit) is { } weapon && !_battle.Usable(unit, weapon) ? "\n" + _text.Text("battle.locked") : "")
-            : "";
+    private void UpdateStats()
+    {
+        var unit = _selected;
+        _face.Visible = _bars.Visible = _statsLabel.Visible = unit is not null;
+        if (unit is null) return;
+
+        _face.Texture = Style.Picture($"face_{Style.Soldier(unit.Number, unit.Type.Armour.Front > 12)}");
+        Style.Set(_tuBar, unit.Tu, unit.MaxTu, _text.Text("hud.tu", unit.Tu, unit.MaxTu));
+        Style.Set(_energyBar, unit.Energy, unit.Type.Energy, _text.Text("hud.energy", unit.Energy, unit.Type.Energy));
+        Style.Set(_healthBar, unit.Health, unit.Type.Health, _text.Text("hud.health", unit.Health, unit.Type.Health));
+        Style.Set(_moraleBar, unit.Morale, 100, _text.Text("hud.morale", unit.Morale));
+        _statsLabel.Text = _text.Text("hud.detail", _battle.AmmoOf(unit), unit.Stun, unit.Wounds.Count)
+            + (_battle.ReadyWeapon(unit) is { } weapon && !_battle.Usable(unit, weapon) ? "\n" + _text.Text("battle.locked") : "");
+    }
+
+    /// <summary>A portrait for each alien the squad can see.</summary>
+    private void ShowSighted(IReadOnlySet<int> seen)
+    {
+        foreach (var child in _sighted.GetChildren()) child.QueueFree();
+        foreach (var alien in _battle.Units.Where(u => u.Active && seen.Contains(u.Number)).Take(6))
+        {
+            var id = Style.Picture($"face_{alien.Type.Id}") is null ? alien.Type.Id.Split('_')[0] : alien.Type.Id;
+            _sighted.AddChild(Style.Image($"face_{id}", 52, 52));
+        }
+    }
+
+    /// <summary>What a unit has ready, or else holds, for its figure to show.</summary>
+    private string? InHand(Unit unit) =>
+        _battle.ReadyWeapon(unit)?.Def.Id
+        ?? unit.Inventory.Items.FirstOrDefault(p => p.Slot is Slot.RightHand or Slot.LeftHand)?.Item.Def.Id;
 
     private void UpdateThrowButtons()
     {
@@ -326,7 +379,7 @@ public partial class BattleScene : Node3D
         {
             if (_fallen.Remove(view.Unit.Number)) view.Rise();
             // What is in hand may have changed.
-            view.Wear(_battle.ReadyWeapon(view.Unit)?.Def.Id);
+            view.Wear(InHand(view.Unit));
         }
     }
 
@@ -364,6 +417,8 @@ public partial class BattleScene : Node3D
     {
         UpdateThrowButtons();
         UpdateAidButtons();
+        var held = _selected is null ? null : InHand(_selected);
+        foreach (var button in _fireButtons.Values) Style.Icon(button, $"item_{held}", 56);
         foreach (var (kind, button) in _fireButtons)
         {
             var mode = _selected is not null && _battle.WeaponOf(_selected) is { } weapon ? Shooting.ModeOf(weapon, kind) : null;
@@ -407,14 +462,13 @@ public partial class BattleScene : Node3D
         ShowItems();
         ShowHazards();
         _sightLabel.Text = seen.Count == 0 ? "" : _text.Text("battle.seen", seen.Count);
+        ShowSighted(seen);
     }
 
     /// <summary>Marks the tiles where something lies.</summary>
     private void ShowItems()
     {
         foreach (var child in _items.GetChildren()) child.QueueFree();
-        var canvas = Models.Plain("6d6a3c");
-        var strap = Models.Plain("c9a53a");
         // A burning flare lights its surroundings.
         foreach (var (position, item) in _battle.GroundItems)
             if (item.Def.Kind == ItemKind.Flare && position.Level <= _level)
@@ -425,17 +479,29 @@ public partial class BattleScene : Node3D
                     OmniRange = _battle.Rules.FlareRadius * MapView.TileSize,
                     Position = MapView.ToWorld(position) + new Vector3(0, 1.2f, 0),
                 });
-        foreach (var position in _battle.GroundItems.Select(g => g.Position).Distinct())
-            if (position.Level <= _level && _battle.ExploredTiles.Contains(position))
+        foreach (var pile in _battle.GroundItems.GroupBy(g => g.Position))
+        {
+            var position = pile.Key;
+            if (position.Level > _level || !_battle.ExploredTiles.Contains(position)) continue;
+            // Up to three of the things themselves, lying side by side in a corner of the tile.
+            var place = 0;
+            foreach (var (_, item) in pile.Take(3))
             {
-                var pack = new MeshInstance3D
+                if (!Models.Has(item.Def.Id)) continue;
+                // The models lie along the barrel; turned so that their top faces up.
+                var holder = new Node3D
                 {
-                    Mesh = new BoxMesh { Size = new Vector3(0.45f, 0.18f, 0.32f), Material = canvas },
-                    Position = MapView.ToWorld(position) + new Vector3(-0.55f, 0.09f, 0.55f),
+                    Position = MapView.ToWorld(position) + new Vector3(-0.6f + place * 0.22f, 0.08f, 0.75f),
+                    Scale = Vector3.One * 1.3f,
                 };
-                pack.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.07f, 0.2f, 0.34f), Material = strap } });
-                _items.AddChild(pack);
+                var model = Models.New(item.Def.Id);
+                model.Rotation = new Vector3(-Mathf.Pi / 2, 0, 0);
+                model.Position = new Vector3(0, 0, 0.3f);
+                holder.AddChild(model);
+                _items.AddChild(holder);
+                place++;
             }
+        }
     }
 
     /// <summary>Keeps one cloud on each smoking tile and one flame on each burning one.</summary>
@@ -519,11 +585,13 @@ public partial class BattleScene : Node3D
 
         if (_busy || _selected is null) return;
 
-        var shade = new ColorRect { Color = new Color(0.02f, 0.03f, 0.1f, 0.96f) };
+        var shade = new ColorRect { Color = new Color(0.04f, 0.055f, 0.035f, 0.9f) };
         _layer.AddChild(shade);
         shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        var column = new VBoxContainer { Position = new Vector2(24, 24) };
-        shade.AddChild(column);
+        var sheet = new PanelContainer { Position = new Vector2(16, 16) };
+        shade.AddChild(sheet);
+        var column = new VBoxContainer();
+        sheet.AddChild(column);
         column.AddChild(new InventoryPanel(_battle, _selected, _text, equipping: false));
         var close = new Button { Text = _text.Text("inv.close"), FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(200, 48), SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin };
         close.Pressed += ToggleInventory;
@@ -819,16 +887,15 @@ public partial class BattleScene : Node3D
         var center = new CenterContainer();
         shade.AddChild(center);
         center.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        var sheet = new PanelContainer { CustomMinimumSize = new Vector2(620, 0) };
+        center.AddChild(sheet);
         var column = new VBoxContainer();
-        column.AddThemeConstantOverride("separation", 24);
-        center.AddChild(column);
+        column.AddThemeConstantOverride("separation", 18);
+        sheet.AddChild(column);
 
-        var title = new Label
-        {
-            Text = _text.Text(winner == Faction.Player ? "result.won" : "result.lost"),
-            HorizontalAlignment = HorizontalAlignment.Center,
-        };
-        title.AddThemeFontSizeOverride("font_size", 56);
+        var title = Style.Title(_text.Text(winner == Faction.Player ? "result.won" : "result.lost").ToUpperInvariant(), 52,
+            winner == Faction.Player ? Style.Brass : Style.Alert);
+        title.HorizontalAlignment = HorizontalAlignment.Center;
         column.AddChild(title);
 
         var civilians = _battle.Units.Where(u => u.Faction == Faction.Civilian).ToList();
@@ -845,6 +912,15 @@ public partial class BattleScene : Node3D
             Text = _text.Text("result.summary", _battle.Turn, soldiers.Count(u => u.Alive), soldiers.Count),
             HorizontalAlignment = HorizontalAlignment.Center,
         });
+        // The squad as it came out of it: the fallen are dimmed.
+        var faces = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
+        column.AddChild(faces);
+        foreach (var soldier in soldiers)
+        {
+            var face = Style.Image($"face_{Style.Soldier(soldier.Number, soldier.Type.Armour.Front > 12)}", 68, 68);
+            if (!soldier.Alive) face.Modulate = new Color(0.45f, 0.2f, 0.2f, 0.75f);
+            faces.AddChild(face);
+        }
 
         // In a campaign the result is booked at once and the way out is back to the base.
         if (Settings.Campaign is { State.Out: not null } campaign)

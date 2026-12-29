@@ -13,7 +13,7 @@ public partial class UnitView : Node3D
     private readonly Node3D _body;
     private readonly AnimationPlayer _animation;
     private readonly BoneAttachment3D? _hand;
-    private readonly string _kind;
+    private string _kind;
     private Node3D? _weapon;
     private string? _weaponId;
     private float _muzzle;
@@ -27,10 +27,12 @@ public partial class UnitView : Node3D
         Position = MapView.ToWorld(unit.Position);
         _kind = unit.Faction switch
         {
-            Faction.Player => "soldier",
+            Faction.Player => Style.Soldier(unit.Number, unit.Type.Armour.Front > 12),
             Faction.Civilian => unit.Number % 2 == 0 ? "civilian_a" : "civilian_b",
-            _ => unit.Type.Id.Split('_')[0],
+            _ => unit.Type.Id,
         };
+        // A rank or kind without a model of its own wears its species'.
+        if (!Models.Has(_kind)) _kind = _kind.Split('_')[0];
         _body = Models.New(_kind);
         AddChild(_body);
         _animation = (AnimationPlayer)_body.FindChildren("*", "AnimationPlayer", true, false)[0];
@@ -85,12 +87,12 @@ public partial class UnitView : Node3D
     public bool Selected { set => _ring.Visible = value; }
 
     /// <summary>Metres a second when crossing the ground.</summary>
-    public float Speed => _kind switch { "soldier" => 3.8f, "skitter" => 4.6f, "civilian_a" or "civilian_b" => 1.8f, _ => 2.4f };
+    public float Speed => _kind switch { _ when _kind.StartsWith("soldier") => 3.8f, "skitter" => 4.6f, "civilian_a" or "civilian_b" => 1.8f, _ => 2.4f };
 
-    private bool Runs => _kind is "soldier" or "skitter";
+    private bool Runs => _kind.StartsWith("soldier") || _kind == "skitter";
 
     /// <summary>How much faster the walk or run plays than it was drawn, so feet do not slide.</summary>
-    private float Stride => _kind switch { "soldier" => 1.0f, "skitter" => 1.5f, "civilian_a" or "civilian_b" => 1.6f, _ => 2.1f };
+    private float Stride => _kind switch { _ when _kind.StartsWith("soldier") => 1.0f, "skitter" => 1.5f, "civilian_a" or "civilian_b" => 1.6f, _ => 2.1f };
 
     /// <summary>Where the barrel ends, or the chest of a figure without a gun.</summary>
     public Vector3 Muzzle => _weapon is null

@@ -11,25 +11,27 @@ public partial class TitleScreen : Control
         // Fails at startup, with the reason in the log, if the data is invalid.
         GameFiles.LoadWeapons();
 
-        var background = new ColorRect { Color = new Color("101a33") };
-        background.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(background);
+        Style.Apply();
+        Style.Backdrop(this, 0);
 
-        var center = new CenterContainer();
-        center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(center);
+        // The menu stands at the left, clear of the picture's middle.
+        var side = new CenterContainer { Position = new Vector2(36, 0) };
+        side.SetAnchor(Side.Bottom, 1);
+        AddChild(side);
+        var panel = new PanelContainer();
+        side.AddChild(panel);
+        var column = new VBoxContainer { CustomMinimumSize = new Vector2(330, 0) };
+        column.AddThemeConstantOverride("separation", 6);
+        panel.AddChild(column);
 
-        var column = new VBoxContainer();
-        column.AddThemeConstantOverride("separation", 8);
-        center.AddChild(column);
-
-        var title = new Label { Text = ProjectSettings.GetSetting("application/config/name").AsString(), HorizontalAlignment = HorizontalAlignment.Center };
-        title.AddThemeFontSizeOverride("font_size", 64);
+        var title = Style.Title(ProjectSettings.GetSetting("application/config/name").AsString().ToUpperInvariant(), 28);
+        title.HorizontalAlignment = HorizontalAlignment.Center;
         column.AddChild(title);
+        column.AddChild(new HSeparator());
 
         var quit = new Button
         {
-            CustomMinimumSize = new Vector2(280, 40),
+            CustomMinimumSize = new Vector2(310, 36),
             SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
         };
         quit.Pressed += () => GetTree().Quit();
@@ -37,7 +39,7 @@ public partial class TitleScreen : Control
 
         var start = new Button
         {
-            CustomMinimumSize = new Vector2(280, 40),
+            CustomMinimumSize = new Vector2(310, 36),
             SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
         };
         start.Pressed += () =>
@@ -52,7 +54,7 @@ public partial class TitleScreen : Control
 
         Button Add()
         {
-            var button = new Button { CustomMinimumSize = new Vector2(280, 40), SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+            var button = new Button { CustomMinimumSize = new Vector2(310, 36), SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
             column.AddChild(button);
             column.MoveChild(button, start.GetIndex());
             return button;
@@ -65,7 +67,7 @@ public partial class TitleScreen : Control
 
         var language = new Button
         {
-            CustomMinimumSize = new Vector2(280, 40),
+            CustomMinimumSize = new Vector2(310, 36),
             SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
         };
         column.AddChild(language);
@@ -73,7 +75,7 @@ public partial class TitleScreen : Control
 
         var mission = new Button
         {
-            CustomMinimumSize = new Vector2(280, 40),
+            CustomMinimumSize = new Vector2(310, 36),
             SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
         };
         column.AddChild(mission);
@@ -121,7 +123,7 @@ public partial class TitleScreen : Control
         var text = GameFiles.LoadText();
         text.Use(Settings.Language);
         var levels = GameFiles.LoadCampaignRules().Difficulties;
-        var difficulty = new Button { CustomMinimumSize = new Vector2(280, 40), SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+        var difficulty = new Button { CustomMinimumSize = new Vector2(310, 36), SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
         column.AddChild(difficulty);
         column.MoveChild(difficulty, fresh.GetIndex() + 1);
 

@@ -76,7 +76,7 @@ public partial class InventoryPanel : VBoxContainer
         drop.Pressed += () => Place(Slot.Ground, 0, 0);
 
         // A long supply scrolls instead of running off the screen.
-        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(220, 420), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(236, 340), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         floor.AddChild(scroll);
         var list = Column(scroll);
         var lying = _equipping ? _battle.Supply : _battle.GroundAt(_unit.Position);
@@ -85,7 +85,9 @@ public partial class InventoryPanel : VBoxContainer
         {
             var item = group.Contains(_held) ? _held! : group.First();
             var label = group.Count() > 1 ? $"{Name(item)} x{group.Count()}" : Name(item);
-            var button = AddButton(list, label, 200);
+            var button = AddButton(list, label, 220);
+            Style.Icon(button, $"item_{item.Def.Id}", 56);
+            button.Alignment = HorizontalAlignment.Left;
             Mark(button, item);
             button.Pressed += () => Hold(item);
         }
@@ -94,10 +96,13 @@ public partial class InventoryPanel : VBoxContainer
     private string Name(Item item)
     {
         var name = _text.Text($"item.{item.Def.Id}");
-        // Weapons without ammunition show no count.
-        var counted = item.Def.Kind == ItemKind.Clip || (item.Def.Kind == ItemKind.Weapon && !_battle.Armory.Weapons[item.Def.Id].Unlimited);
-        return counted ? $"{name} ({item.Rounds})" : name;
+        return Count(item) is { Length: > 0 } count ? $"{name} ({count})" : name;
     }
+
+    // Weapons without ammunition show no count.
+    private string Count(Item item) =>
+        item.Def.Kind == ItemKind.Clip || (item.Def.Kind == ItemKind.Weapon && !_battle.Armory.Weapons[item.Def.Id].Unlimited)
+            ? $"{item.Rounds}" : "";
 
     private static VBoxContainer Column(Container parent)
     {
@@ -137,7 +142,18 @@ public partial class InventoryPanel : VBoxContainer
                 var here = _unit.Inventory.Items.FirstOrDefault(p => p.Slot == slot
                     && (layout.IsHand || (cx >= p.X && cx < p.X + p.Item.Def.Width && cy >= p.Y && cy < p.Y + p.Item.Def.Height)));
                 var first = here is not null && (layout.IsHand || (here.X == cx && here.Y == cy));
-                var button = AddButton(grid, here is null ? "" : first ? Name(here.Item) : "·", layout.IsHand ? 130 : CellWidth);
+                var button = AddButton(grid, here is null ? "" : first ? Name(here.Item) : "·", layout.IsHand ? 150 : CellWidth);
+                if (first)
+                {
+                    // The picture says what it is; the name stays for those without one, and as a tip.
+                    button.TooltipText = Name(here!.Item);
+                    Style.Icon(button, $"item_{here.Item.Def.Id}", layout.IsHand ? 80 : 56);
+                    if (button.Icon is not null)
+                    {
+                        button.Text = layout.IsHand ? Name(here.Item) : Count(here.Item);
+                        button.IconAlignment = button.Text.Length == 0 ? HorizontalAlignment.Center : HorizontalAlignment.Left;
+                    }
+                }
                 if (here is not null) Mark(button, here.Item);
 
                 button.Pressed += () =>
@@ -166,7 +182,7 @@ public partial class InventoryPanel : VBoxContainer
     }
 
     private void Mark(Button button, Item item) =>
-        button.Modulate = item == _held ? new Color("ffd23f") : new Color("a8d8ff");
+        button.Modulate = item == _held ? new Color("ffd23f") : Colors.White;
 
     private void Hold(Item item)
     {

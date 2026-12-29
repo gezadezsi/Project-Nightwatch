@@ -8,6 +8,8 @@ public static class Models
 {
     private static readonly Dictionary<string, PackedScene> Scenes = new();
 
+    public static bool Has(string name) => ResourceLoader.Exists($"res://assets/military/{name}.glb");
+
     public static Node3D New(string name)
     {
         if (!Scenes.TryGetValue(name, out var scene))

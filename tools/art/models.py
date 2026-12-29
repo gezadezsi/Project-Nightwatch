@@ -141,9 +141,34 @@ def humanoid_clips(holds):
     return rest, out
 
 # ---------------------------------------------------------------- humanoid bodies
-def soldier(M, J):
-    parts = build(M, J)
-    return [(o, w) for o, w in parts if w != "gun"]
+def soldier(M, J, hat="helmet", pack=True, skin=None, hair=None):
+    M = dict(M)
+    if skin: M["skin"] = mat("skin" + skin, skin, 12, .6, .05)
+    if hair: M["hair"] = mat("hair" + hair, hair, 20, .7)
+    return [(o, w) for o, w in build(M, J, hat, pack) if w != "gun"]
+
+def armoured(M, J):
+    """Personal armour: grey-green plates over the fatigues and a closed helmet."""
+    M = dict(M)
+    out = soldier(M, J, "none", False)
+    plate = mat("armour", ["4d5a58", "5b6a66", "3f4a49"], 5, .42, .2, .45)
+    dark = mat("armourdk", "252b2c", 9, .5, .2, .3)
+    visor = mat("visor", "c7862e", 3, .1, 0, .7)
+    hip, ch, hd = J["hip"], J["chest"], J["head"]; mid = hip.lerp(ch, .45)
+    out.append((ball(ch + V(0, -.1, -.04), .2, plate, scale=(1.15, .68, .95), sub=4), "spine"))
+    out.append((ball(ch + V(0, .1, -.03), .2, plate, scale=(1.15, .66, 1.05), sub=4), "spine"))
+    out.append((cyl(mid + V(0, 0, -.07), mid + V(0, 0, .04), .175, dark, seg=20), "spine"))
+    out.append((box((.3, .13, .26), mid.lerp(ch, .6) + V(0, .24, 0), dark, bevel=.05), "spine"))
+    for s, x in (("L", 1), ("R", -1)):
+        out.append((ball(J["sh" + s] + V(x * .035, 0, .035), .115, plate, scale=(1.1, 1.05, .8)), "spine"))
+        out.append((ball(J["el" + s].lerp(J["ha" + s], .5), .075, plate, scale=(1, 1, 1.25)), "fore" + s))
+        out.append((ball(J["hp" + s].lerp(J["kn" + s], .5) + V(0, -.04, 0), .105, plate, scale=(1, .9, 1.5)), "thigh" + s))
+        out.append((ball(J["kn" + s] + V(0, -.06, 0), .08, dark), "shin" + s))
+        out.append((ball(J["kn" + s].lerp(J["ft" + s], .55) + V(0, -.03, 0), .082, plate, scale=(1, .95, 1.5)), "shin" + s))
+    out.append((ball(hd + V(0, .005, .02), .155, plate, scale=(1, 1.08, .98), sub=4), "head"))
+    out.append((ball(hd + V(0, -.105, .012), .088, visor, scale=(1.25, .75, .6), sub=4), "head"))
+    out.append((box((.1, .06, .05), hd + V(0, -.12, -.075), dark, bevel=.015), "head"))
+    return out
 
 def limbs(out, J, M_arm, M_leg, M_hand, M_boot, arm, leg, wrinkle=.018):
     hip = J["hip"]
@@ -214,6 +239,44 @@ def carapace(M, J):
     out.append((capsules("skull", [(head, head + V(0, -.06, -.03), .12, .095)], plate, .012), "head"))
     for x in (-.05, .05): out.append((ball(head + V(x, -.155, .0), .022, eye), "head"))
     for x in (-1, 1): out.append((cyl(head + V(x * .06, -.1, -.07), head + V(x * .02, -.19, -.13), .022, hide, r2=.004), "head"))
+    return out
+
+def wisp_leader(M, J):
+    """A silver collar and breastplate mark the one giving orders."""
+    out = wisp(M, J)
+    silver = mat("silver", "c9d2dc", 6, .25, .1, .85)
+    ch, hd = J["chest"], J["head"]
+    out.append((cyl(ch + V(0, 0, .09), ch + V(0, 0, .2), .13, silver, r2=.075, seg=20), "spine"))
+    out.append((ball(ch + V(0, -.1, -.06), .085, silver, scale=(1.2, .45, 1.1)), "spine"))
+    for s, x in (("L", 1), ("R", -1)): out.append((ball(J["sh" + s] + V(x * .02, 0, .03), .07, silver, scale=(1.2, 1, .7)), "spine"))
+    return out
+
+def wisp_commander(M, J):
+    """Gold crest, high collar and a long red robe."""
+    out = wisp(M, J)
+    gold = mat("gold", "d9a83c", 6, .28, .1, .85)
+    robe = mat("robe", ["7a1c2c", "901f34", "5e1422"], 6, .75, .3)
+    hip, ch, hd = J["hip"], J["chest"], J["head"]
+    out.append((cyl(ch + V(0, .02, .08), ch + V(0, .06, .26), .11, gold, r2=.17, seg=20), "spine"))
+    out.append((cyl(hip + V(0, .01, -.42), hip + V(0, .01, .06), .21, robe, r2=.11, seg=20), "hips"))
+    out.append((capsules("cape", [(ch + V(0, .12, .08), hip + V(0, .2, -.05), .1, .16)], robe, .016), "spine"))
+    for k in range(5):
+        a = (k - 2) * .42
+        base = hd + V(math.sin(a) * .15, .05, .17 + math.cos(a) * .03)
+        out.append((cyl(base, base + V(math.sin(a) * .09, .06, .14 - abs(k - 2) * .02), .026, gold, r2=.003, seg=8), "head"))
+    return out
+
+def carapace_leader(M, J):
+    """Silver-edged shell and a pair of horns."""
+    out = carapace(M, J)
+    silver = mat("silver", "c9d2dc", 6, .25, .1, .85)
+    horn = mat("horn", "d9c9a3", 8, .5, .3)
+    ch, hd = J["chest"], J["head"]
+    head = ch.lerp(hd, .6) + V(0, -.05, 0)
+    for s, x in (("L", 1), ("R", -1)):
+        out.append((cyl(head + V(x * .08, 0, .08), head + V(x * .24, -.04, .30), .05, horn, r2=.004, seg=10), "head"))
+        out.append((ball(J["sh" + s] + V(x * .08, 0, .17), .07, silver), "spine"))
+    out.append((ball(ch + V(0, -.27, -.02), .09, silver, scale=(1, .4, 1.2)), "spine"))
     return out
 
 def export(name, parts, rest, anims, bones, size=512):
@@ -353,16 +416,42 @@ def gun(name, boxes, rods, mats):
 def weapons():
     alloy = dict(alloy=lambda: mat("alloy", "4b4470", 9, .25, 0, .8), glow=lambda: mat("pglow", "58ff6a", 3, .3))
     white = dict(shell=lambda: mat("shell", "9aa0a8", 9, .35, 0, .5), lens=lambda: mat("llens", "ff4438", 3, .2))
-    gun("rifle", [((.05, .26, .11), .02, -.03, "wood"), ((.06, .34, .09), .30, 0, "gun"), ((.065, .24, .07), .58, 0, "wood"),
-                  ((.045, .08, .19), .37, -.12, "gun"), ((.015, .03, .06), .95, .05, "gun")],
-        [(.68, 1.06, .01, .017, "gun"), (1.02, 1.10, .01, .026, "gun")], {})
-    gun("pistol", [((.045, .22, .07), .31, .02, "gun"), ((.04, .06, .14), .24, -.07, "gun")], [(.40, .46, .03, .016, "gun")], {})
-    gun("plasma_pistol", [((.10, .30, .12), .34, .02, "alloy"), ((.05, .07, .15), .24, -.08, "alloy"), ((.11, .08, .05), .36, .10, "glow")],
-        [(.48, .66, .02, .04, "alloy"), (.64, .69, .02, .048, "glow")], alloy)
-    gun("laser_pistol", [((.06, .26, .09), .33, .02, "shell"), ((.04, .06, .14), .24, -.07, "gun")],
-        [(.46, .54, .03, .022, "gun"), (.53, .57, .03, .026, "lens")], white)
-    gun("laser_rifle", [((.06, .28, .12), .03, -.02, "shell"), ((.08, .46, .12), .38, .0, "shell"), ((.05, .1, .12), .37, -.11, "gun")],
-        [(.6, 1.02, .02, .03, "gun"), (.66, .72, .02, .045, "lens"), (.80, .86, .02, .045, "lens"), (1.0, 1.06, .02, .038, "lens")], white)
+    gun("rifle", [((.05, .2, .1), -.01, -.035, "wood"), ((.052, .09, .14), -.11, -.045, "wood"), ((.06, .34, .09), .30, 0, "gun"),
+                  ((.065, .24, .07), .58, 0, "wood"), ((.045, .08, .19), .37, -.12, "gun"), ((.04, .06, .12), .2, -.08, "wood"),
+                  ((.015, .03, .06), .95, .05, "gun"), ((.02, .12, .03), .2, .065, "gun"), ((.012, .07, .012), .28, -.065, "gun")],
+        [(.68, 1.06, .01, .017, "gun"), (1.02, 1.10, .01, .026, "gun"), (.62, .92, .045, .012, "gun")], {})
+    gun("pistol", [((.045, .24, .055), .32, .035, "gun"), ((.04, .2, .035), .31, -.008, "steel"), ((.042, .065, .14), .24, -.07, "wood"),
+                   ((.044, .075, .018), .238, -.145, "gun"), ((.012, .07, .012), .31, -.055, "steel"), ((.012, .012, .035), .345, -.035, "steel"),
+                   ((.012, .025, .022), .42, .07, "gun"), ((.022, .02, .022), .215, .07, "gun")],
+        [(.42, .48, .035, .015, "steel")], dict(steel=lambda: mat("gsteel", "6c7276", 9, .3, 0, .8)))
+    gun("plasma_pistol", [((.085, .24, .09), .32, .02, "alloy"), ((.05, .07, .15), .23, -.08, "alloy"), ((.1, .07, .035), .34, .085, "glow"),
+                          ((.02, .2, .04), .34, .095, "alloy"), ((.11, .05, .11), .44, .015, "trim"), ((.035, .14, .04), .42, -.05, "trim")],
+        [(.44, .66, .02, .034, "alloy"), (.5, .53, .02, .052, "glow"), (.57, .60, .02, .046, "glow"), (.64, .69, .02, .05, "trim"), (.685, .70, .02, .03, "glow")],
+        dict(trim=lambda: mat("atrim", "8f8ac0", 9, .2, 0, .9), **alloy))
+    gun("laser_pistol", [((.06, .24, .075), .32, .03, "shell"), ((.045, .2, .03), .31, -.02, "gun"), ((.042, .065, .14), .24, -.075, "gun"),
+                         ((.064, .1, .018), .31, .075, "lens"), ((.012, .07, .012), .31, -.065, "gun")],
+        [(.44, .54, .03, .02, "gun"), (.47, .49, .03, .03, "shell"), (.53, .57, .03, .026, "lens"), (.17, .2, .03, .03, "gun")], white)
+    gun("laser_rifle", [((.06, .2, .12), -.01, -.03, "shell"), ((.052, .06, .16), -.12, -.035, "gun"), ((.08, .44, .11), .36, .0, "shell"),
+                        ((.05, .1, .12), .37, -.11, "gun"), ((.042, .06, .12), .21, -.09, "gun"), ((.085, .14, .025), .36, .068, "lens"),
+                        ((.03, .2, .03), .36, .1, "gun"), ((.07, .16, .05), .66, -.035, "gun")],
+        [(.55, 1.02, .02, .028, "gun"), (.66, .70, .02, .046, "lens"), (.78, .82, .02, .046, "lens"), (.90, .94, .02, .046, "lens"), (1.0, 1.07, .02, .038, "shell")], white)
+    for name, (boxes, rods, mats) in GEAR.items(): gun(name, boxes, rods, mats)
+
+def colour(**named): return {k: (lambda k=k, c=c: mat("g_" + k, c, 9, .45, 0, .3)) for k, c in named.items()}
+
+# Everything else a soldier can carry, laid out the same way so it sits in the hand.
+GEAR = {
+    "rifle_clip": ([((.05, .1, .2), .26, 0, "steel"), ((.055, .12, .03), .26, .11, "brass")], [], colour(steel="33383a", brass="b9923f")),
+    "pistol_clip": ([((.04, .065, .15), .26, 0, "steel"), ((.045, .08, .025), .26, .085, "brass")], [], colour(steel="33383a", brass="b9923f")),
+    "plasma_pistol_clip": ([((.09, .12, .16), .26, 0, "alloyc"), ((.1, .05, .1), .26, 0, "glowc")], [], colour(alloyc="4b4470", glowc="58ff6a")),
+    "grenade": ([((.03, .03, .09), .31, .06, "steel")], [(.2, .32, 0, .06, "drab"), (.18, .2, 0, .04, "steel"), (.32, .36, 0, .03, "steel")], colour(drab="4d5a30", steel="6b6f70")),
+    "alien_grenade": ([], [(.21, .31, 0, .065, "alloyc"), (.245, .275, 0, .075, "glowc"), (.19, .21, 0, .035, "glowc"), (.31, .33, 0, .035, "glowc")], colour(alloyc="4b4470", glowc="ff5cd0")),
+    "smoke_grenade": ([((.03, .03, .08), .36, .05, "steel")], [(.19, .36, 0, .048, "pale"), (.25, .29, 0, .052, "band"), (.36, .39, 0, .025, "steel")], colour(pale="9aa29a", band="d8d8c8", steel="55595a")),
+    "flare": ([], [(.14, .4, 0, .03, "red"), (.4, .45, 0, .034, "cap"), (.12, .14, 0, .034, "cap")], colour(red="c0392b", cap="d8b13a")),
+    "medikit": ([((.12, .28, .2), .28, 0, "white"), ((.125, .11, .04), .28, 0, "cross"), ((.125, .04, .11), .28, 0, "cross"), ((.05, .1, .03), .28, .12, "dark")], [], colour(white="e4e1d4", cross="c0392b", dark="3a3c3c")),
+    "stun_rod": ([((.05, .08, .05), .44, 0, "yellow")], [(.12, .34, 0, .028, "grip"), (.34, .82, 0, .016, "steel"), (.82, .9, 0, .032, "spark"), (.93, .95, 0, .022, "spark")], colour(grip="26282a", steel="8d9396", spark="6fd8ff", yellow="d9a71e")),
+    "alien_alloys": ([((.2, .26, .05), .26, -.04, "alloyc"), ((.18, .2, .045), .29, .01, "edge"), ((.12, .14, .04), .23, .055, "alloyc")], [], colour(alloyc="5d5a86", edge="8f8ac0")),
+}
 
 # ---------------------------------------------------------------- scenery, each piece centred on its tile
 def scenery():
@@ -492,11 +581,25 @@ def surfaces():
     ripple = mixed((40, .6), (12, .4))
     save("water", ramp(ripple, (0, "1c3f52"), (.55, "2b5a6e"), (.8, "3f7486"), (1, "86aeb4")))
 
+SOLDIERS = {
+    "soldier": soldier,
+    "soldier_b": lambda M, J: soldier(M, J, "beret", True, "8a5a3c", "1c130d"),
+    "soldier_c": lambda M, J: soldier(M, J, "none", True, "d4a27c", "9a6a2c"),
+    "soldier_d": lambda M, J: soldier(M, J, "helmet", False, "6a432c", "140e0a"),
+}
+
 # ----------------------------------------------------------------
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     jobs = {
         "soldier": lambda: humanoid("soldier", soldier, ("rifle", "pistol", "none")),
+        "soldier_b": lambda: humanoid("soldier_b", SOLDIERS["soldier_b"], ("rifle", "pistol", "none")),
+        "soldier_c": lambda: humanoid("soldier_c", SOLDIERS["soldier_c"], ("rifle", "pistol", "none")),
+        "soldier_d": lambda: humanoid("soldier_d", SOLDIERS["soldier_d"], ("rifle", "pistol", "none")),
+        "soldier_armoured": lambda: humanoid("soldier_armoured", armoured, ("rifle", "pistol", "none")),
+        "wisp_leader": lambda: humanoid("wisp_leader", wisp_leader, ("pistol", "none")),
+        "wisp_commander": lambda: humanoid("wisp_commander", wisp_commander, ("pistol", "none")),
+        "carapace_leader": lambda: humanoid("carapace_leader", carapace_leader, ("pistol", "none")),
         "civilian_a": lambda: humanoid("civilian_a", civilian("8c9aa8", "4a4236", "3a2a1a"), ("none",)),
         "civilian_b": lambda: humanoid("civilian_b", civilian("a8574a", "3c4658", "8a6a34", True), ("none",)),
         "wisp": lambda: humanoid("wisp", wisp, ("pistol", "none")),

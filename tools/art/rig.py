@@ -59,7 +59,7 @@ def frame_of(J, bone):
 def capsules(name, parts, m, voxel, wrinkle=0.0):
     o = flesh(parts, m, None, voxel, wrinkle); o.name = name; return o
 
-def build(M, J, hat="helmet"):
+def build(M, J, hat="helmet", pack=True):
     """The figure in its rest pose, as (object, weights) pairs."""
     out = []
     def add(o, w): out.append((o, w)); return o
@@ -79,10 +79,17 @@ def build(M, J, hat="helmet"):
     rigid(cyl(ch + V(0, 0, .12), hd - V(0, 0, .06), .058, M["skin"]), "head")
     rigid(capsules("face", [(hd + V(0, 0, .015), hd + V(0, -.015, -.045), .10, .075)], M["skin"], .008), "head")
     rigid(ball(hd + V(0, -.10, -.015), .022, M["skin"], scale=(.8, 1.2, 1.1)), "head")
-    for x in (-.035, .035): rigid(ball(hd + V(x, -.093, .015), .012, M["hair"], scale=(1.5, .6, .8)), "head")
-    rigid(ball(hd + V(0, .012, .045), .138, M["olive"], scale=(1, 1.1, .82), sub=4), "head")
-    rigid(cyl(hd + V(0, .01, .030), hd + V(0, .01, .056), .148, M["olive"], r2=.134, seg=24), "head")
-    rigid(cyl(hd + V(0, .01, .056), hd + V(0, .01, .082), .140, M["strap"], r2=.132, seg=24), "head")
+    for x in (-.035, .035): rigid(ball(hd + V(x, -.102, .012), .012, M["boot"], scale=(1.3, .7, .9)), "head")
+    for x in (-.035, .035): rigid(ball(hd + V(x, -.102, .032), .012, M["hair"], scale=(1.9, .6, .45)), "head")
+    if hat == "helmet":
+        rigid(ball(hd + V(0, .02, .092), .134, M["olive"], scale=(1, 1.1, .68), sub=4), "head")
+        rigid(cyl(hd + V(0, .02, .058), hd + V(0, .02, .078), .146, M["olive"], r2=.134, seg=24), "head")
+        rigid(cyl(hd + V(0, .02, .078), hd + V(0, .02, .102), .138, M["strap"], r2=.132, seg=24), "head")
+    elif hat == "beret":
+        rigid(ball(hd + V(0, .036, .05), .11, M["hair"], scale=(1.02, 1.05, .9), sub=4), "head")
+        rigid(ball(hd + V(-.025, .02, .105), .128, M["beret"], scale=(1.12, 1.1, .42), rot=(0, -.22, 0), sub=4), "head")
+    else:
+        rigid(ball(hd + V(0, .036, .058), .114, M["hair"], scale=(1.02, 1.07, .92), sub=4), "head")
     rigid(cyl(hip + V(0, 0, .03), hip + V(0, 0, .095), .168, M["web"]), "hips")
     for x in (-.11, .11):
         rigid(capsules("brace", [(hip + V(x, -.14, .08), mid + V(x, -.162, .03), .017, .017),
@@ -90,9 +97,10 @@ def build(M, J, hat="helmet"):
     for x in (-.13, -.045, .045, .13): rigid(box((.075, .065, .11), hip + V(x, -.165, .09), M["web"], bevel=.02), "hips")
     rigid(box((.09, .12, .14), hip + V(.19, .02, .02), M["olive"], bevel=.025), "hips")
     back = mid.lerp(ch, .55) + V(0, .24, 0)
-    rigid(box((.30, .17, .34), back, M["olive"], bevel=.06), "spine")
-    rigid(box((.22, .06, .15), back + V(0, .10, -.06), M["web"], bevel=.025), "spine")
-    rigid(cyl(back + V(-.18, .01, .22), back + V(.18, .01, .22), .065, M["strap"]), "spine")
+    if pack:
+        rigid(box((.30, .17, .34), back, M["olive"], bevel=.06), "spine")
+        rigid(box((.22, .06, .15), back + V(0, .10, -.06), M["web"], bevel=.025), "spine")
+        rigid(cyl(back + V(-.18, .01, .22), back + V(.18, .01, .22), .065, M["strap"]), "spine")
     # rifle, along the gun bone
     a, d = J["gunA"], (J["gunB"] - J["gunA"]).normalized(); up = V(0, 0, 1)
     u = (up - d * up.dot(d)).normalized(); s = d.cross(u); q = Matrix((s, d, u)).transposed().to_euler()
