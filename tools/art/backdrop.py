@@ -246,37 +246,75 @@ def slab(outline, z, thick, m, rise=0.0):
     low = [(x, y, z + abs(y) * rise) for x, y in outline]
     return solid([low, [(x, y, h + thick) for x, y, h in low]], m)
 
-def starfighter(at, yaw, pitch, roll):
+def hold(x, w, top, bottom=-2.6):
+    """A cross-section of the cargo hull: flat sides, bevelled shoulders."""
+    return [(x, -w, bottom), (x, -w, top - 1.1), (x, -w * .62, top), (x, w * .62, top), (x, w, top - 1.1), (x, w, bottom)]
+
+def transport(at, yaw, pitch, roll):
+    """A heavy freight ship. Its own +X is forwards; whatever ends up under the sand is lost."""
     before = set(scene.collection.objects)
-    solid([hexagon(-7, 1.7, 1.1), hexagon(-4, 2.0, 1.35), hexagon(1, 1.55, 1.1), hexagon(6, .85, .6), hexagon(11.5, .18, .14)], plate_)
-    # Cockpit, framed, and a spine running back from it.
-    solid([hexagon(.2, .75, .15, 1.0), hexagon(1.6, .72, .85, 1.0), hexagon(3.4, .5, .55, .85), hexagon(4.6, .2, .08, .75)], dark)
-    for x, h, w in ((1.6, 1.92, .42), (3.4, 1.45, .3)): box(x, 0, h - .06, .12, w * 2, .12, plate_)
-    solid([hexagon(-6.6, .5, .35, 1.2), hexagon(-2, .65, .6, 1.2), hexagon(.3, .5, .3, 1.0)], trim)
+    solid([hold(-8.5, 3.0, 2.5), hold(-7, 3.4, 3.0), hold(5.5, 3.4, 3.0), hold(7, 2.7, 2.4)], plate_)
+    # A neck, then the blunt cockpit block with its windows.
+    solid([hold(7, 2.0, 1.6), hold(8.6, 2.0, 1.6)], dark)
+    solid([hold(8.6, 2.6, 2.3), hold(10.6, 2.6, 2.3), hold(12.6, 1.7, .9)], plate_)
     for side in (-1, 1):
-        # Forward-raked wings with a gun at each tip.
-        slab([(1.0, side * 1.4), (-1.6, side * 7.6), (-3.6, side * 7.6), (-5.6, side * 1.6)], -.25, .28, plate_, rise=.16)
-        slab([(-.6, side * 4.2), (-1.3, side * 5.8), (-3.9, side * 5.8), (-4.3, side * 4.2)], 0.45 + .02, .22, trim, rise=.16)
-        rod((-4.0, side * 7.65, 1.0), (2.6, side * 7.65, 1.0), .2, dark, 10)
-        rod((2.6, side * 7.65, 1.0), (4.6, side * 7.65, 1.0), .08, dark, 8)
-        box(-2.6, side * 7.65, .72, 2.2, .55, .55, trim)
-        # Engines alongside the tail.
-        e = side * 2.55
-        rod((-8.0, e, .15), (-3.0, e, .15), 1.0, plate_, 16)
-        rod((-3.0, e, .15), (-2.2, e, .15), .72, dark, 16)
-        for x in (-7.6, -5.6): rod((x, e, .15), (x + .5, e, .15), 1.12, trim, 16)
-        rod((-8.55, e, .15), (-8.0, e, .15), .86, dark, 16)
-        rod((-8.62, e, .15), (-8.56, e, .15), .55, glow, 16)
-        # Twin tail fins, canted outwards.
-        solid([[(-6.8, side * 1.0, .9), (-4.0, side * 1.0, .9), (-4.0, side * 1.2, .9), (-6.8, side * 1.2, .9)],
-               [(-7.6, side * 2.2, 3.7), (-6.3, side * 2.2, 3.7), (-6.3, side * 2.34, 3.7), (-7.6, side * 2.34, 3.7)]], trim)
-    for x, w in ((-3.2, 1.55), (-1.0, 1.4), (6.2, .7), (8.2, .45)): box(x, 0, -.1, .14, w * 2.06, .16, dark)
-    for k in range(5): box(5.2 + k * .5, 0, .72 - k * .06, .26, .34, .1, trim)
-    place = Matrix.Translation(Vector(at)) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(pitch, 4, "Y") @ Matrix.Rotation(roll, 4, "X")
+        for k in range(3): box(9.0 + k * .7, side * 2.62, .55, .5, .08, .5, glow)
+    solid([[(10.95, -1.5, 2.12), (10.95, 1.5, 2.12), (12.1, 1.15, 1.35), (12.1, -1.15, 1.35)],
+           [(11.05, -1.5, 2.22), (11.05, 1.5, 2.22), (12.2, 1.15, 1.45), (12.2, -1.15, 1.45)]], dark)
+    # Freight containers clamped along the back, one torn loose.
+    for x, m in ((-5.2, trim), (-1.9, plate_), (1.4, trim)):
+        box(x, 0, 3.0, 3.0, 4.4, 1.25, m)
+        for k in (-1.0, 0, 1.0): box(x + k, 0, 3.0, .18, 4.55, 1.35, dark)
+    box(4.5, 0, 3.0, 1.8, 2.6, .6, dark)
+    rod((4.5, 1.0, 3.6), (4.2, 1.6, 6.4), .09, dark, 6); box(4.2, 1.6, 6.1, .9, .2, .3, dark)
+    for side in (-1, 1):
+        # Ribs, a red stripe and portholes down each flank.
+        for k in range(6): box(-6.4 + k * 2.4, side * 3.45, -2.6, .42, .3, 4.5, dark)
+        box(-.7, side * 3.43, .55, 13.4, .12, .7, trim)
+        for k in range(5):
+            if k != 2: box(-5.2 + k * 2.4, side * 3.45, 1.45, .8, .1, .38, glow if k != 3 else lamp)
+        # Stubby wing roots carrying the lift engines.
+        solid([[(-7.6, side * 3.3, .2), (-3.0, side * 3.3, .2), (-4.2, side * 5.0, .2), (-7.6, side * 5.0, .2)],
+               [(-7.6, side * 3.3, .9), (-3.0, side * 3.3, .9), (-4.2, side * 5.0, .9), (-7.6, side * 5.0, .9)]], plate_)
+        e = side * 5.9
+        rod((-9.2, e, .55), (-3.6, e, .55), 1.35, plate_, 16)
+        rod((-3.6, e, .55), (-2.8, e, .55), 1.05, dark, 16)
+        for x in (-8.7, -6.2, -4.2): rod((x, e, .55), (x + .5, e, .55), 1.5, trim, 16)
+        rod((-9.9, e, .55), (-9.2, e, .55), 1.15, dark, 16)
+    # Main drives across the stern and a tall tail.
+    for y in (-1.6, 1.6):
+        rod((-9.5, y, .9), (-8.4, y, .9), 1.25, dark, 16); rod((-9.56, y, .9), (-9.5, y, .9), .75, glow, 16)
+    solid([[(-8.4, -.2, 3.0), (-5.6, -.2, 3.0), (-5.6, .2, 3.0), (-8.4, .2, 3.0)],
+           [(-9.4, -.15, 6.4), (-8.0, -.15, 6.4), (-8.0, .15, 6.4), (-9.4, .15, 6.4)]], trim)
+    place = Matrix.Translation(Vector(at)) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(pitch, 4, "Y") @ Matrix.Rotation(roll, 4, "X") @ Matrix.Scale(1.3, 4)
     for ob in set(scene.collection.objects) - before:
         ob.data.transform(place @ ob.matrix_basis); ob.matrix_basis.identity()
+    return place
 
-starfighter((1.5, 48, 3.0), math.radians(20), math.radians(8), math.radians(27))
+def drift(x, y, rx, ry, h, turn=0.0):
+    """Sand heaped against whatever lies in it."""
+    n, rings = 32, 7
+    c, s_ = math.cos(turn), math.sin(turn)
+    v = []
+    for k in range(rings):
+        f = 1 - k / rings
+        for i in range(n):
+            a = i * math.tau / n
+            wob = 1 + .14 * math.sin(a * 3 + x) + .08 * math.sin(a * 7 + y)
+            px, py = math.cos(a) * rx * f * wob, math.sin(a) * ry * f * wob
+            v.append((x + px * c - py * s_, y + px * s_ + py * c, -.1 + h * (1 - f * f)))
+    v.append((x, y, h - .1))
+    faces = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(rings - 1) for i in range(n)]
+    faces += [((rings - 1) * n + i, (rings - 1) * n + (i + 1) % n, rings * n) for i in range(n)]
+    mesh("drift", v, faces, dune)
+
+place = transport((3.6, 57, .15), math.radians(22), math.radians(2), math.radians(11))
+def on_ship(x, y): p = place @ Vector((x, y, 0)); return p.x, p.y
+drift(*on_ship(13.8, -3.4), 4.6, 3.0, 1.15, .45)
+drift(*on_ship(6.0, -4.6), 7.0, 3.2, 1.75, .42)
+drift(*on_ship(-.5, -4.6), 6.5, 3.0, 1.55, .4)
+drift(*on_ship(-8.0, -7.4), 6.0, 3.2, 1.35, .6)
+drift(*on_ship(-4.0, -6.0), 5.0, 2.6, 1.0, .5)
 # Wreckage thrown off as it came down.
 for x, y, sx_, t in ((-8, 49, 1.7, .6), (10.5, 52, 1.3, -.5), (-5, 44, .8, 1.3), (8, 61, 1.0, .2), (12, 46, .6, .9)):
     box(x, y, -.1, sx_, sx_ * .6, .3, plate_, taper=.7, turn=t)
@@ -315,6 +353,12 @@ for _ in range(46):
 for x, y, s, t in ((-8.5, 17, 2.6, .5), (10.5, 16, 3.0, -.4), (8, 23, 1.6, 1.1), (-6.5, 29, 1.8, -.8)):
     box(x, y, -.3, s, s * .7, s * .42, iron, taper=.7, turn=t); box(x + .2, y, s * .42 - .3, s * .6, s * .4, .18, rust, turn=t + .2)
 rod((5, 14, .1), (14, 19, 1.4), .14, iron); rod((7.5, 15.4, .4), (7.2, 16.6, 1.9), .08, iron, 5)
+
+# Sand is all one surface to the ink: no lines where a drift meets the flat.
+_, em_, _, mask_ = next(entry for entry in MATS if entry[0] == dune)
+flat_ = dune.node_tree.nodes.new("ShaderNodeCombineXYZ")
+for i, value in enumerate((.4, .4, .75)): flat_.inputs[i].default_value = value
+MATS[next(i for i, entry in enumerate(MATS) if entry[0] == dune)] = (dune, em_, MATS[[e[0] for e in MATS].index(dune)][2], flat_.outputs[0])
 
 # ---- render ------------------------------------------------------------------------------------
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); scene.collection.objects.link(cam); scene.camera = cam
@@ -392,8 +436,8 @@ image = image * (1 - ink[..., None]) + image * rgb("3a1420") * ink[..., None]
 smoke = Image.new("L", (W, H), 0); sd = ImageDraw.Draw(smoke); sm = random.Random(6)
 for k in range(46):
     f = k / 45
-    px = W * (.487 + .075 * f ** 1.6) + sm.uniform(-1, 1) * W * .004
-    py = horizon + H * (.015 - .34 * f) + sm.uniform(-1, 1) * H * .006
+    px = W * (.53 + .075 * f ** 1.6) + sm.uniform(-1, 1) * W * .004
+    py = horizon - H * (.01 + .33 * f) + sm.uniform(-1, 1) * H * .006
     rad = H * (.008 + .028 * f) * sm.uniform(.7, 1.15)
     sd.ellipse([px - rad * 1.2, py - rad, px + rad * 1.2, py + rad], fill=int(235 * (1 - f) ** .7))
 a = np.asarray(smoke.filter(ImageFilter.GaussianBlur(H / 700))).astype(np.float32)[..., None] / 255 * .7
