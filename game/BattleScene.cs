@@ -60,12 +60,13 @@ public partial class BattleScene : Node3D
 
         AddChild(new DirectionalLight3D
         {
-            RotationDegrees = new Vector3(-48, -55, 0),
-            LightColor = new Color(_battle.Night ? "9db4e8" : "ffe4b8"),
-            LightEnergy = _battle.Night ? 0.18f : 1.25f,
+            RotationDegrees = new Vector3(-42, -25, 0),
+            LightColor = new Color(_battle.Night ? "9db4e8" : "ffdcaa"),
+            LightEnergy = _battle.Night ? 0.18f : 1.55f,
             ShadowEnabled = true,
             DirectionalShadowMaxDistance = 140,
-            ShadowBlur = 1.5f,
+            ShadowBlur = 2.2f,
+            ShadowOpacity = 0.8f,
         });
         AddChild(new WorldEnvironment
         {
@@ -74,8 +75,11 @@ public partial class BattleScene : Node3D
                 BackgroundMode = Environment.BGMode.Color,
                 BackgroundColor = new Color(_battle.Night ? "04060a" : "0b0d08"),
                 AmbientLightSource = Environment.AmbientSource.Color,
-                AmbientLightColor = new Color(_battle.Night ? "7f90cc" : "a3adc2"),
-                AmbientLightEnergy = _battle.Night ? 0.3f : 0.7f,
+                AmbientLightColor = new Color(_battle.Night ? "7f90cc" : "93a6c8"),
+                AmbientLightEnergy = _battle.Night ? 0.3f : 0.75f,
+                AdjustmentEnabled = true,
+                AdjustmentContrast = 1.08f,
+                AdjustmentSaturation = 0.94f,
             },
         });
 
@@ -1188,6 +1192,7 @@ public partial class BattleScene : Node3D
 
     public override void _Process(double delta)
     {
+        _view.Face(_camera.Camera.GlobalBasis.Z);
         Engine.TimeScale = _busy && Input.IsPhysicalKeyPressed(Key.Space) ? 3 : 1;
         var tile = _busy || _inventory is not null ? null : TileAt(GetViewport().GetMousePosition());
         _cursor.Visible = tile is { } p && _battle.ExploredTiles.Contains(p);

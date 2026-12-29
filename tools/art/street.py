@@ -1,94 +1,90 @@
-"""The look test: one street with a ruined house, to judge a richer style before it goes into the game.
-Writes game/assets/looktest/. Reads game/looktest/layout.json, so the ground matches the scene."""
-import os, sys, json, math
+"""The battle map's ground pictures, walls, trees, grass and furniture. Writes game/assets/military/.
+python3 tools/art/street.py [ground wall table tree ...]"""
+import os, sys, math
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from models import *
 from rig import texture, baked_mesh, select
 import props
 
-OUT2 = os.path.join(HERE, "..", "..", "game", "assets", "looktest")
-ROWS = json.load(open(os.path.join(HERE, "..", "..", "game", "looktest", "layout.json")))["rows"]
+OUT2 = os.path.join(HERE, "..", "..", "game", "assets", "military")
 T = 2.0
 
-# ---------------------------------------------------------------- the ground: one painted picture, nothing repeats
+# ---------------------------------------------------------------- ground pictures that repeat without a seam
+# The game blends these by where each kind of ground lies, so any generated map gets paths and ragged edges.
+GROUND_METRES = 8.0
+
 def ground():
     import numpy as np
-    S = 3072; n = len(ROWS); metres = n * T; ppm = S / metres
+    S = 1024; ppm = S / GROUND_METRES
     rng = np.random.default_rng(3)
     y, x = np.mgrid[0:S, 0:S].astype(np.float32)
-    mx, my = x / ppm - T / 2, y / ppm - T / 2          # world metres: tile (0,0) is centred on the origin
-    def noise_(patch):
-        g = max(2, int(metres / patch) + 2)
+    def noise_(metres):
+        g = max(2, int(round(GROUND_METRES / metres)))
         a = rng.random((g, g)).astype(np.float32)
-        fx = x / S * (g - 2); fy = y / S * (g - 2); ix = fx.astype(int); iy = fy.astype(int)
-        u = fx - ix; v = fy - iy; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v)
-        return (a[iy, ix] * (1 - u) * (1 - v) + a[iy, ix + 1] * u * (1 - v) + a[iy + 1, ix] * (1 - u) * v + a[iy + 1, ix + 1] * u * v)
+        fx = x / S * g; fy = y / S * g; ix = fx.astype(int) % g; iy = fy.astype(int) % g; jx = (ix + 1) % g; jy = (iy + 1) % g
+        u = fx - np.floor(fx); v = fy - np.floor(fy); u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v)
+        return a[iy, ix] * (1 - u) * (1 - v) + a[iy, jx] * u * (1 - v) + a[jy, ix] * (1 - u) * v + a[jy, jx] * u * v
     def rgb(h): return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], np.float32)
+    def base(h): return np.zeros((S, S, 3), np.float32) + rgb(h)
     def mix(img, colour, a): img += (rgb(colour) - img) * np.clip(a, 0, 1)[..., None]
-    big, mid, small, fine = noise_(7), noise_(2.2), noise_(.5), noise_(.09)
-    img = np.zeros((S, S, 3), np.float32) + rgb("56602f")
-    mix(img, "77733a", (big - .45) * 3); mix(img, "3d4a27", (mid - .55) * 3.2); mix(img, "8a7a46", (small - .66) * 3)
-    mix(img, "6b5638", (noise_(3.5) - .6) * 4 + (fine - .5))          # bare earth
-    img += ((fine - .5) * 34 + (small - .5) * 16)[..., None]
-    wob = (mid - .5) * 1.1 + (small - .5) * .5
-    # the trodden path from the door to the road, and the yard before it
-    path = 1 - np.clip((np.abs(mx - 11 * T + np.sin(my * .5) * .5 + wob) - .7) * 2.5, 0, 1)
-    path *= ((my > 13 * T) & (my < 16 * T)).astype(np.float32)
-    mix(img, "84694a", path); mix(img, "a08a64", path * (small - .55) * 4)
-    # the road: worn asphalt with a ragged edge, cracks and a faded line
-    road = np.clip(((my - (15.5 * T + wob * .8)) * 3), 0, 1) * np.clip(((18.5 * T + wob * .8 - my) * 3), 0, 1)
-    verge = np.clip(1 - np.abs(my - (15.5 * T + wob * .8)) / .7, 0, 1) + np.clip(1 - np.abs(my - (18.5 * T + wob * .8)) / .7, 0, 1)
-    mix(img, "8b7a55", verge * .8)
-    tar = np.zeros_like(img) + rgb("4a4a48")
-    tar += ((fine - .5) * 40 + (mid - .5) * 26 + (big - .5) * 18)[..., None]
-    mix(tar, "5e5a52", (noise_(1.3) - .55) * 3)
-    line = (np.abs(my - 17 * T) < .09) & ((mx % 3.2) < 1.8)
-    mix(tar, "c9b978", line * np.clip((small - .25) * 3, 0, 1) * .85)
-    img += (tar - img) * road[..., None]
-    # floor boards in the house
-    inside = ((mx > 8 * T) & (mx < 15 * T) & (my > 7 * T) & (my < 13 * T)).astype(np.float32)
-    board = np.floor(my / .28); shift = (board * 7.31) % 2.4
-    tone = ((board * 17.77 + np.floor((mx + shift) / 2.4) * 5.13) % 1.0)
-    wood = np.zeros_like(img) + rgb("6d4f33")
-    wood += ((tone - .5) * 34 + (fine - .5) * 18 + np.sin(mx * 9 + small * 9) * 5)[..., None]
-    gap = ((my % .28) < .025) | (((mx + shift) % 2.4) < .025)
-    wood[gap] *= .5
-    mix(wood, "3c3226", (noise_(1.6) - .55) * 3); mix(wood, "6a5e4c", (noise_(.8) - .72) * 2)
-    img += (wood - img) * inside[..., None]
-    img = np.clip(img, 0, 255)
-    def stroke(cx, cy, dx, dy, width, colour, alpha=1.0):
-        length = max(2, int(math.hypot(dx, dy)))
+    def grain(img, mid, small, fine, k=1.0): img += (((fine - .5) * 32 + (small - .5) * 15 + (mid - .5) * 8) * k)[..., None]
+    def stroke(img, cx, cy, dx, dy, width, colour, alpha=1.0):
+        length = max(2, int(math.hypot(dx, dy))); c = rgb(colour)
         for k in range(length):
             px = int(cx + dx * k / length); py = int(cy + dy * k / length); w = max(1, int(width * (1 - .7 * k / length)))
-            if 0 <= px < S - w and 0 <= py < S - w:
-                img[py:py + w, px:px + w] += (rgb(colour) - img[py:py + w, px:px + w]) * alpha
-    def pick(mask, count):
-        pts = []
-        while len(pts) < count:
+            ys = np.arange(py, py + w) % S; xs = np.arange(px, px + w) % S
+            at = np.ix_(ys, xs); img[at] += (c - img[at]) * alpha
+    def scatter(img, count, colours, reach, width, alpha=.85):
+        for _ in range(count):
             px, py = rng.integers(0, S, 2)
-            if mask[py, px] > .5: pts.append((px, py))
-        return pts
-    grass = (1 - road) * (1 - inside) * (1 - path)
-    for px, py in pick(grass, 30000):                                  # blades
-        stroke(px, py, rng.normal(0, 4), -rng.uniform(4, 13), 2, ["7f8a3c", "96904a", "46542a", "a89c5c"][rng.integers(4)], .8)
-    for px, py in pick(grass * (mid < .42), 1800):                     # fallen leaves
-        stroke(px, py, rng.normal(0, 5), rng.normal(0, 5), 4, ["9a6a2c", "7c4a24", "b08a38"][rng.integers(3)], .9)
-    for px, py in pick(1 - inside, 5000):                              # grit and pebbles
-        stroke(px, py, 2, 2, rng.integers(2, 5), ["b3aa94", "6e685c", "8d8370", "2e2c28"][rng.integers(4)], .85)
-    for px, py in pick(road, 130):                                     # cracks
-        a = rng.uniform(0, 6.3)
+            stroke(img, px, py, rng.normal(0, reach), rng.normal(0, reach), width, colours[rng.integers(len(colours))], alpha)
+    def save(name, img):
+        out = bpy.data.images.new(name, S, S, alpha=True)
+        a = np.ones((S, S, 4), np.float32); a[..., :3] = np.clip(img, 0, 255) / 255
+        out.pixels.foreach_set(a[::-1].ravel())
+        out.filepath_raw = os.path.join(OUT2, "ground_" + name + ".jpg"); out.file_format = "JPEG"
+        bpy.context.scene.render.image_settings.quality = 90; out.save(); print("ground", name, flush=True)
+    mid, small, fine = noise_(1.6), noise_(.4), noise_(.07)
+
+    img = base("56602f")
+    mix(img, "77733a", (noise_(2.7) - .5) * 3); mix(img, "3d4a27", (mid - .55) * 3.2); mix(img, "7a7442", (small - .7) * 2.5)
+    mix(img, "6b5638", (noise_(1.3) - .66) * 4 + (fine - .5)); grain(img, mid, small, fine)
+    for _ in range(5200):
+        px, py = rng.integers(0, S, 2)
+        stroke(img, px, py, rng.normal(0, 7), -rng.uniform(6, 20), 3, ["6f7e36", "838040", "46542a", "92884e"][rng.integers(4)], .8)
+    scatter(img, 260, ["9a6a2c", "7c4a24", "b08a38"], 7, 6); scatter(img, 500, ["b3aa94", "6e685c"], 2, 4)
+    save("grass", img)
+
+    img = base("7a6042")
+    mix(img, "94795a", (noise_(2.0) - .5) * 3); mix(img, "5a4630", (mid - .55) * 3); grain(img, mid, small, fine, 1.2)
+    scatter(img, 1700, ["b3aa94", "6e685c", "a08a64", "3e3224"], 3, 6); scatter(img, 250, ["96904a", "6a5a34"], 9, 3)
+    save("soil", img)
+
+    img = base("4a4a48"); grain(img, mid, small, fine, 1.25); mix(img, "535049", (noise_(1.3) - .6) * 2)
+    mix(img, "3c3c3c", (noise_(.8) - .7) * 2)
+    scatter(img, 1100, ["8d8370", "2e2c28", "6e685c"], 2, 4)
+    for _ in range(34):
+        px, py = rng.integers(0, S, 2); a = rng.uniform(0, 6.3)
         for _ in range(rng.integers(4, 12)):
-            a += rng.normal(0, .7); L = rng.uniform(8, 22)
-            stroke(px, py, math.cos(a) * L, math.sin(a) * L, 2, "1e1e1c", .75); px += math.cos(a) * L; py += math.sin(a) * L
-    for px, py in pick(inside, 170):                                   # splinters and paper
-        stroke(px, py, rng.normal(0, 14), rng.normal(0, 14), rng.integers(1, 5), ["2a2016", "8f846a", "5a4028"][rng.integers(3)], .8)
-    out = bpy.data.images.new("ground", S, S, alpha=True)
-    a = np.ones((S, S, 4), np.float32); a[..., :3] = np.clip(img, 0, 255) / 255
-    out.pixels.foreach_set(a[::-1].ravel())
-    out.filepath_raw = os.path.join(OUT2, "ground.jpg"); out.file_format = "JPEG"
-    bpy.context.scene.render.image_settings.quality = 90; out.save()
-    print("ground", flush=True)
+            a += rng.normal(0, .7); L = rng.uniform(12, 34)
+            stroke(img, px, py, math.cos(a) * L, math.sin(a) * L, 3, "1e1e1c", .7); px += math.cos(a) * L; py += math.sin(a) * L
+    save("road", img)
+
+    img = base("77786f"); grain(img, mid, small, fine); mix(img, "5f615a", (noise_(1.6) - .55) * 3); mix(img, "908e83", (noise_(1.0) - .6) * 3)
+    gap = ((x % (S / 4)) < 4) | ((y % (S / 4)) < 4); img[gap] *= .72
+    scatter(img, 500, ["a39d8c", "4c4a44"], 2, 4)
+    save("concrete", img)
+
+    boards = 28; bh = S / boards
+    board = np.floor(y / bh).astype(int); shift = rng.integers(0, S, boards)[board]
+    ends = ((x + shift) % (S / 3)) < 4; plank = ((x + shift) // (S / 3)).astype(int) % 3
+    tone = rng.uniform(-17, 17, (boards, 3))[board, plank]
+    img = base("6d4f33"); img += (tone + (fine - .5) * 18 + np.sin(x * 2 * math.pi * 12 / S + small * 9) * 5)[..., None]
+    img[((y % bh) < 3) | ends] *= .55
+    mix(img, "3c3226", (noise_(1.6) - .58) * 3); mix(img, "6a5e4c", (noise_(.8) - .72) * 2)
+    scatter(img, 90, ["2a2016", "8f846a", "5a4028"], 14, 3, .7)
+    save("planks", img)
 
 # ---------------------------------------------------------------- pieces
 def piece(name, fn, size=512, ao=True):
@@ -152,6 +148,9 @@ def wall_window():
     for z in (.9, 1.38, 1.85): box((1.16, .46, .08), (0, 0, z), trim)
     glass = m("glass", "58767c", "30464e", scale=3)
     for k in range(5): box((.16, .02, R.uniform(.1, .4)), (-.42 + k * .2, 0, 1.0 + R.uniform(0, .1)), glass, rot=(0, R.uniform(-.5, .5), 0), bevel=0)
+    # Boarded up: a wall blocks sight in the rules, so it must not look open.
+    for side in (-.2, .2):
+        for k in range(5): box((1.14, .05, .185), (0, side, .97 + k * .2), trim, rot=(0, R.uniform(-.05, .05), 0), bevel=.008)
 def post():
     bricks(.5, [2.3, 2.3]); box((.62, .52, .14), (0, 0, 2.36), m("cap", "8d877b", "6e685c", scale=5))
 def door():
@@ -207,30 +206,6 @@ def crates():
             box((s + .03, .08, .08), (0, -s / 2, z), edge, g); box((s + .03, .08, .08), (0, s / 2, z), edge, g)
             box((.08, s + .03, .08), (-s / 2, 0, z), edge, g); box((.08, s + .03, .08), (s / 2, 0, z), edge, g)
         box((s * 1.3, .03, .09), (0, -s / 2 - .01, 0), edge, g, rot=(0, .78, 0))
-def car():
-    paint = m("paint", "8c3f30", "a8503a", "6a4a34", "4a3a2c", scale=1.5, bump=.3, stops=[0.0, .46, .56, .63])
-    dark = m("cdark", "1c1d1c", scale=5); glass = m("cglass", "3f5a62", "22343c", scale=2.5); steel = m("chrome", "8d9396", "6a5a4a", scale=4)
-    box((3.9, 1.75, .55), (0, 0, .62), paint, bevel=.18)
-    box((1.15, 1.65, .14), (1.3, 0, .93), paint, rot=(0, .06, 0), bevel=.06)
-    box((1.85, 1.62, .12), (-.35, 0, 1.5), paint, bevel=.06)
-    for x, tilt in ((.55, .5), (-1.28, -.35)): box((.08, 1.55, .66), (x, 0, 1.18), glass, rot=(0, -tilt, 0))
-    for y in (-.76, .76):
-        for x in (-1.2, -.35, .45): box((.09, .09, .6), (x, y, 1.2), paint, rot=(0, .25 if x > 0 else 0, 0))
-        box((1.5, .03, .42), (-.4, y, 1.18), glass)
-    for x in (-1.3, 1.3):
-        for y in (-.88, .88):
-            low = .3 if not (x > 0 and y < 0) else .16
-            cyl((x, y - .13, low), (x, y + .13, low), .36, dark, seg=18); cyl((x, y - .14, low), (x, y + .14, low), .18, steel, seg=12)
-            cyl((x, y - .12, .42), (x, y + .12, .42), .46, dark, seg=18) if False else None
-    for x in (-1.98, 1.98): box((.12, 1.8, .18), (x, 0, .48), steel, bevel=.05)
-    for y in (-.55, .55):
-        ball((1.96, y, .68), .1, m("lamp", "d8d2b0", scale=2)); box((.05, .28, .14), (-1.97, y, .68), m("tail", "8a2018", scale=2))
-def fence():
-    w = m("pale", "8a7458", "6a5640", "9c8868", scale=4, bump=.4)
-    for k in range(7):
-        h = R.uniform(.8, 1.05)
-        if k != 4: box((.17, .06, h), (-.86 + k * .29, 0, h / 2), w, rot=(0, R.uniform(-.08, .08), 0), bevel=.012)
-    for z in (.3, .68): box((2.0, .07, .09), (0, .06, z), w)
 def debris():
     for i in range(34):
         kind = R.randrange(3)
@@ -239,11 +214,6 @@ def debris():
         r = R.random() ** 1.6 * 1.0; a = R.uniform(0, 6.3)
         box(size, (math.cos(a) * r, math.sin(a) * r, .06 + (1 - r) * R.uniform(0, .3)), m("db%d" % kind, *col, scale=8),
             rot=(R.uniform(-.5, .5), R.uniform(-.5, .5), R.uniform(0, 6)))
-def lamp():
-    steel = m("pole", "3f4642", "2c322f", "6a4a34", scale=3)
-    cyl((0, 0, 0), (0, 0, .35), .17, steel); cyl((0, 0, .3), (0, 0, 3.6), .075, steel); cyl((0, 0, 3.55), (0, -.85, 3.8), .05, steel)
-    box((.3, .48, .17), (0, -1.0, 3.77), steel, bevel=.06); box((.22, .34, .05), (0, -1.0, 3.66), m("bulb", "ffe9a8", scale=2))
-
 def leaves(centre, radius, cols, count, leaf, squash=.8):
     ms = [mat("lf" + c, c, 9, .95) for c in cols]
     for k, mm in enumerate(ms):
@@ -297,8 +267,8 @@ def grass(cols, h, n, flowers=False):
     return fn
 
 PIECES = {"wall": wall_full, "wall_broken": wall_broken, "wall_low": wall_low, "wall_window": wall_window, "post": post, "door": door,
-          "table": table, "chair": chair, "bed": bed, "shelf": shelf, "barrel": barrel, "crates": crates, "car": car, "fence": fence,
-          "debris": debris, "lamp": lamp}
+          "table": table, "chair": chair, "bed": bed, "shelf": shelf, "barrel": barrel, "crates": crates,
+          "debris": debris}
 FLAT = {"tree": tree(False), "tree_autumn": tree(True), "bush": bush,
         "grass_a": grass(("6a7a30", "8c8a40"), .3, 40), "grass_b": grass(("8a7c3c", "a89a54", "5e6a2c"), .45, 28),
         "flowers": grass(("4e6a2c", "62803a"), .26, 30, True)}
@@ -307,5 +277,5 @@ if __name__ == "__main__":
     os.makedirs(OUT2, exist_ok=True)
     for name in sys.argv[1:] or ["ground", *PIECES, *FLAT]:
         if name == "ground": setup(64, 64, 8); ground()
-        elif name in PIECES: piece(name, PIECES[name], 1024 if name in ("car", "shelf", "crates", "debris") or name.startswith("wall") else 512)
+        elif name in PIECES: piece(name, PIECES[name], 1024 if name in ("shelf", "crates", "debris") or name.startswith("wall") else 512)
         else: flat(name, FLAT[name])
