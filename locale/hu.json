@@ -391,5 +391,15 @@
   "battle.probeWho": "Kattints egy látható idegenre.",
   "battle.probed": "Életerő {0}/{1}, maradék IE {2}, reflex {3}, lövés {4}, páncél {5}/{6}/{7}",
   "battle.probeNo": "A szonda ott semmit sem érzékel.",
-  "battle.noShot": "A rakéta nem talál utat, vagy nincs elég IE."
+  "battle.noShot": "A rakéta nem talál utat, vagy nincs elég IE.",
+  "title.audio": "Hang és zene",
+  "audio.effects": "Effektek {0}%",
+  "audio.music": "Zene {0}%",
+  "audio.repeat": "Zene: egy szám ismétlése",
+  "audio.order": "Zene: sorban mind",
+  "audio.previous": "Előző",
+  "audio.next": "Következő",
+  "audio.folder": "Zenemappa megnyitása",
+  "audio.rescan": "Új fájlok keresése",
+  "audio.empty": "Még nincs zene. Tedd az MP3 fájlokat ide: {0}"
 }

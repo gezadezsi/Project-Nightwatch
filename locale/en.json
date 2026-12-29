@@ -391,5 +391,15 @@
   "battle.probeWho": "Click an alien you can see.",
   "battle.probed": "Health {0}/{1}, TU left {2}, reactions {3}, firing {4}, armour {5}/{6}/{7}",
   "battle.probeNo": "The probe reads nothing there.",
-  "battle.noShot": "No way through for the missile, or not enough TU."
+  "battle.noShot": "No way through for the missile, or not enough TU.",
+  "title.audio": "Sound and music",
+  "audio.effects": "Effects {0}%",
+  "audio.music": "Music {0}%",
+  "audio.repeat": "Music: repeat one track",
+  "audio.order": "Music: play all in order",
+  "audio.previous": "Previous",
+  "audio.next": "Next",
+  "audio.folder": "Open music folder",
+  "audio.rescan": "Look for new files",
+  "audio.empty": "No music yet. Put MP3 files in {0}"
 }

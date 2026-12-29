@@ -1,74 +1,81 @@
-using System;
 using System.Collections.Generic;
 using Godot;
 
 namespace Nightwatch.Game;
 
-/// <summary>Every sound is made here from tones and noise, so the game ships no audio files.</summary>
+/// <summary>Sound effects from res://assets/sounds (made by tools/audio/sounds.py), and the volume controls.</summary>
 public static class Sound
 {
-    private const int Rate = 22050;
-    private static readonly Dictionary<string, AudioStreamWav> Made = [];
+    public const string Effects = "Effects";
+    public const string MusicBus = "Music";
+
+    private const int Voices = 12;
+    private static readonly Dictionary<string, AudioStream> Loaded = [];
     private static Node? _host;
 
-    /// <summary>Makes a place for the players that outlives scene changes, and gives every button a click.</summary>
+    /// <summary>Makes a place for the players that outlives scene changes, and gives every button its sounds.</summary>
     public static void Prepare(SceneTree tree)
     {
         if (_host is not null) return;
+        foreach (var bus in new[] { Effects, MusicBus })
+        {
+            AudioServer.AddBus();
+            AudioServer.SetBusName(AudioServer.BusCount - 1, bus);
+        }
+
+        ApplyVolumes();
         _host = new Node { Name = "Sounds" };
         tree.Root.CallDeferred(Node.MethodName.AddChild, _host);
         tree.NodeAdded += node =>
         {
-            if (node is BaseButton button) button.Pressed += () => Play("click");
+            // A node that is moved in the tree is reported again.
+            if (node is not BaseButton button || button.HasMeta("sounds")) return;
+            button.SetMeta("sounds", true);
+            button.Pressed += () => Play("click");
+            button.MouseEntered += () =>
+            {
+                if (!button.Disabled) Play("focus");
+            };
         };
+        Music.Prepare(_host);
+    }
+
+    /// <summary>Puts the settings on the audio buses.</summary>
+    public static void ApplyVolumes()
+    {
+        AudioServer.SetBusMute(0, !Settings.Sound);
+        Level(Effects, Settings.EffectsVolume);
+        Level(MusicBus, Settings.MusicVolume);
+    }
+
+    private static void Level(string bus, int percent)
+    {
+        var index = AudioServer.GetBusIndex(bus);
+        if (index < 0) return;
+        AudioServer.SetBusMute(index, percent <= 0);
+        AudioServer.SetBusVolumeDb(index, Mathf.LinearToDb(Mathf.Max(percent, 1) / 100f));
     }
 
     public static void Play(string name)
     {
-        if (!Settings.Sound || _host is null || !_host.IsInsideTree()) return;
-        if (!Made.TryGetValue(name, out var stream)) Made[name] = stream = Make(name);
-        var player = new AudioStreamPlayer { Stream = stream, VolumeDb = -8 };
+        if (!Settings.Sound || _host is null || !_host.IsInsideTree() || _host.GetChildCount() > Voices) return;
+        if (!Loaded.TryGetValue(name, out var stream)) Loaded[name] = stream = GD.Load<AudioStream>($"res://assets/sounds/{name}.wav");
+        var player = new AudioStreamPlayer { Stream = stream, Bus = Effects };
+        // Repeated footsteps and shots should not sound stamped out.
+        if (name is "step" or "rifle" or "pistol" or "hit") player.PitchScale = (float)GD.RandRange(0.92, 1.08);
         _host.AddChild(player);
         player.Finished += player.QueueFree;
         player.Play();
     }
 
-    private static AudioStreamWav Make(string name) => name switch
+    /// <summary>The sound a weapon makes when fired.</summary>
+    public static string Shot(string? weapon) => weapon switch
     {
-        "click" => Tone(0.04, 900, 900, noise: 0),
-        "step" => Tone(0.07, 110, 70, noise: 0.5),
-        "shot" => Tone(0.18, 320, 60, noise: 0.8),
-        "alien_shot" => Tone(0.28, 1400, 300, noise: 0.1),
-        "hit" => Tone(0.15, 200, 90, noise: 0.4),
-        "die" => Tone(0.5, 380, 80, noise: 0.15),
-        "blast" => Tone(0.9, 90, 30, noise: 0.85),
-        "mind" => Tone(0.8, 240, 660, noise: 0),
-        "alert" => Tone(0.5, 660, 880, noise: 0),
-        "won" => Tone(0.7, 440, 880, noise: 0),
-        "lost" => Tone(0.9, 330, 110, noise: 0),
-        _ => throw new ArgumentOutOfRangeException(nameof(name), name, "No such sound"),
+        null => "rifle",
+        _ when weapon.Contains("launcher") || weapon.Contains("rocket") => "rocket",
+        _ when weapon.Contains("laser") => "laser",
+        _ when weapon.Contains("plasma") || weapon.Contains("sunfire") => "plasma",
+        _ when weapon.Contains("pistol") => "pistol",
+        _ => "rifle",
     };
-
-    /// <summary>A tone sliding between two pitches, mixed with noise, fading out.</summary>
-    private static AudioStreamWav Tone(double seconds, double from, double to, double noise)
-    {
-        var count = (int)(seconds * Rate);
-        var data = new byte[count * 2];
-        var random = new Random(1);
-        double phase = 0, held = 0;
-        for (int i = 0; i < count; i++)
-        {
-            var t = (double)i / count;
-            phase += (from + (to - from) * t) / Rate * Math.Tau;
-            // Smoothed noise sounds less like a hiss.
-            held = held * 0.6 + (random.NextDouble() * 2 - 1) * 0.4;
-            var value = Math.Sin(phase) * (1 - noise) + held * 2 * noise;
-            var fade = Math.Min(1, i / 100.0) * (1 - t) * (1 - t);
-            var sample = (short)(Math.Clamp(value * fade, -1, 1) * 20000);
-            data[i * 2] = (byte)sample;
-            data[i * 2 + 1] = (byte)(sample >> 8);
-        }
-
-        return new AudioStreamWav { Format = AudioStreamWav.FormatEnum.Format16Bits, MixRate = Rate, Data = data };
-    }
 }

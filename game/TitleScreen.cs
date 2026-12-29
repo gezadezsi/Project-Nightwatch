@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Godot;
 using Nightwatch.Core;
@@ -12,6 +13,7 @@ public partial class TitleScreen : Control
     private VBoxContainer _column = null!;
     private Label _problem = null!;
     private string _page = "main";
+    private string? _focus;
 
     public override void _Ready()
     {
@@ -38,18 +40,31 @@ public partial class TitleScreen : Control
         version.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomRight, LayoutPresetMode.Minsize, 16);
         AddChild(version);
 
+        Music.Changed += Refresh;
         Show("main");
+    }
+
+    public override void _ExitTree() => Music.Changed -= Refresh;
+
+    // A track that ended while its list is on screen moves the mark.
+    private void Refresh()
+    {
+        if (_page == "audio") Show("audio", _focus);
     }
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape } && _page != "main") Show("main");
+        if (@event is not InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape } || _page == "main") return;
+        Nightwatch.Game.Sound.Play("back");
+        if (_page == "audio") Show("settings", "audio");
+        else Show("main");
     }
 
     /// <summary>Builds a page afresh, so that every text follows the language chosen.</summary>
     private void Show(string page, string? focus = null)
     {
         _page = page;
+        _focus = focus;
         foreach (var child in _column.GetChildren())
         {
             _column.RemoveChild(child);
@@ -66,6 +81,7 @@ public partial class TitleScreen : Control
         {
             case "quick": Quick(focus); break;
             case "settings": Options(focus); break;
+            case "audio": Audio(focus); break;
             default: Main(focus); break;
         }
     }
@@ -162,7 +178,7 @@ public partial class TitleScreen : Control
             () => Settings.Difficulty = (Settings.Difficulty + 1) % levels.Count);
         Choice("damage", _text.Text("title.damage", _text.Text(Settings.Eased ? "title.damageEased" : "title.damageOriginal")),
             () => Settings.Eased = !Settings.Eased);
-        Choice("sound", _text.Text("title.sound", OnOff(Settings.Sound)), () => Settings.Sound = !Settings.Sound);
+        Add(_text.Text("title.audio"), () => Show("audio"), focus == "audio");
         Choice("hints", _text.Text("title.hints", OnOff(Settings.Hints)), () =>
         {
             Settings.Hints = !Settings.Hints;
@@ -182,6 +198,95 @@ public partial class TitleScreen : Control
         _column.AddChild(note);
 
         Add(_text.Text("title.back"), () => Show("main", "settings"), focus is null);
+    }
+
+    private void Audio(string? focus)
+    {
+        Add(_text.Text("title.sound", _text.Text(Settings.Sound ? "title.on" : "title.off")), () =>
+        {
+            Settings.Sound = !Settings.Sound;
+            Nightwatch.Game.Sound.ApplyVolumes();
+            Show("audio", "sound");
+        }, focus is null or "sound");
+
+        Volume("audio.effects", Settings.EffectsVolume, value => Settings.EffectsVolume = value, preview: true);
+        Volume("audio.music", Settings.MusicVolume, value => Settings.MusicVolume = value, preview: false);
+
+        Add(_text.Text(Settings.MusicMode == MusicMode.RepeatOne ? "audio.repeat" : "audio.order"), () =>
+        {
+            Settings.MusicMode = Settings.MusicMode == MusicMode.RepeatOne ? MusicMode.InOrder : MusicMode.RepeatOne;
+            Show("audio", "mode");
+        }, focus == "mode");
+
+        var steps = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+        _column.AddChild(steps);
+        foreach (var (key, by) in new[] { ("audio.previous", -1), ("audio.next", 1) })
+        {
+            var button = new Button { Text = _text.Text(key), CustomMinimumSize = new Vector2(168, 36), Disabled = Music.Tracks.Count < 2 };
+            button.Pressed += () => Music.Step(by);
+            steps.AddChild(button);
+        }
+
+        // The tracks, with the one playing marked. A press plays and keeps it.
+        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(340, 150), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        _column.AddChild(scroll);
+        var list = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        scroll.AddChild(list);
+        foreach (var track in Music.Tracks)
+        {
+            var button = new Button
+            {
+                Text = (track == Music.Current ? "> " : "") + Path.GetFileNameWithoutExtension(track),
+                ToggleMode = true,
+                ButtonPressed = track == Music.Current,
+                Alignment = HorizontalAlignment.Left,
+                ClipText = true,
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            };
+            button.Pressed += () => Music.Select(track);
+            list.AddChild(button);
+        }
+
+        if (Music.Tracks.Count == 0) list.AddChild(Note(_text.Text("audio.empty", Music.Folder)));
+
+        Add(_text.Text("audio.folder"), () => OS.ShellOpen(Music.Folder));
+        Add(_text.Text("audio.rescan"), () =>
+        {
+            Music.Rescan();
+            Show("audio", "rescan");
+        }, focus == "rescan");
+        Add(_text.Text("title.back"), () => Show("settings", "audio"));
+    }
+
+    private void Volume(string key, int current, System.Action<int> store, bool preview)
+    {
+        var row = new HBoxContainer { CustomMinimumSize = new Vector2(340, 0), SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+        var label = new Label { Text = _text.Text(key, current), CustomMinimumSize = new Vector2(150, 0) };
+        var slider = new HSlider { MinValue = 0, MaxValue = 100, Step = 10, Value = current, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        slider.ValueChanged += value =>
+        {
+            store((int)value);
+            label.Text = _text.Text(key, (int)value);
+            Nightwatch.Game.Sound.ApplyVolumes();
+            if (preview) Nightwatch.Game.Sound.Play("tick");
+        };
+        row.AddChild(label);
+        row.AddChild(slider);
+        _column.AddChild(row);
+    }
+
+    private static Label Note(string text)
+    {
+        var note = new Label
+        {
+            Text = text,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            AutowrapMode = TextServer.AutowrapMode.Arbitrary,
+            CustomMinimumSize = new Vector2(320, 0),
+        };
+        note.AddThemeFontSizeOverride("font_size", 13);
+        note.AddThemeColorOverride("font_color", Style.Dim);
+        return note;
     }
 
     private void Open(bool campaign)

@@ -460,6 +460,7 @@ public partial class BattleScene : Node3D
         if (events.Count == 0)
         {
             _costLabel.Text = _text.Text("battle.noThrow");
+            Sound.Play("denied");
             return;
         }
 
@@ -675,6 +676,7 @@ public partial class BattleScene : Node3D
     private void EndTurn()
     {
         if (_busy) return;
+        Sound.Play("end_turn");
         var events = _battle.EndTurn();
         // Saved by itself at the start of each of the player's turns.
         if (_battle.Winner is null) Saves.Write(_battle);
@@ -826,7 +828,9 @@ public partial class BattleScene : Node3D
                     {
                         view.Show(moved.Facing, false);
                         if (first && !hidden) view.BeginMove();
-                        if (!hidden) Sound.Play("step");
+                        if (hidden) return;
+                        Sound.Play(view.Unit.Flies ? "hover" : view.Unit.Machine ? "engine" : "step");
+                        if (_view.IsDoor(to)) Sound.Play("door");
                     }));
                     tween.TweenProperty(view, "position", to, hidden ? 0.01 : from.DistanceTo(to) / view.Speed);
                     tween.TweenCallback(Callable.From(() =>
@@ -850,6 +854,7 @@ public partial class BattleScene : Node3D
                     {
                         thrower.LookTo(MapView.ToWorld(thrown.To));
                         thrower.Throw();
+                        Sound.Play("throw");
                     }));
                     // The hand lets go at the top of the swing.
                     tween.TweenInterval(0.5);
@@ -1031,7 +1036,7 @@ public partial class BattleScene : Node3D
         AddChild(tracer);
         tracer.LookAtFromPosition((from + to) / 2, to, Vector3.Up);
         GetTree().CreateTimer(0.09).Timeout += tracer.QueueFree;
-        Sound.Play(shot.Unit.Faction == Faction.Alien ? "alien_shot" : "shot");
+        Sound.Play(Sound.Shot(InHand(shot.Unit)));
         Flash(from, material.AlbedoColor, 0.08f);
         // Sparks where the shot ends, whether it met flesh or a wall.
         Flash(to, new Color("ffb347"), 0.1f);
@@ -1172,6 +1177,7 @@ public partial class BattleScene : Node3D
     private void Reload()
     {
         if (_busy || _selected is null || !_battle.Reload(_selected)) return;
+        Sound.Play("reload");
         Select(_selected);
     }
 
@@ -1179,6 +1185,7 @@ public partial class BattleScene : Node3D
     {
         if (_busy || _selected is null) return;
         var events = _battle.Kneel(_selected);
+        Sound.Play("kneel");
         ViewOf(_selected).Show(_selected.Facing, _selected.Kneeling);
         Select(_selected);
         Refresh();

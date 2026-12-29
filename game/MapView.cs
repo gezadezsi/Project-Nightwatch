@@ -80,6 +80,10 @@ public partial class MapView : Node3D
             _levels[i].Visible = i <= level;
     }
 
+    /// <summary>Whether a doorway stands where a figure is heading.</summary>
+    public bool IsDoor(Vector3 at) =>
+        _ids.GetValueOrDefault(new Position(Mathf.RoundToInt(at.X / TileSize), Mathf.RoundToInt(at.Z / TileSize), Mathf.RoundToInt(at.Y / LevelHeight))) == "door";
+
     /// <summary>Redraws a tile that has changed.</summary>
     public void Replace(Position p, string id)
     {
