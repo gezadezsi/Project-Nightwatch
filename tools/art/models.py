@@ -191,9 +191,7 @@ def civilian(shirt, trousers, hair, long_hair=False):
         out.append((capsules("pelvis", [(J["hpL"], J["hpR"], .12, .12), (hip, hip, .14, .14)], tm, .02), "hips"))
         limbs(out, J, sm, tm, M["skin"], shoe, (.078, .058, .04), (.105, .075, .055))
         out.append((cyl(ch + V(0, 0, .12), hd - V(0, 0, .06), .052, M["skin"]), "head"))
-        out.append((capsules("face", [(hd + V(0, 0, .01), hd + V(0, -.012, -.04), .11, .082)], M["skin"], .008), "head"))
-        out.append((ball(hd + V(0, -.108, -.015), .02, M["skin"], scale=(.8, 1.2, 1.1)), "head"))
-        for x in (-.038, .038): out.append((ball(hd + V(x, -.1, .016), .012, M["hair"], scale=(1.3, .6, .9)), "head"))
+        for o in face(dict(M, hair=hm), hd): out.append((o, "head"))
         out.append((ball(hd + V(0, .022, .045), .118, hm, scale=(1.02, 1.05, .9), sub=4), "head"))
         if long_hair: out.append((capsules("mane", [(hd + V(0, .07, .02), hd + V(0, .09, -.17), .085, .06)], hm, .012), "head"))
         out.append((cyl(hip + V(0, 0, .03), hip + V(0, 0, .07), .15, mat("belt", "2c2018", 9)), "hips"))
@@ -213,6 +211,17 @@ def wisp(M, J):
     out.append((cyl(ch + V(0, 0, .1), hd - V(0, 0, .06), .033, skin), "head"))
     out.append((capsules("skull", [(hd + V(0, .03, .085), hd + V(0, -.02, -.055), .185, .05)], skin, .012), "head"))
     for x in (-1, 1): out.append((ball(hd + V(x * .075, -.155, .035), .055, eye, scale=(1.15, .55, .72), rot=(0, x * .35, 0)), "head"))
+    dark = mat("wmouth", "26302c", 6, .6)
+    for x in (-1, 1):
+        out.append((ball(hd + V(x * .014, -.172, -.02), .007, dark, scale=(.7, .6, 1.5)), "head"))
+        out.append((ball(hd + V(x * .095, -.178, .055), .009, mat("glint", "e8f4ff", 3, .1)), "head"))
+    out.append((box((.05, .014, .007), hd + V(0, -.115, -.078), dark, bevel=.002), "head"))
+    seam = mat("wseam", "7d6aa8", 6, .35, 0, .5)
+    out.append((capsules("seam", [(hip + V(0, -.094, .06), mid + V(0, -.082, 0), .008, .008), (mid + V(0, -.082, 0), ch + V(0, -.13, 0), .008, .008)], seam, .005), "spine"))
+    for s, x in (("L", 1), ("R", -1)):
+        ha, el = J["ha" + s], J["el" + s]; along = (ha - el).normalized()
+        for k in (-1, 0, 1):
+            out.append((capsules("finger", [(ha + along * .035, ha + along * (.13 - abs(k) * .015) + V(k * .032, 0, 0), .011, .006)], skin, .004), "fore" + s))
     out.append((cyl(hip + V(0, 0, .03), hip + V(0, 0, .065), .097, mat("wbelt", "c7a54a", 5, .35, 0, .8)), "hips"))
     return out
 
@@ -237,6 +246,17 @@ def carapace(M, J):
         out.append((ball(J["el" + s].lerp(J["ha" + s], .55), .095, plate, scale=(1, 1, 1.2)), "fore" + s))
         out.append((ball(J["kn" + s] + V(0, -.07, 0), .085, plate), "shin" + s))
     out.append((capsules("skull", [(head, head + V(0, -.06, -.03), .12, .095)], plate, .012), "head"))
+    edge = mat("cedge", "a8583a", 6, .35, .2, .4)
+    claw = mat("claw", "d9c9a3", 8, .45, .2)
+    for x in (-1, 1): out.append((box((.085, .04, .028), head + V(x * .055, -.14, .04), edge, rot=(0, x * .3, 0), bevel=.008), "head"))
+    for k in range(3): out.append((ball(head + V(0, -.02 - .045 * k, .115 - .012 * k), .026, edge, scale=(.9, 1.3, .8)), "head"))
+    for k in range(4): out.append((ball(ch + V(0, -.272 + .012 * k, .07 - .07 * k), .03, edge, scale=(2.4, .5, .5)), "spine"))
+    for s, x in (("L", 1), ("R", -1)):
+        ha, el = J["ha" + s], J["el" + s]; along = (ha - el).normalized()
+        for k in (-1, 0, 1):
+            out.append((cyl(ha + along * .05 + V(k * .045, 0, 0), ha + along * .16 + V(k * .06, -.02, 0), .02, claw, r2=.002, seg=8), "fore" + s))
+        for k in range(3):
+            out.append((cyl(J["ft" + s] + V((k - 1) * .045, -.17, 0), J["ft" + s] + V((k - 1) * .06, -.26, -.03), .018, claw, r2=.002, seg=8), "foot" + s))
     for x in (-.05, .05): out.append((ball(head + V(x, -.155, .0), .022, eye), "head"))
     for x in (-1, 1): out.append((cyl(head + V(x * .06, -.1, -.07), head + V(x * .02, -.19, -.13), .022, hide, r2=.004), "head"))
     return out
@@ -279,14 +299,14 @@ def carapace_leader(M, J):
     out.append((ball(ch + V(0, -.27, -.02), .09, silver, scale=(1, .4, 1.2)), "spine"))
     return out
 
-def export(name, parts, rest, anims, bones, size=512):
+def export(name, parts, rest, anims, bones, size=1024):
     """Bakes the parts into one skinned mesh, poses the rig for every clip and writes the file."""
     import rig as R
     R.BONES = bones
     baked_mesh([o for o, _ in parts])
     for o, _ in parts:
         if len(o.data.polygons) > 500:
-            md = o.modifiers.new("d", "DECIMATE"); md.ratio = .16
+            md = o.modifiers.new("d", "DECIMATE"); md.ratio = .24
     baked_mesh([o for o, _ in parts])
     for o, rule in parts: weigh(o, rule)
     select([o for o, _ in parts]); bpy.ops.object.join()
@@ -416,40 +436,59 @@ def gun(name, boxes, rods, mats):
 def weapons():
     alloy = dict(alloy=lambda: mat("alloy", "4b4470", 9, .25, 0, .8), glow=lambda: mat("pglow", "58ff6a", 3, .3))
     white = dict(shell=lambda: mat("shell", "9aa0a8", 9, .35, 0, .5), lens=lambda: mat("llens", "ff4438", 3, .2))
-    gun("rifle", [((.05, .2, .1), -.01, -.035, "wood"), ((.052, .09, .14), -.11, -.045, "wood"), ((.06, .34, .09), .30, 0, "gun"),
-                  ((.065, .24, .07), .58, 0, "wood"), ((.045, .08, .19), .37, -.12, "gun"), ((.04, .06, .12), .2, -.08, "wood"),
-                  ((.015, .03, .06), .95, .05, "gun"), ((.02, .12, .03), .2, .065, "gun"), ((.012, .07, .012), .28, -.065, "gun")],
-        [(.68, 1.06, .01, .017, "gun"), (1.02, 1.10, .01, .026, "gun"), (.62, .92, .045, .012, "gun")], {})
-    gun("pistol", [((.045, .24, .055), .32, .035, "gun"), ((.04, .2, .035), .31, -.008, "steel"), ((.042, .065, .14), .24, -.07, "wood"),
-                   ((.044, .075, .018), .238, -.145, "gun"), ((.012, .07, .012), .31, -.055, "steel"), ((.012, .012, .035), .345, -.035, "steel"),
-                   ((.012, .025, .022), .42, .07, "gun"), ((.022, .02, .022), .215, .07, "gun")],
-        [(.42, .48, .035, .015, "steel")], dict(steel=lambda: mat("gsteel", "6c7276", 9, .3, 0, .8)))
+    steel = lambda: mat("gsteel", "6c7276", 9, .3, 0, .8)
+    black = lambda: mat("gblack", "16181a", 9, .5, 0, .3)
+    gun("rifle", [((.05, .2, .1), -.01, -.035, "wood"), ((.052, .09, .14), -.11, -.045, "wood"), ((.056, .018, .15), -.163, -.045, "black"),
+                  ((.04, .12, .045), .11, -.01, "wood"), ((.062, .34, .085), .30, 0, "gun"), ((.066, .2, .022), .27, .048, "steel"),
+                  ((.068, .09, .03), .33, .012, "black"), ((.02, .025, .025), .38, .02, "steel"),
+                  ((.066, .24, .065), .58, 0, "wood"), ((.07, .02, .075), .47, 0, "steel"), ((.07, .02, .07), .70, 0, "steel"),
+                  ((.044, .085, .09), .385, -.08, "gun"), ((.044, .085, .07), .40, -.145, "gun"), ((.044, .085, .05), .425, -.19, "gun"),
+                  ((.04, .055, .11), .21, -.085, "wood"), ((.012, .1, .01), .29, -.1, "gun"), ((.012, .01, .05), .335, -.075, "gun"), ((.01, .014, .035), .27, -.06, "steel"),
+                  ((.014, .02, .07), .95, .045, "gun"), ((.032, .02, .016), .95, .082, "gun"), ((.02, .1, .028), .2, .07, "gun"), ((.008, .02, .022), .16, .095, "steel")],
+        [(.68, 1.06, .01, .016, "gun"), (1.02, 1.12, .01, .025, "black"), (1.045, 1.06, .01, .029, "steel"), (1.08, 1.095, .01, .029, "steel"), (.62, .93, .045, .012, "steel")],
+        dict(steel=steel, black=black))
+    gun("pistol", [((.046, .24, .055), .32, .035, "gun"), ((.042, .2, .03), .31, -.008, "steel"), ((.042, .062, .13), .24, -.07, "wood"),
+                   ((.048, .045, .085), .24, -.075, "black"), ((.044, .075, .018), .238, -.142, "steel"),
+                   ((.012, .085, .01), .31, -.064, "steel"), ((.012, .01, .042), .352, -.042, "steel"), ((.008, .012, .03), .3, -.036, "black"),
+                   ((.012, .022, .02), .425, .072, "black"), ((.03, .018, .02), .215, .072, "black"), ((.048, .05, .022), .36, .045, "black"),
+                   *[((.049, .006, .044), .205 + .013 * k, .038, "black") for k in range(4)]],
+        [(.42, .475, .035, .016, "steel"), (.47, .48, .035, .01, "black")], dict(steel=steel, black=black))
     gun("plasma_pistol", [((.085, .24, .09), .32, .02, "alloy"), ((.05, .07, .15), .23, -.08, "alloy"), ((.1, .07, .035), .34, .085, "glow"),
-                          ((.02, .2, .04), .34, .095, "alloy"), ((.11, .05, .11), .44, .015, "trim"), ((.035, .14, .04), .42, -.05, "trim")],
-        [(.44, .66, .02, .034, "alloy"), (.5, .53, .02, .052, "glow"), (.57, .60, .02, .046, "glow"), (.64, .69, .02, .05, "trim"), (.685, .70, .02, .03, "glow")],
+                          ((.02, .2, .04), .34, .095, "alloy"), ((.11, .05, .11), .44, .015, "trim"), ((.035, .14, .04), .42, -.05, "trim"),
+                          ((.018, .08, .07), .2, .075, "trim"), ((.012, .1, .012), .3, -.085, "trim"),
+                          *[((.092, .012, .06), .25 + .03 * k, .02, "trim") for k in range(3)],
+                          *[((.014, .05, .05), .62, .02 + z, "trim") for z in (-.055, .055)]],
+        [(.44, .66, .02, .034, "alloy"), (.5, .53, .02, .052, "glow"), (.57, .60, .02, .046, "glow"), (.64, .69, .02, .05, "trim"), (.685, .70, .02, .03, "glow"),
+         (.16, .2, .02, .03, "glow"), (.4, .62, .075, .01, "trim")],
         dict(trim=lambda: mat("atrim", "8f8ac0", 9, .2, 0, .9), **alloy))
     gun("laser_pistol", [((.06, .24, .075), .32, .03, "shell"), ((.045, .2, .03), .31, -.02, "gun"), ((.042, .065, .14), .24, -.075, "gun"),
-                         ((.064, .1, .018), .31, .075, "lens"), ((.012, .07, .012), .31, -.065, "gun")],
-        [(.44, .54, .03, .02, "gun"), (.47, .49, .03, .03, "shell"), (.53, .57, .03, .026, "lens"), (.17, .2, .03, .03, "gun")], white)
+                         ((.064, .1, .018), .31, .075, "lens"), ((.012, .085, .01), .31, -.072, "gun"), ((.012, .01, .042), .352, -.05, "gun"),
+                         ((.05, .05, .02), .238, -.142, "shell"), ((.01, .025, .025), .43, .08, "gun"), ((.066, .016, .06), .22, .03, "gun"),
+                         *[((.063, .008, .04), .37 + .018 * k, .025, "gun") for k in range(3)]],
+        [(.44, .54, .03, .02, "gun"), (.47, .49, .03, .03, "shell"), (.505, .515, .03, .028, "shell"), (.53, .57, .03, .026, "lens"), (.17, .2, .03, .03, "gun")], white)
     gun("laser_rifle", [((.06, .2, .12), -.01, -.03, "shell"), ((.052, .06, .16), -.12, -.035, "gun"), ((.08, .44, .11), .36, .0, "shell"),
                         ((.05, .1, .12), .37, -.11, "gun"), ((.042, .06, .12), .21, -.09, "gun"), ((.085, .14, .025), .36, .068, "lens"),
-                        ((.03, .2, .03), .36, .1, "gun"), ((.07, .16, .05), .66, -.035, "gun")],
-        [(.55, 1.02, .02, .028, "gun"), (.66, .70, .02, .046, "lens"), (.78, .82, .02, .046, "lens"), (.90, .94, .02, .046, "lens"), (1.0, 1.07, .02, .038, "shell")], white)
+                        ((.03, .2, .03), .36, .115, "gun"), ((.05, .03, .05), .28, .12, "gun"), ((.05, .03, .05), .44, .12, "gun"),
+                        ((.07, .16, .05), .66, -.035, "gun"), ((.012, .1, .01), .29, -.105, "gun"), ((.012, .01, .05), .335, -.08, "gun"),
+                        ((.03, .12, .04), .11, -.02, "gun"), ((.056, .08, .02), .37, -.175, "lens"),
+                        *[((.086, .012, .07), .44 + .03 * k, -.005, "gun") for k in range(4)]],
+        [(.55, 1.02, .02, .028, "gun"), (.66, .70, .02, .046, "lens"), (.78, .82, .02, .046, "lens"), (.90, .94, .02, .046, "lens"), (1.0, 1.07, .02, .038, "shell"),
+         (1.068, 1.09, .02, .022, "lens"), (.58, 1.0, -.02, .01, "gun")], white)
     for name, (boxes, rods, mats) in GEAR.items(): gun(name, boxes, rods, mats)
 
 def colour(**named): return {k: (lambda k=k, c=c: mat("g_" + k, c, 9, .45, 0, .3)) for k, c in named.items()}
 
 # Everything else a soldier can carry, laid out the same way so it sits in the hand.
 GEAR = {
-    "rifle_clip": ([((.05, .1, .2), .26, 0, "steel"), ((.055, .12, .03), .26, .11, "brass")], [], colour(steel="33383a", brass="b9923f")),
-    "pistol_clip": ([((.04, .065, .15), .26, 0, "steel"), ((.045, .08, .025), .26, .085, "brass")], [], colour(steel="33383a", brass="b9923f")),
-    "plasma_pistol_clip": ([((.09, .12, .16), .26, 0, "alloyc"), ((.1, .05, .1), .26, 0, "glowc")], [], colour(alloyc="4b4470", glowc="58ff6a")),
-    "grenade": ([((.03, .03, .09), .31, .06, "steel")], [(.2, .32, 0, .06, "drab"), (.18, .2, 0, .04, "steel"), (.32, .36, 0, .03, "steel")], colour(drab="4d5a30", steel="6b6f70")),
-    "alien_grenade": ([], [(.21, .31, 0, .065, "alloyc"), (.245, .275, 0, .075, "glowc"), (.19, .21, 0, .035, "glowc"), (.31, .33, 0, .035, "glowc")], colour(alloyc="4b4470", glowc="ff5cd0")),
-    "smoke_grenade": ([((.03, .03, .08), .36, .05, "steel")], [(.19, .36, 0, .048, "pale"), (.25, .29, 0, .052, "band"), (.36, .39, 0, .025, "steel")], colour(pale="9aa29a", band="d8d8c8", steel="55595a")),
-    "flare": ([], [(.14, .4, 0, .03, "red"), (.4, .45, 0, .034, "cap"), (.12, .14, 0, .034, "cap")], colour(red="c0392b", cap="d8b13a")),
-    "medikit": ([((.12, .28, .2), .28, 0, "white"), ((.125, .11, .04), .28, 0, "cross"), ((.125, .04, .11), .28, 0, "cross"), ((.05, .1, .03), .28, .12, "dark")], [], colour(white="e4e1d4", cross="c0392b", dark="3a3c3c")),
-    "stun_rod": ([((.05, .08, .05), .44, 0, "yellow")], [(.12, .34, 0, .028, "grip"), (.34, .82, 0, .016, "steel"), (.82, .9, 0, .032, "spark"), (.93, .95, 0, .022, "spark")], colour(grip="26282a", steel="8d9396", spark="6fd8ff", yellow="d9a71e")),
+    "rifle_clip": ([((.05, .1, .2), .26, 0, "steel"), ((.055, .12, .03), .26, .11, "brass"), ((.052, .008, .17), .235, 0, "rib"), ((.052, .008, .17), .285, 0, "rib"), ((.02, .05, .025), .265, .13, "tip")], [], colour(steel="33383a", brass="b9923f", rib="1d2022", tip="c07a3a")),
+    "pistol_clip": ([((.04, .065, .15), .26, 0, "steel"), ((.045, .08, .025), .26, .085, "brass"), ((.045, .072, .015), .26, -.08, "rib"), ((.02, .035, .022), .265, .105, "tip")], [], colour(steel="33383a", brass="b9923f", rib="1d2022", tip="c07a3a")),
+    "plasma_pistol_clip": ([((.09, .12, .16), .26, 0, "alloyc"), ((.1, .05, .1), .26, 0, "glowc"), ((.094, .02, .18), .2, 0, "trimc"), ((.094, .02, .18), .32, 0, "trimc")], [], colour(alloyc="4b4470", glowc="58ff6a", trimc="8f8ac0")),
+    "grenade": ([((.03, .03, .09), .31, .06, "steel"), ((.014, .1, .016), .25, .105, "steel"), ((.012, .02, .06), .3, .085, "steel"), ((.125, .012, .012), .26, .055, "rib"), ((.012, .012, .125), .26, 0, "rib")], [(.2, .32, 0, .06, "drab"), (.18, .2, 0, .04, "steel"), (.32, .36, 0, .03, "steel")], colour(drab="4d5a30", steel="6b6f70", rib="2f3820")),
+    "alien_grenade": ([], [(.21, .31, 0, .065, "alloyc"), (.245, .275, 0, .075, "glowc"), (.19, .21, 0, .035, "glowc"), (.31, .33, 0, .035, "glowc"), (.225, .235, 0, .08, "edgec"), (.285, .295, 0, .08, "edgec")], colour(alloyc="4b4470", glowc="ff5cd0", edgec="8f8ac0")),
+    "smoke_grenade": ([((.03, .03, .08), .36, .05, "steel"), ((.014, .11, .016), .3, .085, "steel")], [(.19, .36, 0, .048, "pale"), (.25, .29, 0, .052, "band"), (.36, .39, 0, .025, "steel"), (.215, .225, 0, .052, "steel"), (.335, .345, 0, .052, "steel")], colour(pale="9aa29a", band="d8d8c8", steel="55595a")),
+    "flare": ([((.012, .1, .012), .27, .032, "cap")], [(.14, .4, 0, .03, "red"), (.4, .45, 0, .034, "cap"), (.12, .14, 0, .034, "cap"), (.19, .2, 0, .032, "cap"), (.45, .47, 0, .018, "cap")], colour(red="c0392b", cap="d8b13a")),
+    "medikit": ([((.12, .28, .2), .28, 0, "white"), ((.125, .11, .04), .28, 0, "cross"), ((.125, .04, .11), .28, 0, "cross"), ((.05, .1, .03), .28, .12, "dark"), ((.135, .03, .045), .19, .09, "dark"), ((.135, .03, .045), .37, .09, "dark"), ((.03, .025, .06), .22, .12, "dark"), ((.03, .025, .06), .34, .12, "dark")], [], colour(white="e4e1d4", cross="c0392b", dark="3a3c3c")),
+    "stun_rod": ([((.05, .08, .05), .44, 0, "yellow"), ((.015, .04, .02), .3, .035, "yellow"), ((.008, .05, .05), .86, 0, "spark")], [(.12, .34, 0, .028, "grip"), (.34, .82, 0, .016, "steel"), (.82, .9, 0, .032, "spark"), (.93, .95, 0, .022, "spark"), (.14, .16, 0, .032, "steel"), (.19, .2, 0, .031, "steel"), (.23, .24, 0, .031, "steel"), (.6, .62, 0, .024, "yellow")], colour(grip="26282a", steel="8d9396", spark="6fd8ff", yellow="d9a71e")),
     "alien_alloys": ([((.2, .26, .05), .26, -.04, "alloyc"), ((.18, .2, .045), .29, .01, "edge"), ((.12, .14, .04), .23, .055, "alloyc")], [], colour(alloyc="5d5a86", edge="8f8ac0")),
 }
 

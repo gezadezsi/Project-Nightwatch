@@ -47,7 +47,7 @@ def load(name, place=Matrix()):
 # ---------------------------------------------------------------- items
 def icons():
     for name in ["rifle", "pistol", "plasma_pistol", "laser_pistol", "laser_rifle", *GEAR]:
-        studio(256, 128, 24)
+        studio(320, 160, 32)
         objs = load(name)
         pts = [o.matrix_world @ V(*c) for o in objs for c in o.bound_box]
         lo = V(*[min(p[i] for p in pts) for i in range(3)]); hi = V(*[max(p[i] for p in pts) for i in range(3)])
@@ -56,7 +56,7 @@ def icons():
         light(35, 55, 4); light(20, 130, 1.6, "a8c4ff")
         shoot("item_" + name)
     # Personal armour is shown as the suit's chest and helmet.
-    M = studio(256, 128, 24); J = humanoid_clips(("none",))[0]
+    M = studio(320, 160, 32); J = humanoid_clips(("none",))[0]
     armoured(M, stand("none"))
     view((0, 0, 1.45), 6, 15, scale=1.3); light(); light(20, 130, 1.6, "a8c4ff")
     shoot("item_personal_armour")
@@ -67,7 +67,7 @@ def portraits():
                "carapace": carapace, "carapace_leader": carapace_leader,
                "civilian_a": civilian("8c9aa8", "4a4236", "3a2a1a"), "civilian_b": civilian("a8574a", "3c4658", "8a6a34", True)}
     for name, make in figures.items():
-        M = studio(192, 192, 32)
+        M = studio(256, 256, 48)
         make(M, stand("none"))
         if name.startswith("carapace"): view((0, -.05, 1.5), 2, 22, scale=1.15)
         elif name.startswith("wisp"): view((0, -.05, 1.6), 4, 22, scale=.84 if "_" in name else .72)
@@ -75,7 +75,7 @@ def portraits():
         else: view((0, -.05, 1.56), -7, 22, scale=.66)
         light(32, 20, 3.4); light(25, 140, 2.4, "7fb0ff")
         shoot("face_" + name)
-    studio(192, 192, 32)
+    studio(256, 256, 48)
     rest, _ = skitter_clips(); skitter_parts(bug())
     view((0, -.3, .55), 18, 28, scale=1.3); light(32, 20, 3.4); light(25, 140, 2.4, "7fb0ff")
     shoot("face_skitter")
