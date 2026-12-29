@@ -11,3 +11,6 @@ Every third-party dependency and asset, with its source and licence.
 | actions/checkout, actions/setup-dotnet | https://github.com/actions | MIT |
 | actions/upload-artifact | https://github.com/actions/upload-artifact | MIT |
 | Godot export templates 4.8 | https://github.com/godotengine/godot-builds | MIT |
+| Kenney Brick Kit (models in `game/assets/kenney/`, copied from https://github.com/shorepine/kenney) | https://kenney.nl/assets/brick-kit | CC0 1.0 |
+| Kenney Blocky Characters (models in `game/assets/kenney/`, copied from https://github.com/shorepine/kenney) | https://kenney.nl/assets/blocky-characters | CC0 1.0 |
+| Kenney Blaster Kit (models in `game/assets/kenney/`, copied from https://github.com/shorepine/kenney) | https://kenney.nl/assets/blaster-kit | CC0 1.0 |

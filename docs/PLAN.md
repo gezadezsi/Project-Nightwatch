@@ -69,7 +69,7 @@ Use Godot 4.8 with C#. It is free, open source, and builds for Windows, Linux an
 | Unity | Large asset store, mature | Heavier setup, licence terms to track |
 | Unreal | Best visuals | Large, binary assets, hard to review |
 
-- **Art:** stylised low-poly, made of modular tiles. Use free CC0 packs first.
+- **Art:** toy-brick look: brick-built maps and blocky figures. Use free CC0 packs first.
 - **Target hardware:** a mid-range PC at 1080p and 60 fps.
 - **macOS:** builds may need a Mac for testing and will show an unsigned-app warning.
 
@@ -139,7 +139,7 @@ Decisions before M0, each with a suggested default:
 - [ ] Name: decided, Project Nightwatch.
 - [ ] Setting: decided, 1990s.
 - [ ] Faithfulness: decided, original harsh rules by default, with an option to ease them.
-- [ ] Art style: decided, low-poly with a cartoon look of our own.
+- [ ] Art style: decided, a toy-brick look (changed from low-poly cartoon on 2026-12-29).
 - [ ] Interface language: decided, multilingual, starting with English and Hungarian, all text in translation files.
 
 An alternative if you only want to play the original sooner: [OpenXcom](https://openxcom.org) is an open-source engine that runs it using your own copy of the game files, without the rotatable 3D view.
