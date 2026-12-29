@@ -23,7 +23,7 @@ MATS = []          # (material, emission node, colour socket, mask socket)
 def hexc(s): return [int(s[i:i + 2], 16) / 255 for i in (0, 2, 4)]
 def linear(c): return [v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in c]
 
-def toon(name, dark, mid, lit, haze=1.0, flat=False):
+def toon(name, dark, mid, lit, haze=1.0, flat=False, sun=None):
     """Three flat tones picked by which way a face looks, fading into the dusk with distance."""
     m = bpy.data.materials.new(name); m.use_nodes = True
     nt = m.node_tree; nt.nodes.clear()
@@ -41,6 +41,9 @@ def toon(name, dark, mid, lit, haze=1.0, flat=False):
     # Lit from the gap in the middle: faces turned inwards and upwards catch the sun.
     inward = math_("MULTIPLY", nor.outputs["X"], math_("MULTIPLY", math_("SIGN", pos.outputs["X"]), -1))
     light = math_("MAXIMUM", inward, math_("MULTIPLY", nor.outputs["Z"], .9))
+    if sun:
+        v = Vector(sun).normalized()
+        light = math_("ADD", math_("ADD", math_("MULTIPLY", nor.outputs["X"], v.x), math_("MULTIPLY", nor.outputs["Y"], v.y)), math_("MULTIPLY", nor.outputs["Z"], v.z))
     ramp = N("ShaderNodeValToRGB"); ramp.color_ramp.interpolation = "CONSTANT"
     el = ramp.color_ramp.elements
     el[0].position = 0; el[0].color = linear(hexc(dark)) + [1]
@@ -224,10 +227,17 @@ for _ in range(46):
     w = rng.uniform(5, 14)
     box(x, y, 0, w, w, h * .6, rock, taper=.75); box(x + w * .1, y, h * .6, w * .5, w * .5, h * .4, rock, taper=.5)
 
-# A downed starfighter: long nose dug into the sand, engines in the air. Its own +X is forwards.
-plate_ = toon("plate", "4c3044", "96707a", "ffd2a0", haze=.3)
-trim = toon("trim", "5a1420", "a82a24", "ee5a30", haze=.5)
-dark = toon("dark", "1e0c18", "3a1a2a", "6a3040", haze=.5)
+# A heavy armoured freighter, broken in the fall. Its own +X is forwards.
+SUN = (-.25, -.55, .8)
+plate_ = toon("plate", "342a3e", "6a6272", "bcaaa6", haze=.2, sun=SUN)
+pale = toon("pale", "463a4c", "857a86", "e2c4ae", haze=.2, sun=SUN)
+gun = toon("gun", "1a1220", "2e2434", "5c4856", haze=.2, sun=SUN)
+trim = toon("trim", "521620", "952a24", "dc5630", haze=.25, sun=SUN)
+hazard = toon("hazard", "a85a14", "e08a1c", "ffc040", haze=.25, sun=SUN)
+char = toon("char", "150a12", "1c0e16", "28141c", haze=.15, flat=True)
+glass = toon("glass", "1c5a70", "2e8ea0", "8ee8e0", haze=.15, sun=SUN)
+fire = toon("fire", "ff7a18", "ff7a18", "ff7a18", haze=0, flat=True)
+flame = toon("flame", "ffd24a", "ffd24a", "ffd24a", haze=0, flat=True)
 
 def solid(sections, m):
     """Skins a row of cross-sections, each a list of the same number of points."""
@@ -238,62 +248,155 @@ def solid(sections, m):
     bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(ob.data); bm.free()
     return ob
 
-def hexagon(x, w, h, z=0.0):
-    return [(x, -w, z), (x, -w * .55, z + h), (x, w * .55, z + h), (x, w, z), (x, w * .6, z - h * .65), (x, -w * .6, z - h * .65)]
+def oct_(x, w, top, bottom=-2.2, y=0.0):
+    """An armoured cross-section: flat deck, bevelled shoulders, a belt along the side."""
+    return [(x, y - w * .72, bottom), (x, y - w, bottom + .9), (x, y - w, top - .9), (x, y - w * .66, top),
+            (x, y + w * .66, top), (x, y + w, top - .9), (x, y + w, bottom + .9), (x, y + w * .72, bottom)]
 
-def slab(outline, z, thick, m, rise=0.0):
-    """A wing or fin from its outline seen from above; rise lifts the points that are far out."""
-    low = [(x, y, z + abs(y) * rise) for x, y in outline]
-    return solid([low, [(x, y, h + thick) for x, y, h in low]], m)
+def quad(points, m): return mesh("q", points, [tuple(range(len(points)))], m)
 
-def hold(x, w, top, bottom=-2.6):
-    """A cross-section of the cargo hull: flat sides, bevelled shoulders."""
-    return [(x, -w, bottom), (x, -w, top - 1.1), (x, -w * .62, top), (x, w * .62, top), (x, w, top - 1.1), (x, w, bottom)]
+def greeble(x0, x1, half, z, n, big=1.0):
+    """Hatches, vents and armour plates on a deck."""
+    for _ in range(n):
+        sx_, sy_ = rng.uniform(.35, 1.4) * big, rng.uniform(.25, .9) * big
+        x, y = rng.uniform(x0 + sx_ / 2, x1 - sx_ / 2), rng.uniform(-half + sy_ / 2, half - sy_ / 2)
+        box(x, y, z, sx_, sy_, rng.uniform(.06, .22), rng.choice((pale, plate_, plate_, gun)))
+        if rng.random() < .25:
+            for k in range(4): box(x - sx_ * .3 + k * sx_ * .2, y, z + .2, sx_ * .08, sy_ * .7, .06, gun)
 
-def transport(at, yaw, pitch, roll):
-    """A heavy freight ship. Its own +X is forwards; whatever ends up under the sand is lost."""
-    before = set(scene.collection.objects)
-    solid([hold(-8.5, 3.0, 2.5), hold(-7, 3.4, 3.0), hold(5.5, 3.4, 3.0), hold(7, 2.7, 2.4)], plate_)
-    # A neck, then the blunt cockpit block with its windows.
-    solid([hold(7, 2.0, 1.6), hold(8.6, 2.0, 1.6)], dark)
-    solid([hold(8.6, 2.6, 2.3), hold(10.6, 2.6, 2.3), hold(12.6, 1.7, .9)], plate_)
+def scorch(x, y, z, r, m=None):
+    n = 13
+    quad([(x + math.cos(i * math.tau / n) * r * (1.0 if i % 2 else rng.uniform(.35, .65)) * 1.4,
+           y + math.sin(i * math.tau / n) * r * (1.0 if i % 2 else rng.uniform(.35, .65)), z + rng.uniform(0, .01)) for i in range(n)], m or char)
+
+def breach(x, z, y, rx, rz):
+    """A hole torn in a flank: a black gap, bare frames, curled plate and fire inside."""
+    n = 15
+    edge = [(x + math.cos(i * math.tau / n) * rx * (rng.uniform(.95, 1.3) if i % 2 else rng.uniform(.55, .85)),
+             z + math.sin(i * math.tau / n) * rz * (rng.uniform(.95, 1.3) if i % 2 else rng.uniform(.55, .85))) for i in range(n)]
+    quad([(px, y, pz) for px, pz in edge], char)
+    for k in range(-2, 3): rod((x + k * rx * .34, y - .05, z - rz * .7), (x + k * rx * .3 + rng.uniform(-.2, .2), y - .05, z + rz * .7), .09, gun, 5)
+    rod((x - rx * .8, y - .08, z + rz * .15), (x + rx * .7, y - .08, z - rz * .1), .08, gun, 5)
+    for i in range(0, n, 2):
+        px, pz = edge[i]; qx, qz = edge[(i + 1) % n]
+        quad([(px, y - .03, pz), (qx, y - .03, qz), ((px + qx) / 2 + (px - x) * .25, y - rng.uniform(.4, 1.0), (pz + qz) / 2 + (pz - z) * .25)], rng.choice((plate_, pale, gun)))
+    for k in range(3):
+        fx = x + rng.uniform(-rx, rx) * .5; fz = z - rz * .65
+        for m, h, w, d in ((fire, rz * rng.uniform(.8, 1.5), .5, .12), (flame, rz * rng.uniform(.4, .7), .24, .16)):
+            quad([(fx - w, y - d, fz), (fx + w, y - d, fz), (fx + w * .3, y - d, fz + h * .5), (fx + rng.uniform(-.3, .3), y - d, fz + h), (fx - w * .5, y - d, fz + h * .45)], m)
+    for k in range(4):
+        cx_ = x + rng.uniform(-rx, rx) * .8; top_ = z + rz * .8
+        mid_ = (cx_ + rng.uniform(-.3, .3), y - .7, top_ - rng.uniform(.7, 1.3))
+        rod((cx_, y, top_), mid_, .04, gun, 4); rod(mid_, (mid_[0] + rng.uniform(-.4, .4), y - .8, mid_[2] - rng.uniform(.5, 1.0)), .04, gun, 4)
+
+def placed(parts, place):
+    for ob in parts: ob.data.transform(place @ ob.matrix_basis); ob.matrix_basis.identity()
+
+def built(make, place):
+    before = set(scene.collection.objects); make()
+    placed(set(scene.collection.objects) - before, place)
+
+def hull_():
+    # stern block, waist, fore hull, prow
+    solid([oct_(-10, 3.3, 2.6), oct_(-9, 3.9, 3.0), oct_(-3.6, 3.9, 3.0), oct_(-2.4, 2.8, 2.5)], plate_)
+    solid([oct_(-2.4, 2.1, 1.9, -1.8), oct_(3.0, 2.1, 1.9, -1.8)], gun)
+    solid([oct_(-2.2, 1.1, 2.35, 1.0), oct_(3.4, 1.1, 2.35, 1.0)], pale)
+    solid([oct_(3.0, 2.8, 2.3), oct_(4.2, 3.5, 2.55), oct_(8.6, 3.2, 2.35), oct_(9.6, 2.7, 2.15)], pale)
+    solid([oct_(9.6, 2.7, 2.15), oct_(13.0, 1.7, .7, -1.4), oct_(14.4, .9, -.1, -1.0)], plate_)
+    # cockpit: framed panes on the slope of the prow, two of them smashed
+    slope = lambda x: 2.15 - (x - 9.6) * (1.45 / 3.4)
+    for i, (x0, x1) in enumerate(((10.0, 11.1), (11.35, 12.45))):
+        for j, y in enumerate((-.95, 0, .95)):
+            broken = (i, j) in ((0, 0), (1, 2))
+            quad([(x0, y - .4, slope(x0) + .04), (x0, y + .4, slope(x0) + .04), (x1, y + .32, slope(x1) + .04), (x1, y - .32, slope(x1) + .04)], char if broken else glass)
+            if (i, j) == (1, 0):
+                for dx, dy in ((.5, .3), (-.3, .32), (.2, -.3), (-.45, -.15)):
+                    rod((x0 + .55, y, slope(x0 + .55) + .07), (x0 + .55 + dx, y + dy, slope(x0 + .55 + dx) + .07), .025, flame, 3)
+    # flank armour, the belt of red lamps, portholes
     for side in (-1, 1):
-        for k in range(3): box(9.0 + k * .7, side * 2.62, .55, .5, .08, .5, glow)
-    solid([[(10.95, -1.5, 2.12), (10.95, 1.5, 2.12), (12.1, 1.15, 1.35), (12.1, -1.15, 1.35)],
-           [(11.05, -1.5, 2.22), (11.05, 1.5, 2.22), (12.2, 1.15, 1.45), (12.2, -1.15, 1.45)]], dark)
-    # Freight containers clamped along the back, one torn loose.
-    for x, m in ((-5.2, trim), (-1.9, plate_), (1.4, trim)):
-        box(x, 0, 3.0, 3.0, 4.4, 1.25, m)
-        for k in (-1.0, 0, 1.0): box(x + k, 0, 3.0, .18, 4.55, 1.35, dark)
-    box(4.5, 0, 3.0, 1.8, 2.6, .6, dark)
-    rod((4.5, 1.0, 3.6), (4.2, 1.6, 6.4), .09, dark, 6); box(4.2, 1.6, 6.1, .9, .2, .3, dark)
+        for x in (-8.6, -6.9, -5.2): box(x, side * 3.93, -.9, 1.45, .14, 2.4, pale if side < 0 else plate_)
+        for x in (4.6, 6.0, 7.4): box(x, side * 3.42, -.7, 1.2, .18, 1.5, plate_)
+        for k in range(9): box(4.4 + k * .52, side * 3.38, 1.1, .28, .08, .2, glow if k % 4 else gun)
+        for k in range(8): box(-8.8 + k * .75, side * 3.95, 1.75, .36, .08, .22, lamp if k in (1, 5) else gun)
+        box(-6.2, side * 3.96, 1.5, 5.6, .06, .14, trim)
+        # cheek sponsons beside the cockpit, a long gun under each
+        solid([oct_(6.2, .75, .7, -1.6, side * 3.7), oct_(9.8, .8, .8, -1.5, side * 3.4), oct_(11.2, .35, .2, -1.0, side * 2.9)], plate_)
+        box(8.0, side * 3.9, .8, 1.4, .9, .35, pale)
+        rod((9.5, side * 3.55, -.55), (14.2, side * 3.0, -.55), .22, gun, 10); rod((14.2, side * 3.0, -.55), (15.4, side * 2.86, -.55), .1, gun, 8)
+    # superstructure aft, turrets, and a mast
+    solid([oct_(-9.2, 1.7, 4.3, 3.0), oct_(-6.0, 2.2, 4.6, 3.0), oct_(-4.2, 1.6, 3.9, 3.0)], gun)
+    greeble(-8.8, -6.0, 1.3, 4.45, 16, .8)
+    greeble(-5.8, -3.0, 3.0, 3.0, 26)
+    greeble(4.2, 8.8, 2.0, 2.45, 26)
+    greeble(-2.0, 3.0, .7, 2.36, 9, .7)
+    for x, y, z in ((-3.4, -2.2, 3.0), (-3.4, 2.2, 3.0), (7.6, -.2, 2.45)):
+        box(x, y, z, 1.3, 1.1, .45, plate_); box(x - .1, y, z + .45, .9, .8, .4, gun)
+        for dy in (-.24, .24): rod((x, y + dy, z + .68), (x + 1.7, y + dy, z + .72), .11, gun, 8)
+    rod((-5.0, .9, 4.4), (-5.6, 1.6, 6.6), .07, gun, 6); rod((-5.6, 1.6, 6.6), (-4.7, 1.9, 6.1), .06, gun, 5)
+    # two engine blocks each side of the stern, burnt nozzles, finned shrouds
     for side in (-1, 1):
-        # Ribs, a red stripe and portholes down each flank.
-        for k in range(6): box(-6.4 + k * 2.4, side * 3.45, -2.6, .42, .3, 4.5, dark)
-        box(-.7, side * 3.43, .55, 13.4, .12, .7, trim)
-        for k in range(5):
-            if k != 2: box(-5.2 + k * 2.4, side * 3.45, 1.45, .8, .1, .38, glow if k != 3 else lamp)
-        # Stubby wing roots carrying the lift engines.
-        solid([[(-7.6, side * 3.3, .2), (-3.0, side * 3.3, .2), (-4.2, side * 5.0, .2), (-7.6, side * 5.0, .2)],
-               [(-7.6, side * 3.3, .9), (-3.0, side * 3.3, .9), (-4.2, side * 5.0, .9), (-7.6, side * 5.0, .9)]], plate_)
-        e = side * 5.9
-        rod((-9.2, e, .55), (-3.6, e, .55), 1.35, plate_, 16)
-        rod((-3.6, e, .55), (-2.8, e, .55), 1.05, dark, 16)
-        for x in (-8.7, -6.2, -4.2): rod((x, e, .55), (x + .5, e, .55), 1.5, trim, 16)
-        rod((-9.9, e, .55), (-9.2, e, .55), 1.15, dark, 16)
-    # Main drives across the stern and a tall tail.
-    for y in (-1.6, 1.6):
-        rod((-9.5, y, .9), (-8.4, y, .9), 1.25, dark, 16); rod((-9.56, y, .9), (-9.5, y, .9), .75, glow, 16)
-    solid([[(-8.4, -.2, 3.0), (-5.6, -.2, 3.0), (-5.6, .2, 3.0), (-8.4, .2, 3.0)],
-           [(-9.4, -.15, 6.4), (-8.0, -.15, 6.4), (-8.0, .15, 6.4), (-9.4, .15, 6.4)]], trim)
-    place = Matrix.Translation(Vector(at)) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(pitch, 4, "Y") @ Matrix.Rotation(roll, 4, "X") @ Matrix.Scale(1.3, 4)
-    for ob in set(scene.collection.objects) - before:
-        ob.data.transform(place @ ob.matrix_basis); ob.matrix_basis.identity()
-    return place
+        for y, z, top in ((side * 2.2, .9, 3.6), (side * 4.9, -.4, 2.0)):
+            solid([oct_(-13.0, 1.15, top, z - 1.3, y), oct_(-11.6, 1.35, top + .15, z - 1.4, y), oct_(-8.6, 1.2, top - .2, z - 1.3, y)], plate_ if abs(y) > 3 else gun)
+            box(-11.0, y, top + .12, 2.0, 1.3, .22, pale)
+            for k in range(5): box(-12.5 + k * .3, y, top + .1, .12, 1.5, .18, gun)
+            rod((-13.55, y, z), (-13.0, y, z), .82, gun, 14); rod((-13.62, y, z), (-13.55, y, z), .55, char, 14)
+    # fins: the far one stands, the near one has snapped
+    def fin(side, outline):
+        solid([[(x, side * (3.3 + z * .28), z) for x, z in outline], [(x, side * (3.5 + z * .28), z) for x, z in outline]], gun)
+    fin(1, [(-12.6, 3.0), (-9.6, 3.0), (-11.4, 6.6), (-13.4, 6.6)])
+    fin(-1, [(-12.6, 3.0), (-9.6, 3.0), (-10.4, 4.5), (-11.1, 4.0), (-11.4, 4.8), (-12.2, 4.1), (-12.9, 4.4)])
+    rod((-12.2, -3.45, 4.2), (-12.0, -4.6, 3.0), .05, gun, 4)
+    # wounds
+    breach(.6, .35, -2.3, 2.5, 1.7)
+    breach(-6.3, .5, -4.12, 1.6, 1.15)
+    breach(6.4, .35, -3.75, 1.15, .95)
+    for x, y, z, r in ((5.6, -1.2, 2.72, .95), (-4.6, -1.6, 3.26, 1.1), (.4, -.4, 2.42, .7), (8.6, .9, 2.66, .6), (-11.2, -2.3, 3.98, .8), (-7.4, .6, 4.72, .7)):
+        scorch(x, y, z, r)
+    for x0, x1, z in ((3.6, 5.6, .9), (8.0, 9.4, -.4), (-9.4, -7.8, -.6)):
+        # gouges raked along the plating
+        y = -4.15 if x0 < 0 else -3.55
+        for k in range(3): quad([(x0 + k * .25, y, z - k * .28), (x1 + k * .25, y, z + .35 - k * .28), (x1 + k * .25, y, z + .25 - k * .28)], char)
+
+def pod_(side):
+    """An outrigger hold with a raked nose and warning stripes."""
+    y = side * 6.3
+    solid([oct_(-4.8, 1.0, .9, -1.2, y), oct_(-3.8, 1.35, 1.2, -1.4, y), oct_(2.4, 1.35, 1.1, -1.4, y), oct_(4.8, .75, .25, -.9, y)], gun)
+    box(-.8, y, 1.18, 4.6, 1.5, .16, plate_); greeble_y = [(-2.4, .3), (-.9, -.35), (.6, .25)]
+    for x, dy in greeble_y: box(x, y + dy, 1.32, 1.0, .65, .14, pale)
+    for k in range(3):
+        x = 2.2 + k * .55
+        quad([(x, y - .85, 1.2), (x + .28, y - .85, 1.2), (x + 1.0, y + .85, 1.0), (x + .72, y + .85, 1.0)], hazard)
+        quad([(x - .2, y - 1.37, -.7), (x + .08, y - 1.37, -.7), (x + .5, y - 1.37, .2), (x + .22, y - 1.37, .2)], hazard)
+    for k in range(6): box(-3.4 + k * .8, y - side * 0 - 1.36, .35, .34, .08, .2, glow if k % 3 == 0 else plate_)
+    rod((3.8, y, -.3), (6.4, y, -.3), .13, gun, 8)
+
+SHIP = (Matrix.Translation(Vector((3.2, 49, 1.55))) @ Matrix.Rotation(math.radians(-27), 4, "Z") @ Matrix.Rotation(math.radians(3.5), 4, "Y")
+        @ Matrix.Rotation(math.radians(19), 4, "X") @ Matrix.Scale(1.12, 4))
+built(hull_, SHIP)
+def far_pod():
+    pod_(1)
+    for x in (-2.8, 1.2): box(x, 4.6, -.2, 1.2, 2.2, .7, gun)
+built(far_pod, SHIP)
+# the near hold has been torn away and lies ahead of its stumps
+def stumps():
+    for x in (-2.8, 1.2):
+        box(x, -2.9, -.2, 1.2, 1.5, .7, gun)
+        for k in range(4):
+            px = x + rng.uniform(-.5, .5)
+            rod((px, -3.6, rng.uniform(-.1, .4)), (px + rng.uniform(-.4, .4), -4.6, rng.uniform(-.9, .2)), .06, rng.choice((gun, plate_)), 4)
+built(stumps, SHIP)
+def loose_pod():
+    pod_(0)
+    scorch(-2.2, 0, 1.45, .8)
+    for k in range(5): quad([(-4.8, -1 + k * .45, .9), (-4.8, -.55 + k * .45, .9), (-5.4 - rng.random(), -.8 + k * .45, .4 + rng.random())], plate_)
+built(loose_pod, Matrix.Translation(Vector((7.0, 28.5, -.05))) @ Matrix.Rotation(math.radians(-8), 4, "Z") @ Matrix.Rotation(math.radians(-6), 4, "Y") @ Matrix.Rotation(math.radians(19), 4, "X") @ Matrix.Scale(.62, 4))
+# the broken tip of the fin, stuck in the sand
+solid([[(-9.6, 44.0, -.3), (-7.9, 44.3, -.3), (-8.9, 44.2, 2.3), (-9.5, 44.1, 2.0)],
+       [(-9.6, 44.25, -.3), (-7.9, 44.55, -.3), (-8.9, 44.45, 2.3), (-9.5, 44.35, 2.0)]], gun)
 
 def drift(x, y, rx, ry, h, turn=0.0):
     """Sand heaped against whatever lies in it."""
-    n, rings = 32, 7
+    n, rings = 40, 9
     c, s_ = math.cos(turn), math.sin(turn)
     v = []
     for k in range(rings):
@@ -308,15 +411,14 @@ def drift(x, y, rx, ry, h, turn=0.0):
     faces += [((rings - 1) * n + i, (rings - 1) * n + (i + 1) % n, rings * n) for i in range(n)]
     mesh("drift", v, faces, dune)
 
-place = transport((3.6, 57, .15), math.radians(22), math.radians(2), math.radians(11))
-def on_ship(x, y): p = place @ Vector((x, y, 0)); return p.x, p.y
-drift(*on_ship(13.8, -3.4), 4.6, 3.0, 1.15, .45)
-drift(*on_ship(6.0, -4.6), 7.0, 3.2, 1.75, .42)
-drift(*on_ship(-.5, -4.6), 6.5, 3.0, 1.55, .4)
-drift(*on_ship(-8.0, -7.4), 6.0, 3.2, 1.35, .6)
-drift(*on_ship(-4.0, -6.0), 5.0, 2.6, 1.0, .5)
+def on_ship(x, y): q = SHIP @ Vector((x, y, 0)); return q.x, q.y
+drift(*on_ship(12.6, -3.0), 4.6, 2.8, 1.2, -.47)
+drift(*on_ship(3.8, -5.6), 3.0, 1.8, .7, -.47)
+drift(*on_ship(-9.5, -7.0), 4.6, 2.6, .9, -.4)
+drift(7.2, 27.6, 3.0, 1.3, .45, -.15)
+
 # Wreckage thrown off as it came down.
-for x, y, sx_, t in ((-8, 49, 1.7, .6), (10.5, 52, 1.3, -.5), (-5, 44, .8, 1.3), (8, 61, 1.0, .2), (12, 46, .6, .9)):
+for x, y, sx_, t in ((-8, 49, 1.7, .6), (10.5, 52, 1.3, -.5), (-9, 36, .8, 1.3), (8, 61, 1.0, .2), (12, 46, .6, .9)):
     box(x, y, -.1, sx_, sx_ * .6, .3, plate_, taper=.7, turn=t)
     box(x + .2, y, .15, sx_ * .5, sx_ * .25, .25, trim, turn=t + .4)
 
@@ -432,16 +534,25 @@ near = np.clip((yy - horizon) / (H * .1), 0, 1)
 ink *= .92 - .55 * pale * (1 - near) - .25 * pale * near
 image = image * (1 - ink[..., None]) + image * rgb("3a1420") * ink[..., None]
 
-# Smoke from the broken hull, leaning with the wind.
+# Smoke from the wounds, leaning with the wind.
+def on_screen(point):
+    k = LENS / 36 * W
+    return W / 2 + point[0] / point[1] * k, horizon - (point[2] - EYE) / point[1] * k
 smoke = Image.new("L", (W, H), 0); sd = ImageDraw.Draw(smoke); sm = random.Random(6)
-for k in range(46):
-    f = k / 45
-    px = W * (.53 + .075 * f ** 1.6) + sm.uniform(-1, 1) * W * .004
-    py = horizon - H * (.01 + .33 * f) + sm.uniform(-1, 1) * H * .006
-    rad = H * (.008 + .028 * f) * sm.uniform(.7, 1.15)
-    sd.ellipse([px - rad * 1.2, py - rad, px + rad * 1.2, py + rad], fill=int(235 * (1 - f) ** .7))
-a = np.asarray(smoke.filter(ImageFilter.GaussianBlur(H / 700))).astype(np.float32)[..., None] / 255 * .7
-image = image * (1 - a) + rgb("5a2636") * a
+for source, rise, thick in (((.6, -1.6, 2.4), .36, 1.0), ((-6.3, -3.2, 3.2), .44, 1.25), ((6.4, -2.6, 2.3), .2, .6)):
+    px0, py0 = on_screen(SHIP @ Vector(source))
+    for k in range(60):
+        f = k / 59
+        px = px0 + W * .075 * f ** 1.6 + sm.uniform(-1, 1) * W * .004
+        py = py0 - H * rise * f + sm.uniform(-1, 1) * H * .006
+        rad = H * (.006 + .024 * f) * sm.uniform(.7, 1.15) * thick
+        sd.ellipse([px - rad * 1.2, py - rad, px + rad * 1.2, py + rad], fill=int(235 * (1 - f) ** .7))
+a = np.asarray(smoke.filter(ImageFilter.GaussianBlur(H / 700))).astype(np.float32)[..., None] / 255 * .6
+image = image * (1 - a) + rgb("3c1a2a") * a
+# the fires light the air about them
+for source in ((.6, -2.8, -.2), (-6.3, -4.6, 0), (6.4, -4.2, 0)):
+    px, py = on_screen(SHIP @ Vector(source))
+    image += rgb("ff8a20") * (np.exp(-((xx - px) ** 2 + (yy - py) ** 2) / (H * .03) ** 2) * .28)[..., None]
 
 # Ripples in the sand, then the glow of the dusk over everything near the horizon.
 ripple = Image.new("L", (W, H), 0); rd = ImageDraw.Draw(ripple); rr_ = random.Random(21)
