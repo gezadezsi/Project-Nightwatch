@@ -49,6 +49,8 @@ public static class GameFiles
         seed);
     }
 
+    public static string TerrainJson => Read("data/terrain.json");
+
     public static UnitRoster LoadRoster() => UnitRoster.Load(Read("data/units.json"), "data/units.json");
 
     public static CombatRules LoadCombat() => CombatRules.Load(Read("data/combat.json"), "data/combat.json");
