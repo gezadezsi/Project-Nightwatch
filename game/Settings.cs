@@ -52,6 +52,9 @@ public static class Settings
     /// <summary>The squad list in battle folded down to its total.</summary>
     public static bool SquadFolded { get => Get("squad_folded", false); set => Set("squad_folded", value); }
 
+    /// <summary>The battle's little map, shut until asked for.</summary>
+    public static bool MapOpen { get => Get("map_open", false); set => Set("map_open", value); }
+
     public static bool HintSeen(string id) => Get("seen_" + id, false);
 
     public static void SeeHint(string id, bool seen = true) => Set("seen_" + id, seen);

@@ -38,6 +38,8 @@ public partial class BattleScene : Node3D
     private Button _reloadButton = null!;
     private Button _holdButton = null!;
     private SquadPanel _squad = null!;
+    private MiniMap _miniMap = null!;
+    private IReadOnlyList<Position> _scanned = [];
     private Item? _useItem;
     private bool _throwing;
     private Item? _throwItem;
@@ -307,6 +309,7 @@ public partial class BattleScene : Node3D
                 Mesh = new TorusMesh { InnerRadius = 0.35f, OuterRadius = 0.55f, Material = material },
                 Position = MapView.ToWorld(at) + new Vector3(0, 0.4f, 0),
             });
+        _scanned = found!;
         _costLabel.Text = _text.Text("battle.scanned", found!.Count);
     }
 
@@ -621,6 +624,7 @@ public partial class BattleScene : Node3D
 
     private void ClearPath()
     {
+        _scanned = [];
         _goal = null;
         foreach (var child in _path.GetChildren()) child.QueueFree();
     }
@@ -1182,6 +1186,7 @@ public partial class BattleScene : Node3D
         _view.Face(_camera.Camera.GlobalBasis.Z);
         UpdateOverhead();
         _squad.Show(_battle.Units, _selected);
+        UpdateMap();
         Engine.TimeScale = _busy && Input.IsPhysicalKeyPressed(Key.Space) ? 3 : 1;
         var tile = _busy || _inventory is not null ? null : TileAt(GetViewport().GetMousePosition());
         _cursor.Visible = tile is { } p && _battle.ExploredTiles.Contains(p);
@@ -1317,6 +1322,7 @@ public partial class BattleScene : Node3D
         else if (key.PhysicalKeycode == Key.F) ShowLevel(_level - 1);
         else if (key.PhysicalKeycode == Key.K) Kneel();
         else if (key.PhysicalKeycode == Key.H) ToggleHold(key.ShiftPressed);
+        else if (key.PhysicalKeycode == Key.M) _miniMap.Fold();
         else if (key.PhysicalKeycode == Key.L) Reload();
         else if (key.PhysicalKeycode == Key.I) ToggleInventory();
         else if (key.PhysicalKeycode == Key.T) TurnToMouse();
