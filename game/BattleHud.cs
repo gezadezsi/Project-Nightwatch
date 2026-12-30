@@ -96,7 +96,7 @@ public partial class BattleScene
         fire.AddThemeConstantOverride("separation", 8);
         Pin(fire, 32);
 
-        foreach (var button in _throwButtons.Values.Concat(_aidButtons.Values).Append(_reloadButton))
+        foreach (var button in new[] { _reloadButton })
         {
             Round(button, 18);
             button.CustomMinimumSize = new Vector2(0, 38);
@@ -120,39 +120,6 @@ public partial class BattleScene
         row.GrowVertical = Control.GrowDirection.Begin;
         row.OffsetLeft = row.OffsetRight = -12;
         row.OffsetTop = row.OffsetBottom = -above;
-    }
-
-    /// <summary>What the chosen soldier has in hand and on the belt; a click opens the inventory.</summary>
-    private void UpdateCarried()
-    {
-        foreach (var child in _carried.GetChildren())
-        {
-            _carried.RemoveChild(child);
-            child.QueueFree();
-        }
-
-        if (_selected is null || _selected.Machine) return;
-        foreach (var placed in _selected.Inventory.Items.Where(p => p.Slot is Slot.RightHand or Slot.LeftHand or Slot.Belt).Take(6))
-        {
-            var button = new Button
-            {
-                FocusMode = Control.FocusModeEnum.None,
-                CustomMinimumSize = new Vector2(66, 66),
-                TooltipText = _text.Text($"item.{placed.Item.Def.Id}"),
-            };
-            Round(button, 10);
-            Style.Icon(button, $"item_{placed.Item.Def.Id}", 50);
-            button.IconAlignment = HorizontalAlignment.Center;
-            // A grenade is readied and a clip loaded from here; anything else opens the inventory.
-            var item = placed.Item;
-            button.Pressed += () =>
-            {
-                if (item.Def.Throwable) ChooseThrow(item);
-                else if (item.Def.Kind == ItemKind.Clip && _selected is not null && _battle.CanReload(_selected)) Reload();
-                else ToggleInventory();
-            };
-            _carried.AddChild(button);
-        }
     }
 
     /// <summary>

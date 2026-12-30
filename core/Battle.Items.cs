@@ -85,6 +85,30 @@ public sealed partial class Battle
         return true;
     }
 
+    /// <summary>TU to get a carried item into a hand; nothing if it is in one already.</summary>
+    public int DrawCost(Unit unit, Item item) =>
+        unit.Inventory.Find(item) is { } at && HandFor(unit, item) is { } hand ? Armory.Items.MoveCost(at.Slot, hand) : 0;
+
+    /// <summary>
+    /// Takes a carried item out, uses it and puts it back where it was, so the hands stay free for the next one.
+    /// Getting it out costs TU; a use that fails costs nothing.
+    /// </summary>
+    public bool UseDrawn(Unit unit, Item item, Func<bool> use)
+    {
+        if (!unit.Active || unit.Inventory.Find(item) is not { } from || HandFor(unit, item) is not { } hand) return false;
+        var tu = unit.Tu;
+        if (from.Slot != hand && !MoveItem(unit, item, hand)) return false;
+        var used = use();
+        if (from.Slot != hand && unit.Inventory.Find(item) is not null)
+        {
+            unit.Inventory.Remove(item);
+            unit.Inventory.Put(item, from.Slot, from.X, from.Y);
+        }
+
+        if (!used) unit.Tu = tu;
+        return used;
+    }
+
     /// <summary>
     /// Moves an item the unit carries, or one lying at its feet, to a slot. False if it does not fit
     /// there or the unit lacks the TU.
