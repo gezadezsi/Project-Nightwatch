@@ -29,17 +29,19 @@ public partial class BattleScene
         var groups = _selected.Inventory.Items
             .OrderBy(p => p.Slot)
             .GroupBy(p => (p.Item.Def.Id, Primed: p.Item.Def.Primed && p.Item.Timer >= 0));
-        foreach (var group in groups.Take(10))
+        var shown = groups.Take(10).ToList();
+        _carried.Columns = Math.Max(1, (shown.Count + 1) / 2);
+        foreach (var group in shown)
         {
             var item = group.First().Item;
             var button = new Button
             {
                 FocusMode = Control.FocusModeEnum.None,
-                CustomMinimumSize = new Vector2(64, 64),
+                CustomMinimumSize = new Vector2(48, 45),
                 TooltipText = _text.Text($"item.{item.Def.Id}"),
             };
             Round(button, 10);
-            Style.Icon(button, $"item_{item.Def.Id}", 50);
+            Style.Icon(button, $"item_{item.Def.Id}", 38);
             button.IconAlignment = HorizontalAlignment.Center;
             if (group.Count() > 1)
             {
@@ -91,10 +93,11 @@ public partial class BattleScene
         _itemMenu.AddChild(rows);
         _menuItem = item;
         _layer.AddChild(_itemMenu);
+        // Just above the bar, over the items.
         _itemMenu.SetAnchorsPreset(Control.LayoutPreset.BottomLeft);
         _itemMenu.GrowVertical = Control.GrowDirection.Begin;
-        _itemMenu.OffsetLeft = _itemMenu.OffsetRight = 12;
-        _itemMenu.OffsetTop = _itemMenu.OffsetBottom = -104;
+        _itemMenu.OffsetLeft = _itemMenu.OffsetRight = _bar.GlobalPosition.X;
+        _itemMenu.OffsetTop = _itemMenu.OffsetBottom = -(_bar.Size.Y + 18);
     }
 
     private IEnumerable<(string Label, bool Enabled, Action Do)> ActionsFor(Unit unit, Item item)
