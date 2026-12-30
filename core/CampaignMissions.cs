@@ -60,7 +60,10 @@ public sealed partial class Campaign
         battle.Locked = locked;
 
         for (int i = 0; i < squad.Count; i++)
+        {
+            battle.Units[i].Name = squad[i].Name;
             Equip(battle, battle.Units[i], squad[i]);
+        }
 
         State.Offers.Remove(offer);
         State.Out = new Deployment

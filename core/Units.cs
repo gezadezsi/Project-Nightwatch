@@ -17,6 +17,9 @@ public sealed record UnitType(string Id, int Tu, int Energy, int Health, int Rea
 public sealed class Unit(int number, UnitType type, Position position, Faction faction = Faction.Player)
 {
     public int Number { get; } = number;
+
+    /// <summary>A soldier's own name; empty for everyone else.</summary>
+    public string Name { get; set; } = "";
     public UnitType Type { get; } = type;
     public Faction Faction { get; } = faction;
     public Position Position { get; internal set; } = position;

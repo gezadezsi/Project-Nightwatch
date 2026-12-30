@@ -221,7 +221,7 @@ public partial class BaseScreen : Control
         {
             var row = Row();
             row.AddChild(Style.Image($"face_{Style.Soldier(s.Number, _campaign.Rules.Armour[s.Armour])}", 48, 48));
-            Cell(row, _text.Text("battle.unit", s.Number), 110);
+            Cell(row, s.Name.Length > 0 ? s.Name : _text.Text("battle.unit", s.Number), 135);
             Cell(row, _text.Text("equip.stats", s.Tu, s.Health, s.Strength, s.Reactions, s.Firing, s.Throwing, s.Bravery) + (s.PsiSkill > 0 ? "\n" + _text.Text("base.psi", s.PsiStrength, s.PsiSkill) : ""), 610);
             if (s.WoundedDays > 0) Cell(row, _text.Text("base.wounded", s.WoundedDays), 170);
             else

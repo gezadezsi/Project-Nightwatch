@@ -25,6 +25,9 @@ public sealed class CarriedItem
 public sealed class SoldierState
 {
     public int Number { get; set; }
+
+    /// <summary>Empty in saves from before soldiers had names; one is given when they load.</summary>
+    public string Name { get; set; } = "";
     public int Tu { get; set; }
     public int Energy { get; set; }
     public int Health { get; set; }

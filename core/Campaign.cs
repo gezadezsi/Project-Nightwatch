@@ -55,6 +55,37 @@ public sealed partial class Campaign
     /// <summary>Writes the random state back, so a loaded game carries on the same way.</summary>
     private void Sync() => State.Random = _random.State;
 
+    private NameList? _names;
+
+    /// <summary>Where new soldiers' names come from. Setting it also names anyone still without one.</summary>
+    public NameList? Names
+    {
+        set
+        {
+            _names = value;
+            Christen();
+        }
+    }
+
+    private void Christen()
+    {
+        if (_names is null) return;
+        var taken = State.Soldiers.Select(s => s.Name).Where(n => n.Length > 0).ToHashSet();
+        foreach (var soldier in State.Soldiers.Where(s => s.Name.Length == 0))
+        {
+            soldier.Name = _names.Pick(State.Random + (ulong)soldier.Number * 7919, taken);
+            taken.Add(soldier.Name);
+        }
+    }
+
+    /// <summary>Gives the soldiers in a resumed battle the names their records hold.</summary>
+    public void NameSquad(Battle battle)
+    {
+        if (State.Out is not { } squad) return;
+        foreach (var (number, unit) in squad.Soldiers.Zip(battle.Units))
+            unit.Name = State.Soldiers.FirstOrDefault(s => s.Number == number)?.Name ?? "";
+    }
+
     private void Enlist()
     {
         var type = _recruit.Roll(_random);
@@ -64,6 +95,7 @@ public sealed partial class Campaign
             Tu = type.Tu, Energy = type.Energy, Health = type.Health, Reactions = type.Reactions, Firing = type.Firing,
             Strength = type.Strength, Bravery = type.Bravery, Throwing = type.Throwing, PsiStrength = _random.Range(10, 90),
         });
+        Christen();
     }
 
     // ---- The base ----
