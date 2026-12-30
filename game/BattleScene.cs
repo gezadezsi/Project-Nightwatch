@@ -37,6 +37,7 @@ public partial class BattleScene : Node3D
     private readonly HashSet<int> _fallen = new();
     private readonly Dictionary<string, Button> _throwButtons = new();
     private Button _reloadButton = null!;
+    private SquadPanel _squad = null!;
     private bool _throwing;
     private Item? _throwItem;
     private readonly Dictionary<string, Button> _aidButtons = new();
@@ -693,6 +694,18 @@ public partial class BattleScene : Node3D
             || (view.Unit.Faction == Faction.Civilian && _inView.Contains(view.Unit.Position)));
 
     /// <summary>A soldier goes by number, a vehicle by what it is.</summary>
+    /// <summary>Chosen from the squad list: show the soldier's floor, and bring them into view if need be.</summary>
+    private void ChooseFromSquad(Unit unit)
+    {
+        if (_busy || _inventory is not null || !unit.Active) return;
+        ShowLevel(unit.Position.Level);
+        Select(unit);
+        var at = MapView.ToWorld(unit.Position);
+        var onScreen = _camera.Camera.UnprojectPosition(at);
+        if (!GetViewport().GetVisibleRect().Grow(-220).HasPoint(onScreen))
+            _camera.Position = new Vector3(at.X, _camera.Position.Y, at.Z);
+    }
+
     private string NameOf(Unit unit) => unit.Faction != Faction.Player ? _text.Text("psi.alien")
         : unit.Machine ? _text.Text($"item.{unit.Type.Id}") : _text.Text("battle.unit", unit.Number);
 
@@ -1241,6 +1254,7 @@ public partial class BattleScene : Node3D
     {
         _view.Face(_camera.Camera.GlobalBasis.Z);
         UpdateOverhead();
+        _squad.Show(_battle.Units, _selected);
         Engine.TimeScale = _busy && Input.IsPhysicalKeyPressed(Key.Space) ? 3 : 1;
         var tile = _busy || _inventory is not null ? null : TileAt(GetViewport().GetMousePosition());
         _cursor.Visible = tile is { } p && _battle.ExploredTiles.Contains(p);

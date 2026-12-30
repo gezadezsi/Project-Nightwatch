@@ -69,6 +69,14 @@ public partial class BattleScene
         top.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.Minsize, 12);
         top.GrowHorizontal = Control.GrowDirection.Begin;
 
+        _squad = new SquadPanel(_text, NameOf, ChooseFromSquad);
+        _squad.AddThemeStyleboxOverride("panel", Flat(new Color(.06f, .07f, .05f, .76f), 14, new Color(.55f, .51f, .37f, .7f), 2, 8));
+        layer.AddChild(_squad);
+        _squad.SetAnchorsPreset(Control.LayoutPreset.TopRight);
+        _squad.GrowHorizontal = Control.GrowDirection.Begin;
+        _squad.OffsetLeft = _squad.OffsetRight = -12;
+        _squad.OffsetTop = _squad.OffsetBottom = 54;
+
         help.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft, Control.LayoutPresetMode.Minsize, 8);
 
         // Actions gather bottom right, growing leftwards as there are more of them.

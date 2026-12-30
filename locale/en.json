@@ -73,6 +73,8 @@
   "reload.do": "L  Reload  {0} TU",
   "reload.full": "Reload: clip is full",
   "reload.none": "Reload: no spare clip",
+  "squad.total": "Squad  TU {0}/{1}",
+  "squad.down": "Down",
   "throw.hands": "5  Throw {0}: hands full",
   "throw.throw": "5  Throw {0}  {1} TU",
   "battle.chooseShot": "Choose a shot first (1, 2 or 3), then click the enemy.",
