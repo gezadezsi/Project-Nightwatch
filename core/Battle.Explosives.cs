@@ -11,6 +11,46 @@ public sealed partial class Battle
         new[] { unit.Inventory.In(Slot.RightHand), unit.Inventory.In(Slot.LeftHand) }
             .FirstOrDefault(i => i?.Def.Throwable == true);
 
+    /// <summary>What a throw would use: the one in hand, else one carried elsewhere, grenades before smoke and flares.</summary>
+    public Item? ThrowableToUse(Unit unit) => HeldThrowable(unit)
+        ?? unit.Inventory.Items.Select(p => p.Item).Where(i => i.Def.Throwable).OrderBy(i => i.Def.Kind).FirstOrDefault();
+
+    /// <summary>The hand a carried item would be drawn into: its own if it is already in one, else an empty one.</summary>
+    public Slot? HandFor(Unit unit, Item item)
+    {
+        if (unit.Inventory.Find(item)?.Slot is Slot.RightHand or Slot.LeftHand) return unit.Inventory.Find(item)!.Slot;
+        if (unit.Inventory.In(Slot.RightHand) is null) return Slot.RightHand;
+        return unit.Inventory.In(Slot.LeftHand) is null ? Slot.LeftHand : null;
+    }
+
+    private static bool NeedsPriming(Item item) => item.Def.Primed && item.Timer < 0;
+
+    /// <summary>Drawing, priming and throwing in one go: the same TU as doing each by hand.</summary>
+    public int QuickThrowCost(Unit unit, Item item) =>
+        ThrowCost(unit)
+        + (NeedsPriming(item) ? PrimeCost(unit) : 0)
+        + (unit.Inventory.Find(item) is { } at && HandFor(unit, item) is { } hand ? Armory.Items.MoveCost(at.Slot, hand) : 0);
+
+    public bool CanQuickThrow(Unit unit, Item item, Position target) =>
+        unit.Active && !unit.Machine && item.Def.Throwable && unit.Inventory.Find(item) is not null
+        && HandFor(unit, item) is not null && (!NeedsPriming(item) || Usable(unit, item))
+        && Reaches(unit, item, target, QuickThrowCost(unit, item));
+
+    /// <summary>Throws a carried item, drawing and priming it first if need be. A fresh fuse is set for this turn.</summary>
+    public IReadOnlyList<BattleEvent> QuickThrow(Unit unit, Item item, Position target)
+    {
+        if (!CanQuickThrow(unit, item, target)) return [];
+        var hand = HandFor(unit, item)!.Value;
+        if (unit.Inventory.Find(item)!.Slot != hand) MoveItem(unit, item, hand);
+        if (NeedsPriming(item))
+        {
+            unit.Tu -= PrimeCost(unit);
+            item.Timer = 0;
+        }
+
+        return Release(unit, item, target);
+    }
+
     public int PrimeCost(Unit unit) => unit.Type.Tu * Rules.PrimeTuPercent / 100;
 
     public int ThrowCost(Unit unit) => unit.Type.Tu * Rules.ThrowTuPercent / 100;
@@ -35,21 +75,28 @@ public sealed partial class Battle
     public bool CanThrow(Unit unit, Position target)
     {
         var item = HeldThrowable(unit);
-        if (!unit.Active || item is null || !Map.Contains(target)) return false;
+        return unit.Active && item is not null && Reaches(unit, item, target, ThrowCost(unit));
+    }
+
+    private bool Reaches(Unit unit, Item item, Position target, int cost)
+    {
+        if (!Map.Contains(target)) return false;
 
         var turns = Facings.Turns(unit.Facing, Facings.Towards(unit.Position, target, unit.Facing));
         double dx = target.X - unit.Position.X, dy = target.Y - unit.Position.Y;
-        return unit.Tu >= ThrowCost(unit) + turns * Rules.TurnTu
+        return unit.Tu >= cost + turns * Rules.TurnTu
             && Math.Sqrt(dx * dx + dy * dy) <= ThrowRange(unit, item);
     }
 
     /// <summary>Throws the item in hand towards a tile. It may stray, and walls in the way stop it.</summary>
     public IReadOnlyList<BattleEvent> Throw(Unit unit, Position target)
     {
-        var events = new List<BattleEvent>();
-        if (!CanThrow(unit, target)) return events;
+        return CanThrow(unit, target) ? Release(unit, HeldThrowable(unit)!, target) : [];
+    }
 
-        var item = HeldThrowable(unit)!;
+    private List<BattleEvent> Release(Unit unit, Item item, Position target)
+    {
+        var events = new List<BattleEvent>();
         var facing = unit.Facing;
         TurnTo(unit, target);
         if (unit.Facing != facing) Emit(events, new Turned(unit, unit.Facing));

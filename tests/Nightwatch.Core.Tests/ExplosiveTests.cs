@@ -73,4 +73,40 @@ public class ExplosiveTests
 
         Assert.True(battle.GroundItems.Single().Position.X < 3);
     }
+
+    [Fact]
+    public void AGrenadeOnTheBeltCanBeThrownInOneGo()
+    {
+        var battle = Start(Row);
+        var soldier = battle.Units[0];
+        var grenade = battle.ThrowableToUse(soldier)!;
+        Assert.Null(battle.HeldThrowable(soldier));
+        var cost = battle.QuickThrowCost(soldier, grenade);
+        Assert.Equal(battle.ThrowCost(soldier) + battle.PrimeCost(soldier) + battle.Armory.Items.MoveCost(Slot.Belt, Slot.LeftHand), cost);
+        var turns = Facings.Turns(soldier.Facing, Facings.Towards(soldier.Position, new(6, 0, 0), soldier.Facing));
+        var tu = soldier.Tu;
+
+        var events = battle.QuickThrow(soldier, grenade, new(6, 0, 0));
+
+        Assert.Contains(events, e => e is Thrown);
+        Assert.Equal(tu - cost - turns * battle.Rules.TurnTu, soldier.Tu);
+        Assert.Null(battle.ThrowableToUse(soldier));
+        Assert.Equal(0, grenade.Timer);
+    }
+
+    [Fact]
+    public void AThrowThatCannotBeMadeCostsNothing()
+    {
+        var battle = Start(Row);
+        var soldier = battle.Units[0];
+        var grenade = battle.ThrowableToUse(soldier)!;
+        var tu = soldier.Tu;
+        var beyond = new Position(battle.ThrowRange(soldier, grenade) + 1, 0, 0);
+
+        Assert.True(!battle.CanQuickThrow(soldier, grenade, beyond));
+        Assert.Equal(0, battle.QuickThrow(soldier, grenade, beyond).Count);
+        Assert.Equal(tu, soldier.Tu);
+        Assert.Equal(Slot.Belt, soldier.Inventory.Find(grenade)!.Slot);
+        Assert.Equal(-1, grenade.Timer);
+    }
 }

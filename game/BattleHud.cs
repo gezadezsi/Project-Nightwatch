@@ -135,7 +135,13 @@ public partial class BattleScene
             Round(button, 10);
             Style.Icon(button, $"item_{placed.Item.Def.Id}", 50);
             button.IconAlignment = HorizontalAlignment.Center;
-            button.Pressed += ToggleInventory;
+            // A grenade is readied from here; anything else opens the inventory.
+            var item = placed.Item;
+            button.Pressed += () =>
+            {
+                if (item.Def.Throwable) ChooseThrow(item);
+                else ToggleInventory();
+            };
             _carried.AddChild(button);
         }
     }
