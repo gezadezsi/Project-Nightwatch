@@ -62,7 +62,7 @@ public static class Sound
         if (!Loaded.TryGetValue(name, out var stream)) Loaded[name] = stream = GD.Load<AudioStream>($"res://assets/sounds/{name}.wav");
         var player = new AudioStreamPlayer { Stream = stream, Bus = Effects };
         // Repeated footsteps and shots should not sound stamped out.
-        if (name is "step" or "rifle" or "pistol" or "hit") player.PitchScale = (float)GD.RandRange(0.92, 1.08);
+        if (name is "step" or "rifle" or "pistol" or "cannon" or "hit") player.PitchScale = (float)GD.RandRange(0.92, 1.08);
         _host.AddChild(player);
         player.Finished += player.QueueFree;
         player.Play();
@@ -76,6 +76,7 @@ public static class Sound
         _ when weapon.Contains("laser") => "laser",
         _ when weapon.Contains("plasma") || weapon.Contains("sunfire") => "plasma",
         _ when weapon.Contains("pistol") => "pistol",
+        _ when weapon.Contains("cannon") => "cannon",
         _ => "rifle",
     };
 }
