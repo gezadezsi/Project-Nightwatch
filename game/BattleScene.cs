@@ -815,12 +815,12 @@ public partial class BattleScene : Node3D
                     break;
                 case Burned burned:
                     tween.TweenCallback(Callable.From(() =>
-                        ShowDamage(burned.Unit, ViewOf(burned.Unit).Position, burned.Damage, burned.Killed)));
+                        ShowDamage(burned.Unit, ViewOf(burned.Unit).Position, burned.Damage, burned)));
                     tween.TweenInterval(0.3);
                     break;
                 case Bled bled:
                     tween.TweenCallback(Callable.From(() =>
-                        ShowDamage(bled.Unit, ViewOf(bled.Unit).Position, bled.Damage, bled.Killed)));
+                        ShowDamage(bled.Unit, ViewOf(bled.Unit).Position, bled.Damage, bled)));
                     tween.TweenInterval(0.3);
                     break;
                 case Panicked panic:
@@ -838,13 +838,13 @@ public partial class BattleScene : Node3D
                 case Stunned stunned:
                     Lunge(tween, stunned.Unit, stunned.Target);
                     tween.TweenCallback(Callable.From(() =>
-                        ShowDamage(stunned.Target, ViewOf(stunned.Target).Position, stunned.Stun, false)));
+                        ShowDamage(stunned.Target, ViewOf(stunned.Target).Position, stunned.Stun, stunned)));
                     tween.TweenInterval(0.4);
                     break;
                 case Struck struck:
                     Lunge(tween, struck.Unit, struck.Target);
                     tween.TweenCallback(Callable.From(() =>
-                        ShowDamage(struck.Target, ViewOf(struck.Target).Position, struck.Damage, struck.Killed)));
+                        ShowDamage(struck.Target, ViewOf(struck.Target).Position, struck.Damage, struck)));
                     tween.TweenInterval(0.4);
                     break;
                 case Exploded blast:
@@ -993,12 +993,12 @@ public partial class BattleScene : Node3D
         // Sparks where the shot ends, whether it met flesh or a wall.
         Flash(to, new Color("ffb347"), 0.1f);
 
-        if (shot.Hit is { } hit) ShowDamage(hit, to, shot.Damage, shot.Killed);
+        if (shot.Hit is { } hit) ShowDamage(hit, to, shot.Damage, shot);
 
         ShowSight(shot.VisibleTiles, shot.SeenAliens);
     }
 
-    private void ShowDamage(Unit hit, Vector3 at, int damage, bool killed)
+    private void ShowDamage(Unit hit, Vector3 at, int damage, BattleEvent e)
     {
         var number = new Label3D
         {
@@ -1012,7 +1012,7 @@ public partial class BattleScene : Node3D
         };
         AddChild(number);
         GetTree().CreateTimer(1.0).Timeout += number.QueueFree;
-        var falls = (killed || !hit.Active) && _fallen.Add(hit.Number);
+        var falls = e.Down.Contains(hit.Number) && _fallen.Add(hit.Number);
         Sound.Play(falls ? "die" : "hit");
         if (falls) ViewOf(hit).Die();
         else if (damage > 0 && !_fallen.Contains(hit.Number)) ViewOf(hit).Flinch();
@@ -1085,7 +1085,7 @@ public partial class BattleScene : Node3D
         tween.TweenCallback(Callable.From(ball.QueueFree));
 
         foreach (var hit in blast.Hits)
-            ShowDamage(hit.Unit, ViewOf(hit.Unit).Position, hit.Damage, hit.Killed);
+            ShowDamage(hit.Unit, ViewOf(hit.Unit).Position, hit.Damage, blast);
         ShowSight(blast.VisibleTiles, blast.SeenAliens);
     }
 

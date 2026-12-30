@@ -10,6 +10,10 @@ public abstract record BattleEvent(Unit Unit)
     /// <summary>Numbers of the aliens the player could see once this had happened.</summary>
     public IReadOnlySet<int> SeenAliens { get; internal set; } = new HashSet<int>();
 
+    /// <summary>Numbers of the units dead or out cold once this had happened. A whole turn is decided before
+    /// it is shown, so the units themselves already tell how it ended.</summary>
+    public IReadOnlySet<int> Down { get; internal set; } = new HashSet<int>();
+
     /// <summary>The tiles the player could see once this had happened.</summary>
     public IReadOnlySet<Position> VisibleTiles { get; internal set; } = new HashSet<Position>();
 }
@@ -141,6 +145,7 @@ public sealed partial class Battle
         UpdateSight();
         e.SeenAliens = _seenAliens;
         e.VisibleTiles = _visible;
+        e.Down = Units.Where(u => !u.Active).Select(u => u.Number).ToHashSet();
         events.Add(e);
     }
 

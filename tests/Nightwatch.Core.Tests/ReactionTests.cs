@@ -35,4 +35,14 @@ public class ReactionTests
         var events = battle.Move(battle.Units[0], new(1, 3, 0));
         Assert.Equal(0, events.OfType<Fired>().Count());
     }
+
+    [Fact]
+    public void AnEventSaysWhoWasDownAtThatMoment()
+    {
+        var battle = Start(90);
+        var step = battle.Move(battle.Units[0], new(1, 3, 0)).First();
+
+        // The first step comes before any shot, whatever happens to the soldier afterwards.
+        Assert.True(!step.Down.Contains(1));
+    }
 }
