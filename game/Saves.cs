@@ -39,6 +39,13 @@ public static class Saves
         Settings.Battle = save.Battle is null
             ? null
             : Battle.Restore(save.Battle, GameFiles.LoadCombat(), GameFiles.LoadArmory());
+        // Battles saved before soldiers had names.
+        if (Settings.Battle is { } battle)
+        {
+            Settings.Campaign?.NameSquad(battle);
+            GameFiles.LoadNames().NameSquad(battle, (ulong)battle.Units.Count);
+        }
+
         return Settings.Battle is null ? "res://GlobeScene.tscn" : "res://BattleScene.tscn";
     }
 }

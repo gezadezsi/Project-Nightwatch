@@ -39,7 +39,7 @@ public static class GameFiles
         var book = LoadMissions();
         // Chance picks only among the everyday missions.
         var usual = book.Missions.Where(m => !m.Special).ToList();
-        return Battle.Start(
+        var battle = Battle.Start(
         book,
         mission ?? usual[new GameRandom(seed).Range(0, usual.Count - 1)].Id,
         Read("data/terrain.json"),
@@ -47,6 +47,8 @@ public static class GameFiles
         CombatRules.Load(Read("data/combat.json"), "data/combat.json"),
         new Armory(LoadWeapons(), ItemCatalog.Load(Read("data/items.json"), "data/items.json")),
         seed);
+        LoadNames().NameSquad(battle, seed);
+        return battle;
     }
 
     public static UnitRoster LoadRoster() => UnitRoster.Load(Read("data/units.json"), "data/units.json");
@@ -63,11 +65,17 @@ public static class GameFiles
 
     public static WorldMap LoadCoast() => WorldMap.Load(Read("data/coast.json"), "data/coast.json");
 
-    public static Campaign NewCampaign(ulong seed, bool eased, int difficulty) =>
-        Campaign.New(LoadCampaignRules(), LoadRoster().Recruit, LoadWorld(), LoadCoast(), seed, eased, difficulty);
+    public static NameList LoadNames() => NameList.Load(Read("data/names.json"), "data/names.json");
+
+    public static Campaign NewCampaign(ulong seed, bool eased, int difficulty)
+    {
+        var campaign = Campaign.New(LoadCampaignRules(), LoadRoster().Recruit, LoadWorld(), LoadCoast(), seed, eased, difficulty);
+        campaign.Names = LoadNames();
+        return campaign;
+    }
 
     public static Campaign ResumeCampaign(CampaignState state) =>
-        new(LoadCampaignRules(), LoadRoster().Recruit, LoadWorld(), LoadCoast(), state);
+        new(LoadCampaignRules(), LoadRoster().Recruit, LoadWorld(), LoadCoast(), state) { Names = LoadNames() };
 
     public static Battle? Deploy(Campaign campaign, Offer offer) => campaign.Deploy(offer, campaign.SquadFor(offer), LoadMissions(),
         Read("data/terrain.json"), LoadRoster(), LoadCombat(), LoadArmory());

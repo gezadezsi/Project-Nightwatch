@@ -707,7 +707,7 @@ public partial class BattleScene : Node3D
     }
 
     private string NameOf(Unit unit) => unit.Faction != Faction.Player ? _text.Text("psi.alien")
-        : unit.Machine ? _text.Text($"item.{unit.Type.Id}") : _text.Text("battle.unit", unit.Number);
+        : unit.Machine ? _text.Text($"item.{unit.Type.Id}") : unit.Name.Length > 0 ? unit.Name : _text.Text("battle.unit", unit.Number);
 
     private UnitView ViewOf(Unit unit) => _units.First(v => v.Unit == unit);
 

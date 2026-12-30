@@ -58,7 +58,7 @@ public partial class EquipScreen : Control
 
         foreach (var soldier in soldiers)
         {
-            var button = new Button { Text = text.Text("battle.unit", soldier.Number), ToggleMode = true, CustomMinimumSize = new Vector2(150, 96) };
+            var button = new Button { Text = soldier.Name.Length > 0 ? soldier.Name : text.Text("battle.unit", soldier.Number), ToggleMode = true, CustomMinimumSize = new Vector2(150, 96) };
             Style.Icon(button, Style.Portrait(soldier), 68, above: true);
             button.Pressed += () => Pick(soldier);
             tabs.AddChild(button);
