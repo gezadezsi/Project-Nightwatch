@@ -26,10 +26,9 @@ dotnet test tests/Nightwatch.Core.Tests
 
 ## Builds
 
-Every pull request builds Windows, Linux and macOS. Open the run under the Actions tab and download the one you want.
+Every pull request builds Windows and macOS. The Linux build is switched off while testing is on Windows. Open the run under the Actions tab and download the one you want.
 
 - **Windows:** unzip it all and start `ProjectNightwatch.exe`.
-- **Linux:** unzip, then `tar -xzf ProjectNightwatch-linux.tar.gz` and start `ProjectNightwatch.x86_64`.
 - **macOS:** unzip down to `Project Nightwatch.app`. The app is not notarized, so the first start needs Control-click, then Open (on newer systems: System Settings, Privacy & Security, Open Anyway).
 
 ## Music and sound
