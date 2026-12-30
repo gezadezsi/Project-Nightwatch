@@ -1,6 +1,7 @@
 """Makes every sound effect from tones and noise: python3 tools/audio/sounds.py [preview.wav]
 
-The results are this project's own. Replace any file in game/assets/sounds/ to change a sound.
+The results are this project's own. Gunfire, energy weapons and explosions are recordings instead: see recorded.py.
+Replace any file in game/assets/sounds/ to change a sound.
 """
 import pathlib, sys, wave
 import numpy as np
@@ -56,10 +57,6 @@ def burst(s, lo, hi, rate, attack=.0004):
     x = band(noise(s), lo, hi)
     return fade(x / np.abs(x).max(), rate, attack)
 
-def drive(x, hard):
-    """Soft clipping: makes a bang dense and loud instead of thin."""
-    return np.tanh(x / np.abs(x).max() * hard)
-
 def echo(x, s, level, hz=2500, rate=7):
     """The report coming back off walls and ground: a dull, dying wash after the sound."""
     wash = band(noise(s), 80, hz) * np.exp(-time(s) * rate)
@@ -70,14 +67,6 @@ def echo(x, s, level, hz=2500, rate=7):
     y[:len(x)] += x / np.abs(x).max()
     y[-int(.05 * RATE):] *= np.linspace(1, 0, int(.05 * RATE))
     return y
-
-def gun(crack, body, boom, weight, tail):
-    """A firearm is nearly all noise: a snap, a blast of gas and a low punch, with no tune to it."""
-    shot = mix((0, burst(.03, 1800, 11000, 220), crack),
-               (0, burst(.22, 150, body, 34), 1.0),
-               (0, burst(.3, 35, boom, 20, .002), weight),
-               (.018, burst(.05, 900, 4000, 110), .25))  # the action cycling
-    return echo(drive(shot, 3.2), tail, .22)
 
 def notes(freqs, each, shape="sine", rate=6):
     return mix(*[(i * each, fade(tone(each * 2.2, f, shape=shape), rate, .008), .6) for i, f in enumerate(freqs)])
@@ -93,19 +82,9 @@ SOUNDS = {
     "door": (mix((0, fade(low(noise(.35), 700) * (1 + tone(.35, 31)), 7, .03), 1.5), (.24, fade(tone(.12, 130, 80), 30), .8), (.24, fade(low(noise(.12), 2000), 40), .8)), .5),
     "kneel": (fade(low(noise(.2), 1400), 16, .04), .3),
     # shooting
-    "pistol": (gun(.9, 4200, 230, .7, .35), .75),
-    "rifle": (gun(1.0, 3200, 170, 1.1, .55), .9),
-    "cannon": (gun(.6, 1800, 120, 1.9, .9), .95),
-    # An energy weapon: an electric snap and a sizzle, not a whistle.
-    "laser": (echo(drive(mix((0, burst(.03, 3000, 12000, 180), .8), (0, burst(.28, 1200, 7000, 16) * (.6 + .4 * tone(.28, 95, shape="square")), .9),
-                             (0, fade(tone(.28, 110, 90, "saw"), 14), .5)), 2.2), .3, .15, 5000, 12), .65),
-    "plasma": (echo(drive(mix((0, burst(.05, 700, 5000, 90), .7), (0, burst(.45, 90, 1400, 9, .004) * (1 + .6 * tone(.45, 37)), 1.1),
-                              (0, fade(tone(.4, 130, 45), 9), .8)), 2.6), .45, .2, 1800, 9), .75),
     "rocket": (echo(mix((0, burst(.08, 100, 2500, 45), .9), (.02, burst(.8, 200, 3500, 4, .12), .8), (0, burst(.5, 30, 180, 9, .01), .8)), .4, .15), .75),
     "reload": (mix((0, click(500, 300, .05), 1), (.13, fade(low(noise(.08), 3500), 30), .7), (.27, click(900, 500, .06), 1)), .55),
     "throw": (fade(high(low(noise(.32), 1800), 400) * np.sin(np.pi * time(.32) / .32), 1), .4),
-    "blast": (echo(drive(mix((0, burst(.06, 800, 9000, 60), .5), (0, burst(1.1, 30, 900, 4.5, .003), 1.2), (0, burst(1.2, 20, 110, 3), 1.3),
-                             (.09, burst(.7, 300, 2500, 8, .02), .4)), 2.8), 1.1, .35, 900, 3.5), .95),
     "hit": (mix((0, burst(.16, 90, 900, 30, .001), 1), (0, burst(.05, 900, 3500, 120), .35)), .6),
     # A body and its kit going down.
     "die": (mix((0, burst(.3, 300, 3000, 14, .03), .35), (.16, burst(.3, 50, 500, 16, .002), 1), (.3, burst(.25, 70, 700, 22, .002), .6),
