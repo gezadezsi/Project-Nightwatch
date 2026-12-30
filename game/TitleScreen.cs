@@ -255,6 +255,26 @@ public partial class TitleScreen : Control
             Music.Rescan();
             Show("audio", "rescan");
         }, focus == "rescan");
+        var effects = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+        _column.AddChild(effects);
+        foreach (var (label, action) in new (string, System.Action)[]
+        {
+            (_text.Text("audio.soundFolder"), () =>
+            {
+                Nightwatch.Game.Sound.WriteList(_text);
+                OS.ShellOpen(Nightwatch.Game.Sound.Folder);
+            }),
+            (_text.Text("audio.soundReload", Nightwatch.Game.Sound.Custom), () =>
+            {
+                Nightwatch.Game.Sound.Rescan();
+                Show("audio", "sounds");
+            }),
+        })
+        {
+            var button = new Button { Text = label, CustomMinimumSize = new Vector2(168, 36) };
+            button.Pressed += action;
+            effects.AddChild(button);
+        }
         Add(_text.Text("title.back"), () => Show("settings", "audio"));
     }
 

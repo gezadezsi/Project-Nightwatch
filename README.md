@@ -35,4 +35,6 @@ Every pull request builds Windows and macOS. The Linux build is switched off whi
 
 The game ships no music. Open **Settings, Sound and music, Open music folder**, copy MP3 files there, then press **Look for new files**. Press a track to play it, and choose between repeating it and playing all in order. The folder is kept with your saves, so a new build finds it again.
 
+To use your own effects, open **Settings, Sound and music, Open sound folder** and add files named as in [docs/SOUNDS.md](docs/SOUNDS.md).
+
 Sound effects are made by `python3 tools/audio/sounds.py` (needs numpy).

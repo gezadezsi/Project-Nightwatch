@@ -1,9 +1,13 @@
+using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using Godot;
+using Nightwatch.Core;
 
 namespace Nightwatch.Game;
 
-/// <summary>Sound effects from res://assets/sounds (made by tools/audio/sounds.py), and the volume controls.</summary>
+/// <summary>Sound effects, the player's own where there is one and else res://assets/sounds, and the volume controls.</summary>
 public static class Sound
 {
     public const string Effects = "Effects";
@@ -12,6 +16,56 @@ public static class Sound
     private const int Voices = 12;
     private static readonly Dictionary<string, AudioStream> Loaded = [];
     private static Node? _host;
+
+    /// <summary>Every effect the game plays; a file of the same name in <see cref="Folder"/> replaces it.</summary>
+    public static readonly string[] Names =
+    [
+        "rifle", "pistol", "cannon", "rocket", "laser", "plasma", "blast", "hit", "die", "reload", "throw",
+        "step", "hover", "engine", "door", "kneel", "mind", "click", "focus", "back", "tick", "denied",
+        "end_turn", "alert", "won", "lost",
+    ];
+
+    private static readonly string[] Kinds = [".wav", ".ogg", ".mp3"];
+
+    /// <summary>Kept with the saves, like the music.</summary>
+    public static string Folder => ProjectSettings.GlobalizePath("user://sounds");
+
+    /// <summary>How many effects have a file of the player's own.</summary>
+    public static int Custom => Names.Count(n => Own(n) is not null);
+
+    /// <summary>Forgets what was loaded, so changed files are read again.</summary>
+    public static void Rescan() => Loaded.Clear();
+
+    /// <summary>Makes the folder and leaves in it a list of the names to use.</summary>
+    public static void WriteList(Localizer text)
+    {
+        try
+        {
+            Directory.CreateDirectory(Folder);
+            File.WriteAllLines(Path.Combine(Folder, "sounds.txt"),
+                new[] { text.Text("sounds.how"), "" }.Concat(Names.Select(n => $"{n,-10} {text.Text("sounds." + n)}")));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            GD.PushWarning($"The sound folder could not be written: {e.Message}");
+        }
+    }
+
+    private static string? Own(string name) =>
+        Kinds.Select(kind => Path.Combine(Folder, name + kind)).FirstOrDefault(File.Exists);
+
+    // A file that cannot be read leaves the built-in sound in place.
+    private static AudioStream Load(string name)
+    {
+        AudioStream? own = Own(name) switch
+        {
+            null => null,
+            var file when file.EndsWith(".wav") => AudioStreamWav.LoadFromFile(file),
+            var file when file.EndsWith(".ogg") => AudioStreamOggVorbis.LoadFromFile(file),
+            var file => AudioStreamMP3.LoadFromFile(file),
+        };
+        return own is not null && own.GetLength() > 0 ? own : GD.Load<AudioStream>($"res://assets/sounds/{name}.wav");
+    }
 
     /// <summary>Makes a place for the players that outlives scene changes, and gives every button its sounds.</summary>
     public static void Prepare(SceneTree tree)
@@ -59,7 +113,7 @@ public static class Sound
     public static void Play(string name)
     {
         if (!Settings.Sound || _host is null || !_host.IsInsideTree() || _host.GetChildCount() > Voices) return;
-        if (!Loaded.TryGetValue(name, out var stream)) Loaded[name] = stream = GD.Load<AudioStream>($"res://assets/sounds/{name}.wav");
+        if (!Loaded.TryGetValue(name, out var stream)) Loaded[name] = stream = Load(name);
         var player = new AudioStreamPlayer { Stream = stream, Bus = Effects };
         // Repeated footsteps and shots should not sound stamped out.
         if (name is "step" or "rifle" or "pistol" or "cannon" or "hit") player.PitchScale = (float)GD.RandRange(0.92, 1.08);
