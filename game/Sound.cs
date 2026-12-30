@@ -54,13 +54,35 @@ public static class Sound
     private static string? Own(string name) =>
         Kinds.Select(kind => Path.Combine(Folder, name + kind)).FirstOrDefault(File.Exists);
 
+    // Many downloaded WAV files, 24-bit ones above all, use the "extensible" header, which the engine refuses.
+    // The real format is named further into the same header, so it only needs copying to the front.
+    private static byte[] Plain(byte[] wav)
+    {
+        for (var at = 12; at + 8 <= wav.Length;)
+        {
+            var size = BitConverter.ToInt32(wav, at + 4);
+            if (size < 0) break;
+            if (wav.AsSpan(at, 4).SequenceEqual("fmt "u8))
+            {
+                if (size >= 26 && at + 34 <= wav.Length && BitConverter.ToUInt16(wav, at + 8) == 0xFFFE)
+                    (wav[at + 8], wav[at + 9]) = (wav[at + 32], wav[at + 33]);
+                break;
+            }
+
+            // Chunks are padded to an even length.
+            at += 8 + size + (size & 1);
+        }
+
+        return wav;
+    }
+
     // A file that cannot be read leaves the built-in sound in place.
     private static AudioStream Load(string name)
     {
         AudioStream? own = Own(name) switch
         {
             null => null,
-            var file when file.EndsWith(".wav") => AudioStreamWav.LoadFromFile(file),
+            var file when file.EndsWith(".wav") => AudioStreamWav.LoadFromBuffer(Plain(File.ReadAllBytes(file))),
             var file when file.EndsWith(".ogg") => AudioStreamOggVorbis.LoadFromFile(file),
             var file => AudioStreamMP3.LoadFromFile(file),
         };
