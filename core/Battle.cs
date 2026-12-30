@@ -404,7 +404,7 @@ public sealed partial class Battle
         while (actor.Active)
         {
             var watcher = Units
-                .Where(w => w.Active && Hostile(w, actor)
+                .Where(w => w.Active && !w.HoldFire && Hostile(w, actor)
                     && ReactionScore(w) >= ReactionScore(actor)
                     && AmmoOf(w) > 0 && Usable(w, ReadyWeapon(w)!) && WeaponOf(w)?.Snap is { } snap && w.Tu >= Shooting.Cost(w, snap)
                     && Sight.CanSee(this, w, actor))

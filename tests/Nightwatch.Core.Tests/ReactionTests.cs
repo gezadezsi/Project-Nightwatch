@@ -35,4 +35,13 @@ public class ReactionTests
         var events = battle.Move(battle.Units[0], new(1, 3, 0));
         Assert.Equal(0, events.OfType<Fired>().Count());
     }
+
+    [Fact]
+    public void AUnitHoldingFireDoesNotReact()
+    {
+        var battle = Start(90);
+        battle.Units[1].HoldFire = true;
+        var events = battle.Move(battle.Units[0], new(1, 3, 0));
+        Assert.Equal(0, events.OfType<Fired>().Count());
+    }
 }

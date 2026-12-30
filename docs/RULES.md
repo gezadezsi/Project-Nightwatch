@@ -118,6 +118,7 @@ R = \lfloor \text{Reactions} \times \text{TU}_{current} / \text{TU}_{max} \rfloo
 1. After each action, every enemy that sees the actor compares scores.
 2. A watcher with a score equal or higher, and enough TU, fires.
 3. Your units use snap shots only. Aliens may use other modes (Our call).
+- A soldier can be told to hold fire: no reaction shots until switched back (Our call).
 
 ### M2 choices (Our call)
 
