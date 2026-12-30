@@ -10,6 +10,16 @@ public class ReactionTests
         Maps.Rules(), Maps.Armory());
 
     [Fact]
+    public void AnEventSaysWhoWasDownAtThatMoment()
+    {
+        var battle = Start(90);
+        var step = battle.Move(battle.Units[0], new(1, 3, 0)).First();
+
+        // The first step comes before any shot, whatever happens to the soldier afterwards.
+        Assert.True(!step.Down.Contains(1));
+    }
+
+    [Fact]
     public void QuickWatcherFiresAtAMovingSoldier()
     {
         var battle = Start(90);

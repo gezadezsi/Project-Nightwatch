@@ -206,6 +206,7 @@ public partial class UnitView : Node3D
 
     public void BeginMove()
     {
+        if (_down) return;
         _moving = true;
         _kneeling = false;
         Rest();
@@ -251,14 +252,40 @@ public partial class UnitView : Node3D
         }
 
         var clip = $"{_hold}_{(Unit.Number % 2 == 0 ? "die" : "diefront")}";
+        if (_kind == "skitter")
+        {
+            BellyUp(atOnce);
+            return;
+        }
+
         _animation.Play(clip, atOnce ? 0 : 0.12);
         if (atOnce) _animation.Seek(_animation.GetAnimation(clip).Length, true);
+    }
+
+    /// <summary>A dead bug lies on its back, legs in the air: one crouching would pass for alive.</summary>
+    private void BellyUp(bool atOnce)
+    {
+        _animation!.Play("none_idle", 0);
+        _animation.Seek(0, true);
+        _animation.Pause();
+        var over = new Vector3(0, _body.Rotation.Y, Mathf.Pi);
+        var lift = new Vector3(0, 0.8f, 0);
+        if (atOnce)
+        {
+            (_body.Rotation, _body.Position) = (over, lift);
+            return;
+        }
+
+        var tween = CreateTween().SetParallel();
+        tween.TweenProperty(_body, "rotation", over, 0.3);
+        tween.TweenProperty(_body, "position", lift, 0.3);
     }
 
     /// <summary>Gets a unit that came round back on its feet.</summary>
     public void Rise()
     {
         _down = false;
+        _body.Position = Vector3.Zero;
         _kneeling = Unit.Kneeling;
         _yaw = YawOf(Unit.Facing);
         Rest(0.6f);
@@ -266,7 +293,7 @@ public partial class UnitView : Node3D
 
     public override void _Process(double delta)
     {
-        if (_down && _animation is null) return;
+        if (_down) return;
         var turned = Mathf.LerpAngle(_body.Rotation.Y, _yaw, 1 - Mathf.Exp(-14 * (float)delta));
         _body.Rotation = new Vector3(0, turned, 0);
         if (_settle <= 0) return;
