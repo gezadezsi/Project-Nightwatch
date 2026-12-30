@@ -65,7 +65,8 @@ public sealed partial class Battle
     public int AmmoOf(Unit unit) => ReadyWeapon(unit)?.Rounds ?? 0;
 
     private Placed? SpareClip(Unit unit) => ReadyWeapon(unit) is { } weapon
-        ? unit.Inventory.Items.FirstOrDefault(p => p.Item.Def.Id == weapon.Def.Clip && p.Item.Rounds > 0)
+        ? unit.Inventory.Items.Where(p => p.Item.Def.Id == weapon.Def.Clip && p.Item.Rounds > 0)
+            .OrderByDescending(p => p.Item.Rounds).FirstOrDefault()
         : null;
 
     public bool CanReload(Unit unit) =>

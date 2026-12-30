@@ -88,7 +88,7 @@ public partial class BattleScene
         fire.AddThemeConstantOverride("separation", 8);
         Pin(fire, 32);
 
-        foreach (var button in _throwButtons.Values.Concat(_aidButtons.Values))
+        foreach (var button in _throwButtons.Values.Concat(_aidButtons.Values).Append(_reloadButton))
         {
             Round(button, 18);
             button.CustomMinimumSize = new Vector2(0, 38);
@@ -135,11 +135,12 @@ public partial class BattleScene
             Round(button, 10);
             Style.Icon(button, $"item_{placed.Item.Def.Id}", 50);
             button.IconAlignment = HorizontalAlignment.Center;
-            // A grenade is readied from here; anything else opens the inventory.
+            // A grenade is readied and a clip loaded from here; anything else opens the inventory.
             var item = placed.Item;
             button.Pressed += () =>
             {
                 if (item.Def.Throwable) ChooseThrow(item);
+                else if (item.Def.Kind == ItemKind.Clip && _selected is not null && _battle.CanReload(_selected)) Reload();
                 else ToggleInventory();
             };
             _carried.AddChild(button);

@@ -31,6 +31,9 @@ public class ShootingTests
 
         Assert.Equal(55 - 13, soldier.Tu);
         Assert.Equal(19, battle.AmmoOf(soldier));
+        // A new turn, so there is TU for the second reload.
+        battle.EndTurn();
+        battle.EndTurn();
         Assert.Equal(1, events.OfType<Fired>().Count());
     }
 
@@ -72,6 +75,24 @@ public class ShootingTests
         Assert.Equal(55 - 13 - 15, soldier.Tu);
         // The part-used clip stays with the soldier.
         Assert.Contains(19, soldier.Inventory.Items.Select(p => p.Item.Rounds));
+    }
+
+    [Fact]
+    public void ReloadingTakesTheFullestSpareClip()
+    {
+        var battle = Duel(1);
+        var soldier = battle.Units[0];
+        // Leave the first spare part used, with a full one behind it.
+        battle.Fire(soldier, battle.Units[1], FireModeKind.Snap);
+        Assert.True(battle.Reload(soldier));
+        battle.Fire(soldier, battle.Units[1], FireModeKind.Snap);
+        Assert.Equal(19, battle.AmmoOf(soldier));
+        // A new turn, so there is TU for the second reload.
+        battle.EndTurn();
+        battle.EndTurn();
+
+        Assert.True(battle.Reload(soldier));
+        Assert.Equal(20, battle.AmmoOf(soldier));
     }
 
     [Fact]

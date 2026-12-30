@@ -36,6 +36,7 @@ public partial class BattleScene : Node3D
     private FireModeKind? _fireMode;
     private readonly HashSet<int> _fallen = new();
     private readonly Dictionary<string, Button> _throwButtons = new();
+    private Button _reloadButton = null!;
     private bool _throwing;
     private Item? _throwItem;
     private readonly Dictionary<string, Button> _aidButtons = new();
@@ -199,6 +200,10 @@ public partial class BattleScene : Node3D
             _throwButtons[name] = button;
         }
 
+        _reloadButton = new Button { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(150, 48), Visible = false };
+        _reloadButton.Pressed += Reload;
+        held.AddChild(_reloadButton);
+
         foreach (var (name, action) in new (string, System.Action)[]
         {
             ("heal", () => ChooseAid(MedikitUse.Heal)),
@@ -286,6 +291,19 @@ public partial class BattleScene : Node3D
     private string? InHand(Unit unit) =>
         _battle.ReadyWeapon(unit)?.Def.Id
         ?? unit.Inventory.Items.FirstOrDefault(p => p.Slot is Slot.RightHand or Slot.LeftHand)?.Item.Def.Id;
+
+    /// <summary>Shown for any weapon that takes clips; says why when it cannot be reloaded.</summary>
+    private void UpdateReloadButton()
+    {
+        var weapon = _selected is null || _selected.Machine ? null : _battle.ReadyWeapon(_selected);
+        _reloadButton.Visible = weapon?.Def.Clip is not null;
+        if (!_reloadButton.Visible) return;
+
+        var spare = _selected!.Inventory.Items.Any(p => p.Item.Def.Id == weapon!.Def.Clip && p.Item.Rounds > 0);
+        _reloadButton.Text = _text.Text(_battle.CanReload(_selected) || (spare && _selected.Tu < _battle.Rules.ReloadTu)
+            ? "reload.do" : spare ? "reload.full" : "reload.none", _battle.Rules.ReloadTu);
+        _reloadButton.Disabled = !_battle.CanReload(_selected);
+    }
 
     private void UpdateThrowButtons()
     {
@@ -483,6 +501,7 @@ public partial class BattleScene : Node3D
     private void UpdateFireButtons()
     {
         UpdateThrowButtons();
+        UpdateReloadButton();
         UpdateAidButtons();
         UpdateCarried();
         var held = _selected is null ? null : InHand(_selected);
@@ -1189,7 +1208,12 @@ public partial class BattleScene : Node3D
 
     private void Reload()
     {
-        if (_busy || _selected is null || !_battle.Reload(_selected)) return;
+        if (_busy || _selected is null) return;
+        if (!_battle.Reload(_selected))
+        {
+            Sound.Play("denied");
+            return;
+        }
         Sound.Play("reload");
         Select(_selected);
     }
