@@ -109,4 +109,32 @@ public class ExplosiveTests
         Assert.Equal(Slot.Belt, soldier.Inventory.Find(grenade)!.Slot);
         Assert.Equal(-1, grenade.Timer);
     }
+
+    [Fact]
+    public void AnItemIsDrawnUsedAndPutBack()
+    {
+        var battle = Start(Row);
+        var soldier = battle.Units[0];
+        var grenade = battle.ThrowableToUse(soldier)!;
+        var cost = battle.DrawCost(soldier, grenade);
+        var tu = soldier.Tu;
+
+        Assert.True(cost > 0);
+        Assert.True(battle.UseDrawn(soldier, grenade, () => true));
+        Assert.Equal(tu - cost, soldier.Tu);
+        Assert.Equal(Slot.Belt, soldier.Inventory.Find(grenade)!.Slot);
+    }
+
+    [Fact]
+    public void AnItemThatCannotBeUsedStaysWhereItWas()
+    {
+        var battle = Start(Row);
+        var soldier = battle.Units[0];
+        var grenade = battle.ThrowableToUse(soldier)!;
+        var tu = soldier.Tu;
+
+        Assert.True(!battle.UseDrawn(soldier, grenade, () => false));
+        Assert.Equal(tu, soldier.Tu);
+        Assert.Equal(Slot.Belt, soldier.Inventory.Find(grenade)!.Slot);
+    }
 }

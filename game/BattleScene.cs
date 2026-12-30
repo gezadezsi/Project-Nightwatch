@@ -35,12 +35,11 @@ public partial class BattleScene : Node3D
     private readonly Dictionary<FireModeKind, Button> _fireButtons = new();
     private FireModeKind? _fireMode;
     private readonly HashSet<int> _fallen = new();
-    private readonly Dictionary<string, Button> _throwButtons = new();
     private Button _reloadButton = null!;
     private SquadPanel _squad = null!;
+    private Item? _useItem;
     private bool _throwing;
     private Item? _throwItem;
-    private readonly Dictionary<string, Button> _aidButtons = new();
     private MedikitUse? _aid;
     private bool _stunning;
     private bool _probing;
@@ -193,35 +192,9 @@ public partial class BattleScene : Node3D
         // Actions with what is in hand sit above the fire modes, clear of the End turn button.
         var held = new HBoxContainer();
         layer.AddChild(held);
-        foreach (var (name, action) in new (string, System.Action)[] { ("prime0", () => Prime(0)), ("prime1", () => Prime(1)), ("throw", () => ChooseThrow()) })
-        {
-            var button = new Button { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(150, 48), Visible = false };
-            button.Pressed += action;
-            held.AddChild(button);
-            _throwButtons[name] = button;
-        }
-
         _reloadButton = new Button { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(150, 48), Visible = false };
         _reloadButton.Pressed += Reload;
         held.AddChild(_reloadButton);
-
-        foreach (var (name, action) in new (string, System.Action)[]
-        {
-            ("heal", () => ChooseAid(MedikitUse.Heal)),
-            ("stimulant", () => ChooseAid(MedikitUse.Stimulant)),
-            ("painkiller", () => ChooseAid(MedikitUse.Painkiller)),
-            ("stun", ChooseStun),
-            ("panic", () => ChoosePsi(PsiAttackKind.Panic)),
-            ("control", () => ChoosePsi(PsiAttackKind.Control)),
-            ("scan", Scan),
-            ("probe", ChooseProbe),
-        })
-        {
-            var button = new Button { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(190, 48), Visible = false };
-            button.Pressed += action;
-            held.AddChild(button);
-            _aidButtons[name] = button;
-        }
 
         fire.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft, Control.LayoutPresetMode.Minsize, 12);
         fire.Position += new Vector2(0, -36);
@@ -253,6 +226,7 @@ public partial class BattleScene : Node3D
         _stunning = false;
         _probing = false;
         _psi = null;
+        CloseItemMenu();
         if (unit is not null && _battle.HasMind(unit)) Hint.Show(_layer, _text, "psi", new Vector2(450, 180));
         ClearPath();
         foreach (var view in _units) view.Selected = view.Unit == unit;
@@ -306,81 +280,18 @@ public partial class BattleScene : Node3D
         _reloadButton.Disabled = !_battle.CanReload(_selected);
     }
 
-    private void UpdateThrowButtons()
-    {
-        var item = _selected is null ? null : _battle.ThrowableToUse(_selected);
-        foreach (var button in _throwButtons.Values) button.Visible = item is not null;
-        if (item is null) return;
-
-        // The fuse can be set by hand once it is drawn; throwing primes it anyway.
-        var unprimed = item.Def.Primed && item.Timer < 0 && _battle.HeldThrowable(_selected!) == item;
-        foreach (var (name, key) in new[] { ("prime0", "throw.now"), ("prime1", "throw.later") })
-        {
-            _throwButtons[name].Visible = unprimed;
-            _throwButtons[name].Text = _text.Text(key, _battle.PrimeCost(_selected!));
-            _throwButtons[name].Disabled = _selected!.Tu < _battle.PrimeCost(_selected);
-        }
-
-        var free = _battle.HandFor(_selected!, item) is not null;
-        var what = _text.Text($"item.{item.Def.Id}");
-        _throwButtons["throw"].Text = free
-            ? _text.Text("throw.throw", what, _battle.QuickThrowCost(_selected!, item))
-            : _text.Text("throw.hands", what);
-        _throwButtons["throw"].Disabled = !free || _selected!.Tu < _battle.QuickThrowCost(_selected, item);
-    }
-
-    private void UpdateAidButtons()
-    {
-        var kit = _selected is null ? null : _battle.Held(_selected, ItemKind.Medikit);
-        foreach (var (name, key, left) in new[]
-        {
-            ("heal", "aid.heal", kit?.Heals), ("stimulant", "aid.stimulant", kit?.Stimulants), ("painkiller", "aid.painkiller", kit?.Painkillers),
-        })
-        {
-            _aidButtons[name].Visible = kit is not null;
-            if (kit is null) continue;
-            _aidButtons[name].Text = _text.Text(key, left!.Value, _battle.Rules.MedikitTu);
-            _aidButtons[name].Disabled = left == 0 || _selected!.Tu < _battle.Rules.MedikitTu;
-        }
-
-        var mind = _selected is not null && _battle.HasMind(_selected);
-        UpdateDeviceButtons();
-        foreach (var (name, key) in new[] { ("panic", "psi.panic"), ("control", "psi.control") })
-        {
-            _aidButtons[name].Visible = mind;
-            if (!mind) continue;
-            _aidButtons[name].Text = _text.Text(key, _battle.PsiCost(_selected!));
-            _aidButtons[name].Disabled = _selected!.Tu < _battle.PsiCost(_selected);
-        }
-
-        var rod = _selected is not null && _battle.Held(_selected, ItemKind.Melee) is not null;
-        _aidButtons["stun"].Visible = rod;
-        if (!rod) return;
-        _aidButtons["stun"].Text = _text.Text("aid.stun", _battle.StunRodCost(_selected!));
-        _aidButtons["stun"].Disabled = _selected!.Tu < _battle.StunRodCost(_selected);
-    }
-
-    private void UpdateDeviceButtons()
-    {
-        var scanner = _selected is not null && _battle.Held(_selected, ItemKind.Scanner) is not null;
-        _aidButtons["scan"].Visible = scanner;
-        if (scanner)
-        {
-            _aidButtons["scan"].Text = _text.Text("aid.scan", _battle.ScanCost(_selected!));
-            _aidButtons["scan"].Disabled = !_battle.CanScan(_selected!);
-        }
-
-        var probe = _selected is not null && _battle.Held(_selected, ItemKind.Probe) is { } held && _battle.Usable(_selected, held);
-        _aidButtons["probe"].Visible = probe;
-        if (!probe) return;
-        _aidButtons["probe"].Text = _text.Text("aid.probe", _battle.ProbeCost(_selected!));
-        _aidButtons["probe"].Disabled = _selected!.Tu < _battle.ProbeCost(_selected);
-    }
-
     /// <summary>Marks whatever the motion scanner picks up, until the next choice is made.</summary>
-    private void Scan()
+    private void Scan(Item? chosen = null)
     {
-        if (_busy || _selected is null || _battle.Scan(_selected) is not { } found) return;
+        if (_busy || _selected is not { } user || (chosen ?? Carried(user, ItemKind.Scanner)) is not { } scanner) return;
+        IReadOnlyList<Position>? found = null;
+        if (!_battle.UseDrawn(user, scanner, () => (found = _battle.Scan(user)) is not null))
+        {
+            Sound.Play("denied");
+            return;
+        }
+
+        ViewOf(user).Wear(InHand(user));
         Select(_selected);
         var material = new StandardMaterial3D
         {
@@ -392,39 +303,30 @@ public partial class BattleScene : Node3D
                 Mesh = new TorusMesh { InnerRadius = 0.35f, OuterRadius = 0.55f, Material = material },
                 Position = MapView.ToWorld(at) + new Vector3(0, 0.4f, 0),
             });
-        _costLabel.Text = _text.Text("battle.scanned", found.Count);
+        _costLabel.Text = _text.Text("battle.scanned", found!.Count);
     }
 
-    private void ChooseProbe()
-    {
-        if (_busy || _selected is null || _battle.Held(_selected, ItemKind.Probe) is null) return;
-        Select(_selected);
-        _probing = true;
-        _costLabel.Text = _text.Text("battle.probeWho");
-    }
+    private void ChooseProbe(Item? chosen = null) =>
+        Aim(chosen, ItemKind.Probe, "battle.probeWho", () => _probing = true);
 
-    private void ChooseAid(MedikitUse use)
-    {
-        if (_busy || _selected is null || _battle.Held(_selected, ItemKind.Medikit) is null) return;
-        Select(_selected);
-        _aid = use;
-        _costLabel.Text = _text.Text("battle.aidWho");
-    }
+    private void ChooseAid(MedikitUse use, Item? chosen = null) =>
+        Aim(chosen, ItemKind.Medikit, "battle.aidWho", () => _aid = use);
 
-    private void ChooseStun()
-    {
-        if (_busy || _selected is null || _battle.Held(_selected, ItemKind.Melee) is null) return;
-        Select(_selected);
-        _stunning = true;
-        _costLabel.Text = _text.Text("battle.stunWho");
-    }
+    private void ChooseStun(Item? chosen = null) =>
+        Aim(chosen, ItemKind.Melee, "battle.stunWho", () => _stunning = true);
 
-    private void ChoosePsi(PsiAttackKind kind)
+    private void ChoosePsi(PsiAttackKind kind, Item? chosen = null) =>
+        Aim(chosen, ItemKind.Amp, "battle.psiWho", () => _psi = kind);
+
+    /// <summary>Waits for the click that says whom to use an item on. Nothing is spent until then.</summary>
+    private void Aim(Item? chosen, ItemKind kind, string prompt, System.Action mode)
     {
-        if (_busy || _selected is null || !_battle.HasMind(_selected)) return;
-        Select(_selected);
-        _psi = kind;
-        _costLabel.Text = _text.Text("battle.psiWho");
+        if (_busy || _selected is not { } user || (chosen ?? Carried(user, kind)) is not { } item
+            || _battle.HandFor(user, item) is null) return;
+        Select(user);
+        _useItem = item;
+        mode();
+        _costLabel.Text = _text.Text(prompt);
     }
 
     /// <summary>The next click after choosing a medikit use or the stun rod.</summary>
@@ -433,14 +335,17 @@ public partial class BattleScene : Node3D
         var user = _selected!;
         if (_stunning)
         {
-            var events = target is null ? new List<BattleEvent>() : _battle.Stun(user, target);
+            IReadOnlyList<BattleEvent> events = [];
+            if (target is not null) _battle.UseDrawn(user, _useItem!, () => (events = _battle.Stun(user, target)).Count > 0);
+            ViewOf(user).Wear(InHand(user));
             Select(user);
             if (events.Count == 0) _costLabel.Text = _text.Text("battle.outOfReach");
             else Play(events);
             return;
         }
 
-        var done = target is not null && _battle.UseMedikit(user, target, _aid!.Value);
+        var use = _aid!.Value;
+        var done = target is not null && _battle.UseDrawn(user, _useItem!, () => _battle.UseMedikit(user, target, use));
         Select(user);
         _costLabel.Text = _text.Text(done ? "battle.treated" : "battle.noTreat");
         foreach (var view in _units) Settle(view);
@@ -501,9 +406,7 @@ public partial class BattleScene : Node3D
 
     private void UpdateFireButtons()
     {
-        UpdateThrowButtons();
         UpdateReloadButton();
-        UpdateAidButtons();
         UpdateCarried();
         var held = _selected is null ? null : InHand(_selected);
         foreach (var button in _fireButtons.Values) Style.Icon(button, $"item_{held}", 72, above: true);
@@ -733,6 +636,7 @@ public partial class BattleScene : Node3D
     private void Click(Vector2 mouse)
     {
         if (_busy) return;
+        CloseItemMenu();
 
         if (_throwing && _selected is not null && TileAt(mouse) is { } spot)
         {
@@ -744,7 +648,8 @@ public partial class BattleScene : Node3D
         if (_selected is not null && _probing)
         {
             var user = _selected;
-            var read = unit is not null && _battle.Probe(user, unit);
+            var read = unit is not null && _battle.UseDrawn(user, _useItem!, () => _battle.Probe(user, unit));
+            ViewOf(user).Wear(InHand(user));
             Select(user);
             _costLabel.Text = read
                 ? _text.Text("battle.probed", unit!.Health, unit.Type.Health, unit.Tu, unit.Type.Reactions, unit.Type.Firing,
@@ -755,7 +660,9 @@ public partial class BattleScene : Node3D
         if (_selected is not null && _psi is { } attack)
         {
             var user = _selected;
-            var events = unit is null ? new List<BattleEvent>() : _battle.PsiAttack(user, unit, attack);
+            IReadOnlyList<BattleEvent> events = [];
+            if (unit is not null) _battle.UseDrawn(user, _useItem!, () => (events = _battle.PsiAttack(user, unit, attack)).Count > 0);
+            ViewOf(user).Wear(InHand(user));
             Select(user);
             if (events.Count == 0) _costLabel.Text = _text.Text("battle.psiNo");
             else Play(events);
@@ -1371,7 +1278,13 @@ public partial class BattleScene : Node3D
         if (key.Keycode == Key.Escape)
         {
             if (_busy) return;
-            // Esc first puts down whatever is being aimed.
+            // Esc first shuts the item menu or puts down whatever is being aimed.
+            if (_itemMenu is not null)
+            {
+                CloseItemMenu();
+                return;
+            }
+
             if (_throwing || _fireMode is not null || _aid is not null || _stunning || _probing || _psi is not null)
             {
                 Select(_selected);

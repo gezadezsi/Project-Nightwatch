@@ -190,6 +190,7 @@ Each cell shows accuracy % / TU %. Conventional and laser values are Checked aga
 - Reload is 15 TU (Checked); what is left in the old clip is kept (Our call).
 - A two-handed weapon with the other hand full has 80% accuracy (Checked).
 - A squad with no ammunition can abort the mission, which counts as a defeat (Our call).
+- Using an item from the pack or belt (medikit, stun rod, scanner, probe, psi amp) costs the move to a hand plus the action, and the item goes back afterwards at no extra cost (Our call). If the action fails, nothing is spent.
 
 ### M3: grenades and destruction
 
