@@ -26,7 +26,6 @@ public partial class BattleScene : Node3D
     private CameraRig _camera = null!;
     private Localizer _text = null!;
     private Label _levelLabel = null!;
-    private VBoxContainer _hud = null!;
     private int _level;
     private Label _sightLabel = null!;
     /// <summary>What is on screen now; it follows the events being played.</summary>
@@ -100,114 +99,12 @@ public partial class BattleScene : Node3D
         var layer = _layer = new CanvasLayer();
         AddChild(layer);
         Style.Apply();
-        var sheet = new PanelContainer { Position = new Vector2(12, 12), CustomMinimumSize = new Vector2(360, 0) };
-        layer.AddChild(sheet);
-        _hud = new VBoxContainer();
-        sheet.AddChild(_hud);
-        _levelLabel = AddLabel();
-        var who = new HBoxContainer();
-        _hud.AddChild(who);
-        _face = Style.Image("face_soldier", 84, 84);
-        who.AddChild(_face);
-        var measures = new VBoxContainer();
-        who.AddChild(measures);
-        _unitLabel = Style.Title("", 17);
-        measures.AddChild(_unitLabel);
-        _bars = new VBoxContainer();
-        _bars.AddThemeConstantOverride("separation", 2);
-        measures.AddChild(_bars);
-        _tuBar = Style.Bar(new Color("5f8a2f"), 250);
-        _energyBar = Style.Bar(new Color("a87a22"), 250);
-        _healthBar = Style.Bar(new Color("a03c30"), 250);
-        _moraleBar = Style.Bar(new Color("3d6a8c"), 250);
-        foreach (var bar in new[] { _tuBar, _energyBar, _healthBar, _moraleBar }) _bars.AddChild(bar);
-        _statsLabel = AddLabel();
-        _costLabel = AddLabel();
-        _costLabel.AddThemeColorOverride("font_color", Style.Brass);
-        _sightLabel = AddLabel();
-        _sightLabel.AddThemeColorOverride("font_color", Style.Alert);
-        _sighted = new HBoxContainer();
-        _hud.AddChild(_sighted);
-        var help = new Label { Text = _text.Text("battle.help") };
-        help.AddThemeFontSizeOverride("font_size", 13);
-        help.AddThemeConstantOverride("outline_size", 4);
-        help.AddThemeColorOverride("font_outline_color", Colors.Black);
-        layer.AddChild(help);
-        help.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft, Control.LayoutPresetMode.Minsize, 12);
-
-        // No keyboard focus, so game keys never press the button.
-        var endTurn = new Button { Text = _text.Text("battle.endTurn"), FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(160, 48) };
-        endTurn.Pressed += EndTurn;
-        layer.AddChild(endTurn);
-        endTurn.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomRight, Control.LayoutPresetMode.Minsize, 24);
         AddChild(_path);
         AddChild(_items);
         AddChild(_hazards);
         _cursor = Cursor();
         AddChild(_cursor);
-
-        var bag = new Button { Text = _text.Text("battle.inventory"), FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(160, 40) };
-        bag.Pressed += ToggleInventory;
-        layer.AddChild(bag);
-        Hint.Show(layer, _text, "battle", new Vector2(450, 16));
-        bag.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.Minsize, 16);
-        bag.Position += new Vector2(0, 48);
-
-        // Two presses, so one stray click does not end the mission.
-        var abort = new Button { Text = _text.Text("battle.abort"), FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(160, 40) };
-        abort.Pressed += () =>
-        {
-            if (_busy) return;
-            if (abort.Text == _text.Text("battle.abort"))
-            {
-                abort.Text = _text.Text("battle.abortConfirm");
-                GetTree().CreateTimer(3).Timeout += () => abort.Text = _text.Text("battle.abort");
-                return;
-            }
-
-            _battle.Abort();
-            ShowResult(Faction.Alien);
-        };
-        layer.AddChild(abort);
-        abort.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.Minsize, 16);
-
-        var save = new Button { Text = _text.Text("battle.save"), FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(160, 40) };
-        save.Pressed += () =>
-        {
-            if (_busy) return;
-            Saves.Write(_battle);
-            _costLabel.Text = _text.Text("battle.saved", Saves.Folder);
-        };
-        layer.AddChild(save);
-        save.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.Minsize, 16);
-        save.Position += new Vector2(0, 96);
-
-        var fire = new HBoxContainer();
-        layer.AddChild(fire);
-        foreach (var kind in new[] { FireModeKind.Snap, FireModeKind.Aimed, FireModeKind.Auto })
-        {
-            var button = new Button { ToggleMode = true, FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(210, 48) };
-            button.Pressed += () => ChooseFire(kind);
-            fire.AddChild(button);
-            _fireButtons[kind] = button;
-        }
-
-        // Actions with what is in hand sit above the fire modes, clear of the End turn button.
-        var held = new HBoxContainer();
-        layer.AddChild(held);
-        _holdButton = new Button { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(170, 48), Visible = false };
-        _holdButton.Pressed += () => ToggleHold(false);
-        held.AddChild(_holdButton);
-        _reloadButton = new Button { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(150, 48), Visible = false };
-        _reloadButton.Pressed += Reload;
-        held.AddChild(_reloadButton);
-
-        fire.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft, Control.LayoutPresetMode.Minsize, 12);
-        fire.Position += new Vector2(0, -36);
-        held.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft, Control.LayoutPresetMode.Minsize, 12);
-        held.Position += new Vector2(0, -140);
-
-        DressHud(layer, sheet, endTurn, [bag, save, abort], fire, held, help);
+        BuildHud(layer);
 
         foreach (var unit in _battle.Units)
         {
@@ -264,8 +161,15 @@ public partial class BattleScene : Node3D
         foreach (var alien in _battle.Units.Where(u => u.Active && seen.Contains(u.Number)).Take(6))
         {
             var id = Style.Picture($"face_{alien.Type.Id}") is null ? alien.Type.Id.Split('_')[0] : alien.Type.Id;
-            _sighted.AddChild(Style.Image($"face_{id}", 52, 52));
+            var button = new Button { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(52, 52) };
+            Round(button, 8);
+            Style.Icon(button, $"face_{id}", 44);
+            button.IconAlignment = HorizontalAlignment.Center;
+            button.Pressed += () => LookAt(alien);
+            _sighted.AddChild(button);
         }
+
+        _contacts.Visible = _sighted.GetChildCount() > 0 && seen.Count > 0;
     }
 
     /// <summary>What a unit has ready, or else holds, for its figure to show.</summary>
@@ -415,6 +319,7 @@ public partial class BattleScene : Node3D
     {
         UpdateReloadButton();
         UpdateHoldButton();
+        UpdateKneelButton();
         UpdateCarried();
         var held = _selected is null ? null : InHand(_selected);
         foreach (var button in _fireButtons.Values) Style.Icon(button, $"item_{held}", 72, above: true);
@@ -1186,6 +1091,7 @@ public partial class BattleScene : Node3D
         _view.Face(_camera.Camera.GlobalBasis.Z);
         UpdateOverhead();
         _squad.Show(_battle.Units, _selected);
+        UpdateHud();
         UpdateMap();
         Engine.TimeScale = _busy && Input.IsPhysicalKeyPressed(Key.Space) ? 3 : 1;
         var tile = _busy || _inventory is not null ? null : TileAt(GetViewport().GetMousePosition());
@@ -1198,7 +1104,7 @@ public partial class BattleScene : Node3D
     private void UpdatePointer(Position? tile)
     {
         var mouse = GetViewport().GetMousePosition();
-        var overButton = GetViewport().GuiGetHoveredControl() is BaseButton;
+        var overButton = GetViewport().GuiGetHoveredControl() is not null;
         if (_busy || _inventory is not null || overButton || _selected is not { Active: true, Faction: Faction.Player } unit)
             Pointer.Set(PointerKind.Normal);
         else if (_throwing)
@@ -1267,12 +1173,6 @@ public partial class BattleScene : Node3D
             .FirstOrDefault();
     }
 
-    private Label AddLabel()
-    {
-        var label = new Label();
-        _hud.AddChild(label);
-        return label;
-    }
 
     private void ShowLevel(int level)
     {
@@ -1280,7 +1180,7 @@ public partial class BattleScene : Node3D
         _view.ShowUpTo(_level);
         ClearPath();
         foreach (var view in _units) view.Visible = IsShown(view);
-        _levelLabel.Text = _text.Text("battle.level", _level + 1, _map.Levels);
+        _levelLabel.Text = $"{_level + 1} / {_map.Levels}";
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -1304,6 +1204,12 @@ public partial class BattleScene : Node3D
         {
             if (_busy) return;
             // Esc first shuts the item menu or puts down whatever is being aimed.
+            if (_menu.Visible || _keys.Visible)
+            {
+                _menu.Visible = _keys.Visible = false;
+                return;
+            }
+
             if (_itemMenu is not null)
             {
                 CloseItemMenu();
@@ -1318,6 +1224,7 @@ public partial class BattleScene : Node3D
             if (_battle.Winner is null) Saves.Write(_battle);
             GetTree().ChangeSceneToFile("res://TitleScreen.tscn");
         }
+        else if (key.PhysicalKeycode == Key.F1) _keys.Visible = !_keys.Visible;
         else if (key.PhysicalKeycode == Key.R) ShowLevel(_level + 1);
         else if (key.PhysicalKeycode == Key.F) ShowLevel(_level - 1);
         else if (key.PhysicalKeycode == Key.K) Kneel();
