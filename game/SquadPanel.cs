@@ -9,7 +9,8 @@ namespace Nightwatch.Game;
 public partial class SquadPanel : PanelContainer
 {
     private readonly VBoxContainer _rows = new();
-    private readonly Label _total = new();
+    private readonly Button _total = new() { Flat = true, FocusMode = FocusModeEnum.None, Alignment = HorizontalAlignment.Left };
+    private bool _folded = Settings.SquadFolded;
     private readonly Dictionary<Unit, (Button Button, ProgressBar Bar)> _lines = [];
     private readonly Localizer _text;
     private readonly System.Func<Unit, string> _name;
@@ -23,6 +24,7 @@ public partial class SquadPanel : PanelContainer
         _rows.AddThemeConstantOverride("separation", 2);
         _total.AddThemeFontSizeOverride("font_size", 15);
         _total.AddThemeColorOverride("font_color", new Color("e8c45a"));
+        _total.Pressed += Fold;
         _rows.AddChild(_total);
         AddChild(_rows);
     }
@@ -41,12 +43,22 @@ public partial class SquadPanel : PanelContainer
             if (!_lines.TryGetValue(unit, out var line)) _lines[unit] = line = Add(unit);
             var tu = unit.Active ? unit.Tu : 0;
             Style.Set(line.Bar, tu, unit.MaxTu, unit.Active ? _text.Text("hud.tu", tu, unit.MaxTu) : _text.Text("squad.down"));
+            line.Button.Visible = !_folded;
             line.Button.Disabled = !unit.Active;
             line.Button.SetPressedNoSignal(unit == selected);
         }
 
         var able = squad.Where(u => u.Active).ToList();
-        _total.Text = _text.Text("squad.total", able.Sum(u => u.Tu), able.Sum(u => u.MaxTu));
+        _total.Text = (_folded ? "▸  " : "▾  ") + _text.Text("squad.total", able.Sum(u => u.Tu), able.Sum(u => u.MaxTu));
+    }
+
+    private void Fold()
+    {
+        _folded = !_folded;
+        Settings.SquadFolded = _folded;
+        // A container keeps its old height until told to shrink.
+        foreach (var line in _lines.Values) line.Button.Visible = !_folded;
+        ResetSize();
     }
 
     private (Button, ProgressBar) Add(Unit unit)
