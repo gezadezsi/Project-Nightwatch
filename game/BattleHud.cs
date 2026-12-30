@@ -77,6 +77,16 @@ public partial class BattleScene
         _squad.OffsetLeft = _squad.OffsetRight = -12;
         _squad.OffsetTop = _squad.OffsetBottom = 54;
 
+        // The map sits to the left of the squad list, whatever that list's width.
+        _miniMap = new MiniMap(_text);
+        _miniMap.AddThemeStyleboxOverride("panel", Flat(new Color(.06f, .07f, .05f, .76f), 14, new Color(.55f, .51f, .37f, .7f), 2, 8));
+        _miniMap.Chosen += LookAtTile;
+        layer.AddChild(_miniMap);
+        _miniMap.SetAnchorsPreset(Control.LayoutPreset.TopRight);
+        _miniMap.GrowHorizontal = Control.GrowDirection.Begin;
+        _miniMap.OffsetTop = _miniMap.OffsetBottom = 54;
+        _squad.Resized += () => _miniMap.OffsetLeft = _miniMap.OffsetRight = -(12 + _squad.Size.X + 8);
+
         help.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft, Control.LayoutPresetMode.Minsize, 8);
 
         // Actions gather bottom right, growing leftwards as there are more of them.
@@ -126,6 +136,25 @@ public partial class BattleScene
     /// Health over your own people. Others get only a mark of their side: how hurt an alien is stays unknown
     /// until a mind probe tells.
     /// </summary>
+    private void UpdateMap()
+    {
+        const float tile = MapView.TileSize;
+        var dots = _units
+            .Where(v => v.Unit.Active && !_fallen.Contains(v.Unit.Number) && (v.Unit.Faction == Faction.Player
+                || _seen.Contains(v.Unit.Number) || (v.Unit.Faction == Faction.Civilian && _inView.Contains(v.Unit.Position))))
+            .Select(v => new MiniMap.Dot(new Vector2(v.Position.X, v.Position.Z) / tile, v.Unit.Faction, v.Unit == _selected))
+            .ToList();
+        _miniMap.Show(_battle, _level, _inView, dots, _scanned, _camera.Rotation.Y, new Vector2(_camera.Position.X, _camera.Position.Z) / tile);
+    }
+
+    private void LookAtTile(Vector2 at)
+    {
+        var map = _battle.Map;
+        _camera.Position = new Vector3(
+            System.Math.Clamp(at.X, 0, map.Width - 1) * MapView.TileSize, _camera.Position.Y,
+            System.Math.Clamp(at.Y, 0, map.Depth - 1) * MapView.TileSize);
+    }
+
     private void UpdateOverhead()
     {
         foreach (var view in _units)
