@@ -36,7 +36,10 @@ public partial class BattleScene : Node3D
     private FireModeKind? _fireMode;
     private readonly HashSet<int> _fallen = new();
     private readonly Dictionary<string, Button> _throwButtons = new();
+    private Button _reloadButton = null!;
+    private SquadPanel _squad = null!;
     private bool _throwing;
+    private Item? _throwItem;
     private readonly Dictionary<string, Button> _aidButtons = new();
     private MedikitUse? _aid;
     private bool _stunning;
@@ -190,13 +193,17 @@ public partial class BattleScene : Node3D
         // Actions with what is in hand sit above the fire modes, clear of the End turn button.
         var held = new HBoxContainer();
         layer.AddChild(held);
-        foreach (var (name, action) in new (string, System.Action)[] { ("prime0", () => Prime(0)), ("prime1", () => Prime(1)), ("throw", ChooseThrow) })
+        foreach (var (name, action) in new (string, System.Action)[] { ("prime0", () => Prime(0)), ("prime1", () => Prime(1)), ("throw", () => ChooseThrow()) })
         {
             var button = new Button { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(150, 48), Visible = false };
             button.Pressed += action;
             held.AddChild(button);
             _throwButtons[name] = button;
         }
+
+        _reloadButton = new Button { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(150, 48), Visible = false };
+        _reloadButton.Pressed += Reload;
+        held.AddChild(_reloadButton);
 
         foreach (var (name, action) in new (string, System.Action)[]
         {
@@ -286,13 +293,27 @@ public partial class BattleScene : Node3D
         _battle.ReadyWeapon(unit)?.Def.Id
         ?? unit.Inventory.Items.FirstOrDefault(p => p.Slot is Slot.RightHand or Slot.LeftHand)?.Item.Def.Id;
 
+    /// <summary>Shown for any weapon that takes clips; says why when it cannot be reloaded.</summary>
+    private void UpdateReloadButton()
+    {
+        var weapon = _selected is null || _selected.Machine ? null : _battle.ReadyWeapon(_selected);
+        _reloadButton.Visible = weapon?.Def.Clip is not null;
+        if (!_reloadButton.Visible) return;
+
+        var spare = _selected!.Inventory.Items.Any(p => p.Item.Def.Id == weapon!.Def.Clip && p.Item.Rounds > 0);
+        _reloadButton.Text = _text.Text(_battle.CanReload(_selected) || (spare && _selected.Tu < _battle.Rules.ReloadTu)
+            ? "reload.do" : spare ? "reload.full" : "reload.none", _battle.Rules.ReloadTu);
+        _reloadButton.Disabled = !_battle.CanReload(_selected);
+    }
+
     private void UpdateThrowButtons()
     {
-        var item = _selected is null ? null : _battle.HeldThrowable(_selected);
+        var item = _selected is null ? null : _battle.ThrowableToUse(_selected);
         foreach (var button in _throwButtons.Values) button.Visible = item is not null;
         if (item is null) return;
 
-        var unprimed = item.Def.Primed && item.Timer < 0;
+        // The fuse can be set by hand once it is drawn; throwing primes it anyway.
+        var unprimed = item.Def.Primed && item.Timer < 0 && _battle.HeldThrowable(_selected!) == item;
         foreach (var (name, key) in new[] { ("prime0", "throw.now"), ("prime1", "throw.later") })
         {
             _throwButtons[name].Visible = unprimed;
@@ -300,8 +321,12 @@ public partial class BattleScene : Node3D
             _throwButtons[name].Disabled = _selected!.Tu < _battle.PrimeCost(_selected);
         }
 
-        _throwButtons["throw"].Text = _text.Text("throw.throw", _text.Text($"item.{item.Def.Id}"), _battle.ThrowCost(_selected!));
-        _throwButtons["throw"].Disabled = _selected!.Tu < _battle.ThrowCost(_selected);
+        var free = _battle.HandFor(_selected!, item) is not null;
+        var what = _text.Text($"item.{item.Def.Id}");
+        _throwButtons["throw"].Text = free
+            ? _text.Text("throw.throw", what, _battle.QuickThrowCost(_selected!, item))
+            : _text.Text("throw.hands", what);
+        _throwButtons["throw"].Disabled = !free || _selected!.Tu < _battle.QuickThrowCost(_selected, item);
     }
 
     private void UpdateAidButtons()
@@ -443,9 +468,15 @@ public partial class BattleScene : Node3D
         Select(_selected);
     }
 
-    private void ChooseThrow()
+    private void ChooseThrow(Item? chosen = null)
     {
-        if (_busy || _selected is null || _battle.HeldThrowable(_selected) is null) return;
+        if (_busy || _selected is null || (chosen ?? _battle.ThrowableToUse(_selected)) is not { } item
+            || _battle.HandFor(_selected, item) is null) return;
+        _throwItem = item;
+        _aid = null;
+        _stunning = false;
+        _probing = false;
+        _psi = null;
         ClearPath();
         _fireMode = null;
         _throwing = true;
@@ -456,7 +487,7 @@ public partial class BattleScene : Node3D
     private void ThrowAt(Position tile)
     {
         var unit = _selected!;
-        var events = _battle.Throw(unit, tile);
+        var events = _battle.QuickThrow(unit, _throwItem!, tile);
         if (events.Count == 0)
         {
             _costLabel.Text = _text.Text("battle.noThrow");
@@ -471,6 +502,7 @@ public partial class BattleScene : Node3D
     private void UpdateFireButtons()
     {
         UpdateThrowButtons();
+        UpdateReloadButton();
         UpdateAidButtons();
         UpdateCarried();
         var held = _selected is null ? null : InHand(_selected);
@@ -662,6 +694,18 @@ public partial class BattleScene : Node3D
             || (view.Unit.Faction == Faction.Civilian && _inView.Contains(view.Unit.Position)));
 
     /// <summary>A soldier goes by number, a vehicle by what it is.</summary>
+    /// <summary>Chosen from the squad list: show the soldier's floor, and bring them into view if need be.</summary>
+    private void ChooseFromSquad(Unit unit)
+    {
+        if (_busy || _inventory is not null || !unit.Active) return;
+        ShowLevel(unit.Position.Level);
+        Select(unit);
+        var at = MapView.ToWorld(unit.Position);
+        var onScreen = _camera.Camera.UnprojectPosition(at);
+        if (!GetViewport().GetVisibleRect().Grow(-220).HasPoint(onScreen))
+            _camera.Position = new Vector3(at.X, _camera.Position.Y, at.Z);
+    }
+
     private string NameOf(Unit unit) => unit.Faction != Faction.Player ? _text.Text("psi.alien")
         : unit.Machine ? _text.Text($"item.{unit.Type.Id}") : _text.Text("battle.unit", unit.Number);
 
@@ -725,6 +769,7 @@ public partial class BattleScene : Node3D
         if (unit is { Faction: Faction.Alien })
         {
             if (_selected is not null && _fireMode is { } kind) Shoot(_selected, unit, kind);
+            else if (_selected is not null) _costLabel.Text = _text.Text("battle.chooseShot");
             return;
         }
         if (unit is not null || _selected is null || TileAt(mouse) is not { } tile)
@@ -1176,7 +1221,12 @@ public partial class BattleScene : Node3D
 
     private void Reload()
     {
-        if (_busy || _selected is null || !_battle.Reload(_selected)) return;
+        if (_busy || _selected is null) return;
+        if (!_battle.Reload(_selected))
+        {
+            Sound.Play("denied");
+            return;
+        }
         Sound.Play("reload");
         Select(_selected);
     }
@@ -1204,13 +1254,34 @@ public partial class BattleScene : Node3D
     {
         _view.Face(_camera.Camera.GlobalBasis.Z);
         UpdateOverhead();
+        _squad.Show(_battle.Units, _selected);
         Engine.TimeScale = _busy && Input.IsPhysicalKeyPressed(Key.Space) ? 3 : 1;
         var tile = _busy || _inventory is not null ? null : TileAt(GetViewport().GetMousePosition());
         _cursor.Visible = tile is { } p && _battle.ExploredTiles.Contains(p);
         if (tile is { } at) _cursor.Position = MapView.ToWorld(at) + new Vector3(0, 0.07f, 0);
+        UpdatePointer(tile);
     }
 
-    public override void _ExitTree() => Engine.TimeScale = 1;
+    /// <summary>A sight over an enemy or while aiming; crossed out where a shot or throw cannot be made.</summary>
+    private void UpdatePointer(Position? tile)
+    {
+        var mouse = GetViewport().GetMousePosition();
+        var overButton = GetViewport().GuiGetHoveredControl() is BaseButton;
+        if (_busy || _inventory is not null || overButton || _selected is not { Active: true, Faction: Faction.Player } unit)
+            Pointer.Set(PointerKind.Normal);
+        else if (_throwing)
+            Pointer.Set(tile is { } to && _battle.CanQuickThrow(unit, _throwItem!, to) ? PointerKind.Throw : PointerKind.Blocked);
+        else if (UnitAt(mouse) is { Faction: Faction.Alien })
+            Pointer.Set(PointerKind.Attack);
+        else
+            Pointer.Set(_fireMode is null ? PointerKind.Normal : PointerKind.Aim);
+    }
+
+    public override void _ExitTree()
+    {
+        Engine.TimeScale = 1;
+        Pointer.Set(PointerKind.Normal);
+    }
 
     /// <summary>The corners of the tile under the mouse.</summary>
     private static MeshInstance3D Cursor()
@@ -1300,6 +1371,12 @@ public partial class BattleScene : Node3D
         if (key.Keycode == Key.Escape)
         {
             if (_busy) return;
+            // Esc first puts down whatever is being aimed.
+            if (_throwing || _fireMode is not null || _aid is not null || _stunning || _probing || _psi is not null)
+            {
+                Select(_selected);
+                return;
+            }
             if (_battle.Winner is null) Saves.Write(_battle);
             GetTree().ChangeSceneToFile("res://TitleScreen.tscn");
         }

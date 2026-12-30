@@ -49,6 +49,9 @@ public static class Settings
     /// <summary>Show short hints the first time each screen is opened.</summary>
     public static bool Hints { get => Get("hints", true); set => Set("hints", value); }
 
+    /// <summary>The squad list in battle folded down to its total.</summary>
+    public static bool SquadFolded { get => Get("squad_folded", false); set => Set("squad_folded", value); }
+
     public static bool HintSeen(string id) => Get("seen_" + id, false);
 
     public static void SeeHint(string id, bool seen = true) => Set("seen_" + id, seen);

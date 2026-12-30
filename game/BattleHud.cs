@@ -69,6 +69,14 @@ public partial class BattleScene
         top.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.Minsize, 12);
         top.GrowHorizontal = Control.GrowDirection.Begin;
 
+        _squad = new SquadPanel(_text, NameOf, ChooseFromSquad);
+        _squad.AddThemeStyleboxOverride("panel", Flat(new Color(.06f, .07f, .05f, .76f), 14, new Color(.55f, .51f, .37f, .7f), 2, 8));
+        layer.AddChild(_squad);
+        _squad.SetAnchorsPreset(Control.LayoutPreset.TopRight);
+        _squad.GrowHorizontal = Control.GrowDirection.Begin;
+        _squad.OffsetLeft = _squad.OffsetRight = -12;
+        _squad.OffsetTop = _squad.OffsetBottom = 54;
+
         help.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft, Control.LayoutPresetMode.Minsize, 8);
 
         // Actions gather bottom right, growing leftwards as there are more of them.
@@ -88,7 +96,7 @@ public partial class BattleScene
         fire.AddThemeConstantOverride("separation", 8);
         Pin(fire, 32);
 
-        foreach (var button in _throwButtons.Values.Concat(_aidButtons.Values))
+        foreach (var button in _throwButtons.Values.Concat(_aidButtons.Values).Append(_reloadButton))
         {
             Round(button, 18);
             button.CustomMinimumSize = new Vector2(0, 38);
@@ -135,7 +143,14 @@ public partial class BattleScene
             Round(button, 10);
             Style.Icon(button, $"item_{placed.Item.Def.Id}", 50);
             button.IconAlignment = HorizontalAlignment.Center;
-            button.Pressed += ToggleInventory;
+            // A grenade is readied and a clip loaded from here; anything else opens the inventory.
+            var item = placed.Item;
+            button.Pressed += () =>
+            {
+                if (item.Def.Throwable) ChooseThrow(item);
+                else if (item.Def.Kind == ItemKind.Clip && _selected is not null && _battle.CanReload(_selected)) Reload();
+                else ToggleInventory();
+            };
             _carried.AddChild(button);
         }
     }
