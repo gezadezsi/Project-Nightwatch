@@ -30,31 +30,25 @@ jobs:
       - name: Export
         run: |
           godot=$(ls "$RUNNER_TEMP"/godot/*/Godot_v*_mono_linux.x86_64)
-          mkdir -p build/windows build/linux build/macos
+          mkdir -p build/windows build/macos
           "$godot" --headless --path game --import
           "$godot" --headless --path game --export-release Windows "$PWD/build/windows/ProjectNightwatch.exe"
-          "$godot" --headless --path game --export-release Linux "$PWD/build/linux/ProjectNightwatch.x86_64"
           "$godot" --headless --path game --export-release macOS "$PWD/build/macos/ProjectNightwatch.zip"
           # Godot can finish without an error code when the C# build failed, so look for the results.
           test -f build/windows/ProjectNightwatch.exe
           test -n "$(find build/windows -name Nightwatch.dll)"
-          test -n "$(find build/linux -name Nightwatch.dll)"
           unzip -l build/macos/ProjectNightwatch.zip | grep Nightwatch.dll
-      - name: Start the Linux build
+      # The runner cannot run the Windows build, so start the project itself to catch errors on launch.
+      - name: Start the game
         run: |
-          build/linux/ProjectNightwatch.x86_64 --headless --quit-after 120 2>&1 | tee run.log
+          godot=$(ls "$RUNNER_TEMP"/godot/*/Godot_v*_mono_linux.x86_64)
+          dotnet build game/Nightwatch.csproj
+          "$godot" --headless --path game --quit-after 120 2>&1 | tee run.log
           ! grep -E 'ERROR|Exception' run.log
       - uses: actions/upload-artifact@v4
         with:
           name: ProjectNightwatch-windows
           path: build/windows/
-          if-no-files-found: error
-      # Zipped first, because an artifact does not keep the permission to run a file.
-      - run: tar -C build/linux -czf build/ProjectNightwatch-linux.tar.gz .
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ProjectNightwatch-linux
-          path: build/ProjectNightwatch-linux.tar.gz
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
