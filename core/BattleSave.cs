@@ -9,7 +9,8 @@ namespace Nightwatch.Core;
 public sealed record SavedItem(string Id, int Rounds, int Timer, int Heals, int Stimulants, int Painkillers, Slot Slot = Slot.Ground, int X = 0, int Y = 0);
 
 public sealed record SavedUnit(int Number, UnitType Type, Faction Faction, Position Position, Facing Facing, bool Kneeling, int Tu, int Energy,
-    int Health, int Stun, int Morale, List<BodyPart> Wounds, int Soothed, Armour Armour, List<SavedItem> Items, bool Dazed = false, string Name = "");
+    int Health, int Stun, int Morale, List<BodyPart> Wounds, int Soothed, Armour Armour, List<SavedItem> Items, bool Dazed = false, string Name = "",
+    bool HoldFire = false);
 
 public sealed record SavedPile(Position At, List<SavedItem> Items);
 
@@ -33,7 +34,7 @@ public sealed partial class Battle
 
         return new SavedBattle(1, map,
             Units.Select(u => new SavedUnit(u.Number, u.Type, u.Faction, u.Position, u.Facing, u.Kneeling, u.Tu, u.Energy, u.Health, u.Stun,
-                u.Morale, u.Wounds.ToList(), u.Soothed, u.Armour, u.Inventory.Items.Select(p => Write(p.Item, p.Slot, p.X, p.Y)).ToList(), u.Dazed, u.Name)).ToList(),
+                u.Morale, u.Wounds.ToList(), u.Soothed, u.Armour, u.Inventory.Items.Select(p => Write(p.Item, p.Slot, p.X, p.Y)).ToList(), u.Dazed, u.Name, u.HoldFire)).ToList(),
             _supply.Select(i => Write(i)).ToList(),
             _ground.Select(g => new SavedPile(g.Key, g.Value.Select(i => Write(i)).ToList())).ToList(),
             _smoke.Select(c => new SavedCloud(c.Key, c.Value)).ToList(),
@@ -87,6 +88,7 @@ public sealed partial class Battle
                 Armour = saved.Armour,
                 Dazed = saved.Dazed,
                 Name = saved.Name,
+                HoldFire = saved.HoldFire,
             };
             foreach (var part in saved.Wounds) unit.AddWound(part);
             foreach (var item in saved.Items) unit.Inventory.Put(Read(item), item.Slot, item.X, item.Y);

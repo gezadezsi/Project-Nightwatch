@@ -36,6 +36,7 @@ public partial class BattleScene : Node3D
     private FireModeKind? _fireMode;
     private readonly HashSet<int> _fallen = new();
     private Button _reloadButton = null!;
+    private Button _holdButton = null!;
     private SquadPanel _squad = null!;
     private Item? _useItem;
     private bool _throwing;
@@ -192,6 +193,9 @@ public partial class BattleScene : Node3D
         // Actions with what is in hand sit above the fire modes, clear of the End turn button.
         var held = new HBoxContainer();
         layer.AddChild(held);
+        _holdButton = new Button { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(170, 48), Visible = false };
+        _holdButton.Pressed += () => ToggleHold(false);
+        held.AddChild(_holdButton);
         _reloadButton = new Button { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(150, 48), Visible = false };
         _reloadButton.Pressed += Reload;
         held.AddChild(_reloadButton);
@@ -407,6 +411,7 @@ public partial class BattleScene : Node3D
     private void UpdateFireButtons()
     {
         UpdateReloadButton();
+        UpdateHoldButton();
         UpdateCarried();
         var held = _selected is null ? null : InHand(_selected);
         foreach (var button in _fireButtons.Values) Style.Icon(button, $"item_{held}", 72, above: true);
@@ -1138,6 +1143,21 @@ public partial class BattleScene : Node3D
         Select(_selected);
     }
 
+    private void UpdateHoldButton()
+    {
+        _holdButton.Visible = _selected is { Active: true, Faction: Faction.Player };
+        if (_holdButton.Visible) _holdButton.Text = _text.Text(_selected!.HoldFire ? "hold.on" : "hold.off");
+    }
+
+    /// <summary>Switches the chosen soldier's reaction fire, or with everyone, sets the whole squad to match.</summary>
+    private void ToggleHold(bool everyone)
+    {
+        if (_busy || _selected is not { Active: true, Faction: Faction.Player } chosen) return;
+        var hold = !chosen.HoldFire;
+        foreach (var unit in everyone ? _battle.Units.Where(u => u.Faction == Faction.Player) : [chosen]) unit.HoldFire = hold;
+        Select(chosen);
+    }
+
     private void Kneel()
     {
         if (_busy || _selected is null) return;
@@ -1296,6 +1316,7 @@ public partial class BattleScene : Node3D
         else if (key.PhysicalKeycode == Key.R) ShowLevel(_level + 1);
         else if (key.PhysicalKeycode == Key.F) ShowLevel(_level - 1);
         else if (key.PhysicalKeycode == Key.K) Kneel();
+        else if (key.PhysicalKeycode == Key.H) ToggleHold(key.ShiftPressed);
         else if (key.PhysicalKeycode == Key.L) Reload();
         else if (key.PhysicalKeycode == Key.I) ToggleInventory();
         else if (key.PhysicalKeycode == Key.T) TurnToMouse();

@@ -11,7 +11,7 @@ public partial class SquadPanel : PanelContainer
     private readonly VBoxContainer _rows = new();
     private readonly Button _total = new() { Flat = true, FocusMode = FocusModeEnum.None, Alignment = HorizontalAlignment.Left };
     private bool _folded = Settings.SquadFolded;
-    private readonly Dictionary<Unit, (Button Button, ProgressBar Bar)> _lines = [];
+    private readonly Dictionary<Unit, (Button Button, ProgressBar Bar, Label Name)> _lines = [];
     private readonly Localizer _text;
     private readonly System.Func<Unit, string> _name;
     private readonly System.Action<Unit> _chosen;
@@ -43,6 +43,7 @@ public partial class SquadPanel : PanelContainer
             if (!_lines.TryGetValue(unit, out var line)) _lines[unit] = line = Add(unit);
             var tu = unit.Active ? unit.Tu : 0;
             Style.Set(line.Bar, tu, unit.MaxTu, unit.Active ? _text.Text("hud.tu", tu, unit.MaxTu) : _text.Text("squad.down"));
+            line.Name.Text = unit.HoldFire ? _text.Text("squad.holding", _name(unit)) : _name(unit);
             line.Button.Visible = !_folded;
             line.Button.Disabled = !unit.Active;
             line.Button.SetPressedNoSignal(unit == selected);
@@ -61,7 +62,7 @@ public partial class SquadPanel : PanelContainer
         ResetSize();
     }
 
-    private (Button, ProgressBar) Add(Unit unit)
+    private (Button, ProgressBar, Label) Add(Unit unit)
     {
         var button = new Button { ToggleMode = true, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(236, 28) };
         var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
@@ -75,6 +76,6 @@ public partial class SquadPanel : PanelContainer
         button.AddChild(row);
         button.Pressed += () => _chosen(unit);
         _rows.AddChild(button);
-        return (button, bar);
+        return (button, bar, name);
     }
 }

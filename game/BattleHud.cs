@@ -96,7 +96,7 @@ public partial class BattleScene
         fire.AddThemeConstantOverride("separation", 8);
         Pin(fire, 32);
 
-        foreach (var button in new[] { _reloadButton })
+        foreach (var button in new[] { _holdButton, _reloadButton })
         {
             Round(button, 18);
             button.CustomMinimumSize = new Vector2(0, 38);

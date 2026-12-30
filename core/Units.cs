@@ -25,6 +25,9 @@ public sealed class Unit(int number, UnitType type, Position position, Faction f
     public Position Position { get; internal set; } = position;
     public Facing Facing { get; internal set; } = faction == Faction.Player ? Facing.North : Facing.South;
     public bool Kneeling { get; internal set; }
+
+    /// <summary>Told not to take reaction shots; shooting on orders is unaffected.</summary>
+    public bool HoldFire { get; set; }
     public int Tu { get; internal set; } = type.Tu;
     public int Energy { get; internal set; } = type.Energy;
     public int Health { get; internal set; } = type.Health;
