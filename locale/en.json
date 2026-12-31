@@ -446,5 +446,18 @@
   "audio.next": "Next",
   "audio.folder": "Open music folder",
   "audio.rescan": "Look for new files",
-  "audio.empty": "No music yet. Put MP3 files in {0}"
+  "audio.empty": "No music yet. Put MP3 files in {0}",
+  "craft.equip": "Equip: crew and cargo",
+  "craft.equipShort": "Equip",
+  "craft.back": "Back to the hangar",
+  "craft.shared": "Every transport flies with this crew and load.",
+  "craft.crew": "Crew: {0} of {1} places",
+  "craft.aboard": "Aboard",
+  "craft.atBase": "Stays at base",
+  "craft.tanks": "Tanks",
+  "craft.noTanks": "No tanks in the stores. Buy them under Stores.",
+  "craft.cargo": "Equipment to load",
+  "craft.all": "Load everything",
+  "craft.none": "Unload everything",
+  "craft.loaded": "Loaded {0} of {1}"
 }

@@ -242,6 +242,13 @@ public partial class GlobeScene : Node3D
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,
                 VerticalAlignment = VerticalAlignment.Center,
             });
+            var number = craft.Number;
+            if (craft.Status == CraftStatus.Home && _campaign.World.Craft(craft.Type).Seats > 0)
+                Press(row, _text.Text("craft.equipShort"), () =>
+                {
+                    BaseScreen.Load(number);
+                    Leave("res://BaseScreen.tscn");
+                }, 110);
             if (craft.Status == CraftStatus.Out)
                 Press(row, _text.Text("globe.recall"), () => _campaign.Recall(craft), 110);
         }

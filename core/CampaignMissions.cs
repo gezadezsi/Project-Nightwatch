@@ -51,7 +51,10 @@ public sealed partial class Campaign
             s.Strength, s.Bravery, s.Throwing, [], 0, s.PsiSkill, s.PsiStrength))
             .Concat(vehicles.Select(id => roster.Vehicles!.First(v => v.Id == Rules.Vehicles.Types.First(t => t.Id == id).Unit)))
             .ToList();
-        var supply = State.Stores.Where(s => armory.Items.Items.Any(i => i.Id == s.Key)).ToDictionary(s => s.Key, s => s.Value);
+        var stored = State.Stores.Where(s => armory.Items.Items.Any(i => i.Id == s.Key)).ToList();
+        // At home everything is to hand; elsewhere only what was loaded.
+        var supply = stored.ToDictionary(s => s.Key, s => offer.Mission == "base_defence" ? s.Value : CargoCount(s.Key));
+        var left = stored.Where(s => supply[s.Key] < s.Value).ToDictionary(s => s.Key, s => s.Value - supply[s.Key]);
         var locked = Rules.Goods.Where(g => g.Alien && !State.Researched.Contains(g.Id)).Select(g => g.Id).ToHashSet();
 
         var battle = Battle.Start(book, offer.Mission, terrainJson, roster, combat, armory, offer.Seed, types, supply, offer.Craft, threat);
@@ -69,6 +72,7 @@ public sealed partial class Campaign
         State.Out = new Deployment
         {
             Offer = offer,
+            Left = left,
             Soldiers = squad.Select(s => s.Number).ToList(),
             // Only those that found a place to start.
             Vehicles = vehicles.Take(battle.Units.Count(u => u.Faction == Faction.Player) - squad.Count).ToList(),
@@ -202,6 +206,7 @@ public sealed partial class Campaign
             State.Stores.Remove(id);
         foreach (var item in returned) Unload(item, Store);
         foreach (var item in battle.Supply) Store(item.Def.Id, 1);
+        foreach (var (id, count) in squad.Left) Store(id, count);
 
         var loot = new Dictionary<string, int>();
         if (won)

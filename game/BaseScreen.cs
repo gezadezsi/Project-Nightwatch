@@ -11,6 +11,11 @@ public partial class BaseScreen : Control
 {
     private static readonly string[] Tabs = ["base", "soldiers", "personnel", "stores", "research", "workshop", "hangar", "countries"];
     private static string _tab = "base";
+    /// <summary>The craft being loaded, or 0.</summary>
+    private static int _loading;
+
+    /// <summary>Opens the base on this craft's loading sheet.</summary>
+    public static void Load(int craft) => (_tab, _loading) = ("hangar", craft);
 
     private Campaign _campaign = null!;
     private Localizer _text = null!;
@@ -90,6 +95,7 @@ public partial class BaseScreen : Control
     private void Open(string tab)
     {
         _tab = tab;
+        _loading = 0;
         _building = null;
         _chosen = null;
         Redraw();
@@ -335,6 +341,12 @@ public partial class BaseScreen : Control
 
     private void DrawHangar()
     {
+        if (State.Craft.FirstOrDefault(c => c.Number == _loading) is { } loading)
+        {
+            DrawLoading(loading);
+            return;
+        }
+
         Line(_text.Text("base.hangars", State.Craft.Count, _campaign.HangarSpace));
         if (_campaign.Stock(Campaign.Fuel) > 0 || State.Craft.Any(c => _campaign.FuelFor(c.Type) > 0))
             Line(_text.Text("base.fuel", _campaign.Stock(Campaign.Fuel)));
@@ -345,16 +357,91 @@ public partial class BaseScreen : Control
             Cell(row, _text.Text($"craft.{craft.Type}") + " " + craft.Number, 180);
             Cell(row, _text.Text($"craftStatus.{craft.Status.ToString().ToLowerInvariant()}"), 180);
             Cell(row, _text.Text("base.damage", craft.Damage * 100 / _campaign.World.Craft(craft.Type).Hull), 160);
-            for (int i = 0; i < craft.Pods.Count; i++)
-            {
-                var pod = i;
-                Do(row, _text.Text($"weapon.{craft.Pods[i]}"), () => _campaign.NextWeapon(craft, pod), 180, craft.Status == CraftStatus.Home);
-            }
+            DrawPods(row, craft);
+            var number = craft.Number;
+            if (_campaign.World.Craft(craft.Type).Seats > 0)
+                Press(row, _text.Text("craft.equip"), () =>
+                {
+                    _loading = number;
+                    Redraw();
+                }, 220);
         }
 
         foreach (var type in _campaign.World.Crafts.Where(c => c.Price > 0))
             Do(Row(), _text.Text("base.buyCraft", _text.Text($"craft.{type.Id}"), Money(type.Price), Money(type.Monthly)),
                 () => _campaign.BuyCraft(type.Id), 520, _campaign.CanBuyCraft(type.Id));
+    }
+
+    private void DrawPods(HBoxContainer row, CraftState craft)
+    {
+        for (int i = 0; i < craft.Pods.Count; i++)
+        {
+            var pod = i;
+            Do(row, _text.Text($"weapon.{craft.Pods[i]}"), () => _campaign.NextWeapon(craft, pod), 180, craft.Status == CraftStatus.Home);
+        }
+    }
+
+    private void Heading(string text) => _content.AddChild(Style.Title(text, 16));
+
+    /// <summary>Crew, tanks, equipment and weapons of a craft that carries a squad.</summary>
+    private void DrawLoading(CraftState craft)
+    {
+        var top = Row();
+        top.AddChild(Style.Image($"craft_{craft.Type}", 120, 75));
+        Cell(top, _text.Text($"craft.{craft.Type}") + " " + craft.Number, 220);
+        DrawPods(top, craft);
+        Press(top, _text.Text("craft.back"), () =>
+        {
+            _loading = 0;
+            Redraw();
+        }, 260);
+        if (_campaign.State.Craft.Count(c => _campaign.World.Craft(c.Type).Seats > 0) > 1) Line(_text.Text("craft.shared"));
+
+        var going = _campaign.Squad.ToHashSet();
+        Heading(_text.Text("craft.crew", going.Count, _campaign.SoldierPlaces));
+        var crew = new GridContainer { Columns = 4 };
+        _content.AddChild(crew);
+        foreach (var soldier in State.Soldiers)
+        {
+            var aboard = going.Contains(soldier.Number);
+            var name = soldier.Name.Length > 0 ? soldier.Name : _text.Text("battle.unit", soldier.Number);
+            var note = soldier.WoundedDays > 0 ? _text.Text("base.wounded", soldier.WoundedDays) : _text.Text(aboard ? "craft.aboard" : "craft.atBase");
+            var button = Press(crew, $"{name}\n{note}", () =>
+            {
+                _campaign.SetAboard(soldier, !aboard);
+                Redraw();
+            }, 300, soldier.WoundedDays == 0 && (aboard || going.Count < _campaign.SoldierPlaces));
+            button.CustomMinimumSize = new Vector2(300, 56);
+            button.ToggleMode = true;
+            button.SetPressedNoSignal(aboard);
+            Style.Icon(button, $"face_{Style.Soldier(soldier.Number, _campaign.Rules.Armour[soldier.Armour])}", 44);
+        }
+
+        Heading(_text.Text("craft.tanks"));
+        if (_campaign.Rules.Vehicles.Types.Any(v => _campaign.Stock(v.Id) > 0)) DrawVehicles();
+        else Line(_text.Text("craft.noTanks"));
+
+        var items = GameFiles.LoadArmory().Items.Items.Select(i => i.Id).Where(id => _campaign.Stock(id) > 0).ToList();
+        Heading(_text.Text("craft.cargo"));
+        var all = Row();
+        Do(all, _text.Text("craft.all"), () => { State.Cargo.Clear(); return true; }, 240);
+        Do(all, _text.Text("craft.none"), () =>
+        {
+            foreach (var id in items) _campaign.ChangeCargo(id, -_campaign.Stock(id));
+            return true;
+        }, 240);
+        foreach (var id in items)
+        {
+            var (stock, loaded) = (_campaign.Stock(id), _campaign.CargoCount(id));
+            var row = Row();
+            row.AddChild(Style.Image($"item_{id}", 72, 36));
+            Cell(row, Item(id), 300);
+            Cell(row, _text.Text("craft.loaded", loaded, stock), 220);
+            Do(row, "-5", () => { _campaign.ChangeCargo(id, -5); return true; }, 60, loaded > 0);
+            Do(row, "-1", () => { _campaign.ChangeCargo(id, -1); return true; }, 60, loaded > 0);
+            Do(row, "+1", () => { _campaign.ChangeCargo(id, 1); return true; }, 60, loaded < stock);
+            Do(row, "+5", () => { _campaign.ChangeCargo(id, 5); return true; }, 60, loaded < stock);
+        }
     }
 
     private void DrawCountries()

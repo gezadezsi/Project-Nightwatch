@@ -446,5 +446,18 @@
   "audio.next": "Következő",
   "audio.folder": "Zenemappa megnyitása",
   "audio.rescan": "Új fájlok keresése",
-  "audio.empty": "Még nincs zene. Tedd az MP3 fájlokat ide: {0}"
+  "audio.empty": "Még nincs zene. Tedd az MP3 fájlokat ide: {0}",
+  "craft.equip": "Felszerelés: legénység és rakomány",
+  "craft.equipShort": "Rakodás",
+  "craft.back": "Vissza a hangárba",
+  "craft.shared": "Minden szállítógép ezzel a legénységgel és rakománnyal repül.",
+  "craft.crew": "Legénység: {0} / {1} hely",
+  "craft.aboard": "A fedélzeten",
+  "craft.atBase": "A bázison marad",
+  "craft.tanks": "Harckocsik",
+  "craft.noTanks": "Nincs harckocsi a raktárban. A Raktár fülön vehetsz.",
+  "craft.cargo": "Berakandó felszerelés",
+  "craft.all": "Mindent berak",
+  "craft.none": "Mindent kirak",
+  "craft.loaded": "Berakva: {0} / {1}"
 }

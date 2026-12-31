@@ -106,6 +106,9 @@ public sealed class Deployment
 
     /// <summary>Vehicle ids, in the order of the units after the soldiers.</summary>
     public List<string> Vehicles { get; set; } = new();
+
+    /// <summary>Items that stayed in the stores instead of going along.</summary>
+    public Dictionary<string, int> Left { get; set; } = new();
 }
 
 public sealed class CampaignState
@@ -115,6 +118,9 @@ public sealed class CampaignState
 
     /// <summary>Minutes past midnight.</summary>
     public int Minute { get; set; }
+
+    /// <summary>How many of an item to load. An item not named here is loaded in full.</summary>
+    public Dictionary<string, int> Cargo { get; set; } = new();
 
     public double BaseLat { get; set; }
     public double BaseLon { get; set; }
