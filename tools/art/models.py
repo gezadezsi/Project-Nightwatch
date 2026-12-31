@@ -140,6 +140,45 @@ def humanoid_clips(holds):
         out.update({f"{h}_{k}": v for k, v in c.items()})
     return rest, out
 
+# ---------------------------------------------------------------- civilians: they do not stand like soldiers
+def civilian_idle(t):
+    """Shifts from foot to foot, tilts the head about and shades the eyes to peer at the sky."""
+    sway = math.sin(t * 6.283 * 2)
+    peer = smooth((t - .5) / .1) * smooth((.82 - t) / .1)
+    hip = V(.05 * sway, .01, .93 - .008 * abs(sway))
+    chest = V(.025 * sway, -.01, 1.38)
+    head = chest + V(.07 * math.sin(t * 6.283 * 3), -.03 + .07 * peer, .31)
+    hl = V(.30, -.02, .86).lerp(V(.20, .05, 1.02), .5 + .5 * sway)
+    hr = V(-.30, -.02, .86).lerp(V(-.08, -.24, 1.76), peer)
+    return pose(hip, chest, head, V(.15, -.06, 0), V(-.15, .08, 0), hl, hr, carried("none", 0.0)[0])
+
+def civilian_cower(t):
+    """Down on one knee, bent over, arms over the head, shaking."""
+    shake = .016 * math.sin(t * 6.283 * 6)
+    bend = .03 * math.sin(t * 6.283)
+    hip = V(0, .10, .46)
+    chest = V(shake, -.17, .82 - bend)
+    head = V(shake * 1.6, -.40, .97 - bend * 1.5)
+    hl = head + V(.10 + shake, .02, .14); hr = head + V(-.10 + shake, .02, .14)
+    return pose(hip, chest, head, V(.17, -.30, 0), V(-.17, .42, 0), hl, hr, carried("none", 0.0)[0],
+                (V(1, -.6, 0), V(-1, -.6, 0)), (V(0, -1, .3), V(0, -.15, -1)))
+
+def civilian_flee(p):
+    """A headlong run with both arms waving overhead."""
+    J = run("none", p)
+    wave = math.sin(p * 6.283)
+    for s, x in (("L", 1), ("R", -1)):
+        hand = J["chest"] + V(x * .34 + .09 * wave, -.02, .40 + .12 * x * wave)
+        J["el" + s], J["ha" + s] = ik(J["sh" + s], hand, UA, FA, V(x, .2, -.5))
+    return J
+
+def civilian_clips():
+    rest, out = humanoid_clips(("none",))
+    out["none_idle"] = seq(145, civilian_idle)
+    out["none_cower"] = seq(49, civilian_cower)
+    out["none_flee"] = seq(17, civilian_flee)
+    return rest, out
+
 # ---------------------------------------------------------------- humanoid bodies
 def soldier(M, J, hat="helmet", pack=True, skin=None, hair=None):
     M = dict(M)
@@ -363,9 +402,9 @@ def export(name, parts, rest, anims, bones, size=1024):
 def write(path, **more):
     bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_image_format="JPEG", export_image_quality=85, **more)
 
-def humanoid(name, make, holds):
+def humanoid(name, make, holds, clips=None):
     setup(64, 64, 12); M = materials()
-    rest, anims = humanoid_clips(holds)
+    rest, anims = clips() if clips else humanoid_clips(holds)
     export(name, make(M, rest), rest, anims, dict(BONES_HUMAN))
 
 BONES_HUMAN = dict(BONES)
@@ -769,8 +808,8 @@ if __name__ == "__main__":
         "wisp_leader": lambda: humanoid("wisp_leader", wisp_leader, ("pistol", "none")),
         "wisp_commander": lambda: humanoid("wisp_commander", wisp_commander, ("pistol", "none")),
         "carapace_leader": lambda: humanoid("carapace_leader", carapace_leader, ("pistol", "none")),
-        "civilian_a": lambda: humanoid("civilian_a", civilian("8c9aa8", "4a4236", "3a2a1a"), ("none",)),
-        "civilian_b": lambda: humanoid("civilian_b", civilian("a8574a", "3c4658", "8a6a34", True), ("none",)),
+        "civilian_a": lambda: humanoid("civilian_a", civilian("8c9aa8", "4a4236", "3a2a1a"), ("none",), civilian_clips),
+        "civilian_b": lambda: humanoid("civilian_b", civilian("a8574a", "3c4658", "8a6a34", True), ("none",), civilian_clips),
         "wisp": lambda: humanoid("wisp", wisp, ("pistol", "none")),
         "carapace": lambda: humanoid("carapace", carapace, ("pistol", "none")),
         "skitter": skitter, "weapons": weapons, "scenery": scenery, "surfaces": surfaces,

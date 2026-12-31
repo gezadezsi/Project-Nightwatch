@@ -362,7 +362,14 @@ public partial class BattleScene : Node3D
         _seen = seen;
         _inView = visible;
         _view.ShowFog(visible, _battle.ExploredTiles);
-        foreach (var view in _units) view.Visible = IsShown(view);
+        var threats = _battle.Units.Where(u => u.Faction == Faction.Alien && u.Active && seen.Contains(u.Number)).ToList();
+        foreach (var view in _units)
+        {
+            view.Visible = IsShown(view);
+            // Only aliens the player can see frighten them on screen, so a cowering figure gives nothing away.
+            view.Scared = view.Unit.Faction == Faction.Civilian && view.Unit.Active && threats.Any(a =>
+                System.Math.Max(System.Math.Abs(a.Position.X - view.Unit.Position.X), System.Math.Abs(a.Position.Y - view.Unit.Position.Y)) <= _battle.Rules.CivilianFearRange);
+        }
         ShowItems();
         ShowHazards();
         _sightLabel.Text = seen.Count == 0 ? "" : _text.Text("battle.seen", seen.Count);
@@ -693,7 +700,8 @@ public partial class BattleScene : Node3D
                     tween.TweenCallback(Callable.From(() =>
                     {
                         view.Show(moved.Facing, false);
-                        if (first && !hidden) view.BeginMove();
+                        // Also for one that comes into sight part way: it must not slide.
+                        if (!hidden && !view.Moving) view.BeginMove();
                         if (hidden) return;
                         Sound.Play(view.Unit.Flies ? "hover" : view.Unit.Machine ? "engine" : "step");
                         if (_view.IsDoor(to)) Sound.Play("door");

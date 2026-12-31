@@ -19,7 +19,8 @@ public partial class UnitView : Node3D
     private float _muzzle;
     private string _hold = "none";
     private bool _kneeling, _moving, _down;
-    private float _yaw, _settle;
+    private float _yaw, _settle, _time;
+    private bool _scared;
 
     public UnitView(Unit unit, string? weapon)
     {
@@ -41,7 +42,7 @@ public partial class UnitView : Node3D
         {
             _animation.PlaybackDefaultBlendTime = Blend;
             foreach (var name in _animation.GetAnimationList())
-                if (name.EndsWith("idle") || name.EndsWith("walk") || name.EndsWith("run"))
+                if (name.EndsWith("idle") || name.EndsWith("walk") || name.EndsWith("run") || name.EndsWith("cower") || name.EndsWith("flee"))
                     _animation.GetAnimation(name).LoopMode = Animation.LoopModeEnum.Linear;
         }
 
@@ -141,12 +142,28 @@ public partial class UnitView : Node3D
     public bool Selected { set => _ring.Visible = value; }
 
     /// <summary>Metres a second when crossing the ground.</summary>
-    public float Speed => _kind switch { _ when _kind.StartsWith("soldier") => 3.8f, "skitter" => 4.6f, "civilian_a" or "civilian_b" => 1.8f, _ => 2.4f };
+    public float Speed => _scared ? 3.4f : _kind switch { _ when _kind.StartsWith("soldier") => 3.8f, "skitter" => 4.6f, "civilian_a" or "civilian_b" => 1.8f, _ => 2.4f };
 
     private bool Runs => _kind.StartsWith("soldier") || _kind == "skitter";
 
     /// <summary>How much faster the walk or run plays than it was drawn, so feet do not slide.</summary>
-    private float Stride => _kind switch { _ when _kind.StartsWith("soldier") => 1.0f, "skitter" => 1.5f, "civilian_a" or "civilian_b" => 1.6f, _ => 2.1f };
+    private float Stride => _scared ? 1.0f : _kind switch { _ when _kind.StartsWith("soldier") => 1.0f, "skitter" => 1.5f, "civilian_a" or "civilian_b" => 1.6f, _ => 2.1f };
+
+    private bool Civilian => Unit.Faction == Faction.Civilian;
+
+    public bool Moving => _moving;
+
+    /// <summary>A civilian with an alien near cowers, and runs instead of walking. Only looks: the rules decide where.</summary>
+    public bool Scared
+    {
+        get => _scared;
+        set
+        {
+            if (!Civilian || value == _scared) return;
+            _scared = value;
+            if (!_down) Rest(0.3f);
+        }
+    }
 
     /// <summary>Where the barrel ends, or the chest of a figure without a gun.</summary>
     public Vector3 Muzzle => _weapon is null
@@ -294,7 +311,10 @@ public partial class UnitView : Node3D
     public override void _Process(double delta)
     {
         if (_down) return;
-        var turned = Mathf.LerpAngle(_body.Rotation.Y, _yaw, 1 - Mathf.Exp(-14 * (float)delta));
+        _time += (float)delta;
+        // A calm civilian keeps looking around.
+        var glance = Civilian && !_moving && !_scared ? 0.7f * Mathf.Sin(_time * 0.9f + Unit.Number * 2.1f) : 0;
+        var turned = Mathf.LerpAngle(_body.Rotation.Y, _yaw + glance, 1 - Mathf.Exp(-14 * (float)delta));
         _body.Rotation = new Vector3(0, turned, 0);
         if (_settle <= 0) return;
         _settle -= (float)delta;
@@ -308,7 +328,8 @@ public partial class UnitView : Node3D
     {
         _settle = 0;
         if (_animation is null) return;
-        var clip = _moving ? (Runs ? "run" : "walk") : _kneeling && _animation.HasAnimation($"{_hold}_kneelidle") ? "kneelidle" : "idle";
+        var clip = _scared && _animation.HasAnimation($"{_hold}_flee") ? (_moving ? "flee" : "cower")
+            : _moving ? (Runs ? "run" : "walk") : _kneeling && _animation.HasAnimation($"{_hold}_kneelidle") ? "kneelidle" : "idle";
         _animation.Play($"{_hold}_{clip}", blend, _moving ? Stride : 1);
     }
 
