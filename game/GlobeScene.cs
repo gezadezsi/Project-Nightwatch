@@ -28,7 +28,11 @@ public partial class GlobeScene : Node3D
     private double _owed, _fightClock;
     private readonly List<string> _log = new();
     private Control? _popup;
-    private Label? _fightLabel;
+    private Label? _fightLabel, _fightNews;
+    private readonly List<Button> _modeButtons = new();
+    private Button? _holdButton;
+    private bool _fightHeld;
+    private readonly List<string> _fightLog = new();
     private bool _dragged;
     private string _listShows = "";
 
@@ -266,6 +270,9 @@ public partial class GlobeScene : Node3D
         _popup?.QueueFree();
         _popup = null;
         _fightLabel = null;
+        _fightNews = null;
+        _holdButton = null;
+        _modeButtons.Clear();
     }
 
     private void AskToLand(Offer site)
@@ -309,20 +316,39 @@ public partial class GlobeScene : Node3D
             meeting.AddChild(Style.Image($"craft_{_campaign.FightUfo.Type}", 200, 125));
             _fightLabel = new Label();
             column.AddChild(_fightLabel);
+            _fightNews = new Label { CustomMinimumSize = new Vector2(540, 74) };
+            column.AddChild(_fightNews);
             var modes = new HBoxContainer();
             column.AddChild(modes);
             foreach (var mode in Enum.GetValues<CombatMode>())
-                Press(modes, _text.Text($"mode.{mode.ToString().ToLowerInvariant()}"), () =>
+            {
+                var button = Press(modes, _text.Text($"mode.{mode.ToString().ToLowerInvariant()}"), () =>
                 {
-                    if (State.Fight is { } running) running.Mode = mode;
+                    if (State.Fight is not { } running) return;
+                    running.Mode = mode;
+                    _fightHeld = false;
                 }, 108);
+                button.ToggleMode = true;
+                _modeButtons.Add(button);
+            }
+
+            _holdButton = Press(column, "", () => _fightHeld = !_fightHeld, 300);
+            // Nothing happens until the pilot has had time to choose.
+            _fightHeld = true;
+            _fightClock = 0;
+            _fightLog.Clear();
         }
 
-        _fightClock += delta;
-        while (_fightClock >= 0.2 && State.Fight is not null)
+        var step = _campaign.World.FightStepMs / 1000.0;
+        if (!_fightHeld) _fightClock += delta;
+        while (_fightClock >= step && State.Fight is not null)
         {
-            _fightClock -= 0.2;
-            if (_campaign.FightTick() is { } notice) Log(_text.Describe(notice));
+            _fightClock -= step;
+            if (_campaign.FightTick() is not { } notice) continue;
+            var line = _text.Describe(notice);
+            Log(line);
+            _fightLog.Add(line);
+            if (_fightLog.Count > 3) _fightLog.RemoveAt(0);
         }
 
         if (State.Fight is not { } fight)
@@ -337,6 +363,9 @@ public partial class GlobeScene : Node3D
         _fightLabel.Text = _text.Text("fight.status", _text.Text($"ufo.{ufo.Type}"), fight.Distance,
             ufo.Damage * 100 / _campaign.World.Ufo(ufo.Type).Hull, craft.Damage * 100 / _campaign.World.Craft(craft.Type).Hull,
             _text.Text($"mode.{fight.Mode.ToString().ToLowerInvariant()}")) + "\n" + shots;
+        _fightNews!.Text = _fightHeld && fight.Ticks == 0 ? _text.Text("fight.choose") : string.Join("\n", _fightLog);
+        _holdButton!.Text = _text.Text(_fightHeld ? "fight.go" : "fight.hold");
+        for (int i = 0; i < _modeButtons.Count; i++) _modeButtons[i].SetPressedNoSignal(i == (int)fight.Mode);
     }
 
     // ---- The globe ----
@@ -543,6 +572,12 @@ public partial class GlobeScene : Node3D
 
                 break;
             case InputEventKey { Pressed: true, Echo: false, Keycode: Key.Space }:
+                if (State.Fight is not null)
+                {
+                    _fightHeld = !_fightHeld;
+                    break;
+                }
+
                 SetSpeed(_speed == 0 ? 1 : 0);
                 break;
             case InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape }:

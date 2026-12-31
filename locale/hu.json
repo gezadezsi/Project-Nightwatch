@@ -446,5 +446,8 @@
   "audio.next": "Következő",
   "audio.folder": "Zenemappa megnyitása",
   "audio.rescan": "Új fájlok keresése",
-  "audio.empty": "Még nincs zene. Tedd az MP3 fájlokat ide: {0}"
+  "audio.empty": "Még nincs zene. Tedd az MP3 fájlokat ide: {0}",
+  "fight.choose": "Válassz támadási módot. A harc a választással indul.",
+  "fight.go": "Indítás (szóköz)",
+  "fight.hold": "Szünet (szóköz)"
 }
