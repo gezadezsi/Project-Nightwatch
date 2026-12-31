@@ -18,7 +18,7 @@ public class ShootingTests
 
         Assert.Equal(66, (int)System.Math.Round(Shooting.Accuracy(battle.Rules, soldier, aimed) * 100));
         battle.ToggleKneel(soldier);
-        Assert.Equal(76, (int)System.Math.Round(Shooting.Accuracy(battle.Rules, soldier, aimed) * 100));
+        Assert.Equal(86, (int)System.Math.Round(Shooting.Accuracy(battle.Rules, soldier, aimed) * 100));
     }
 
     [Fact]
