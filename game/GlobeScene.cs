@@ -224,7 +224,7 @@ public partial class GlobeScene : Node3D
                 if (!_campaign.CanSend(craft, ufo) || (craft.Target == ufo.Number && craft.Status == CraftStatus.Out)) continue;
                 // A craft with guns goes after what flies; otherwise it takes the squad.
                 var seats = _campaign.World.Craft(craft.Type).Pods == 0 || ufo.Status != UfoStatus.Flying;
-                Press(row, _text.Text(seats ? "globe.sendSquad" : "globe.intercept", craft.Number, _campaign.Squad.Count), () =>
+                Press(row, _text.Text(seats ? "globe.sendSquad" : "globe.intercept", craft.Number, _campaign.SquadOn(craft).Count), () =>
                 {
                     _campaign.Send(craft, ufo);
                     ShowList(force: true);

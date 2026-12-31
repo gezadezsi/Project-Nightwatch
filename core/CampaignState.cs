@@ -26,6 +26,9 @@ public sealed class SoldierState
 {
     public int Number { get; set; }
 
+    /// <summary>The transport he is aboard when it is not the first one; 0 otherwise.</summary>
+    public int Craft { get; set; }
+
     /// <summary>Empty in saves from before soldiers had names; one is given when they load.</summary>
     public string Name { get; set; } = "";
     public int Tu { get; set; }
@@ -100,6 +103,9 @@ public sealed record Notice(string Key, string Id = "", int Number = 0);
 public sealed class Deployment
 {
     public Offer Offer { get; set; } = new();
+
+    /// <summary>The transport that carried the squad, or 0.</summary>
+    public int Craft { get; set; }
 
     /// <summary>Soldier numbers in the order of the battle's units.</summary>
     public List<int> Soldiers { get; set; } = new();

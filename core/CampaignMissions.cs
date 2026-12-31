@@ -11,28 +11,12 @@ public sealed partial class Campaign
 {
     public IEnumerable<SoldierState> Fit => State.Soldiers.Where(s => s.WoundedDays == 0);
 
-    /// <summary>Who goes if a squad is sent now.</summary>
-    public IReadOnlyList<int> Squad => Fit.Where(s => !s.Reserve).Take(SoldierPlaces).Select(s => s.Number).ToList();
+    /// <summary>Who goes if the first transport is sent now.</summary>
+    public IReadOnlyList<int> Squad => SquadOn();
 
-    /// <summary>The vehicles that will go: those marked that are still in the stores.</summary>
-    public IReadOnlyList<string> VehiclesGoing => State.Vehicles.GroupBy(v => v)
-        .SelectMany(g => g.Take(Stock(g.Key))).Take(Rules.Vehicles.Max).ToList();
+    public IReadOnlyList<string> VehiclesGoing => VehiclesOn();
 
-    /// <summary>Places left for soldiers once the vehicles are aboard.</summary>
-    public int SoldierPlaces => Rules.Personnel.MaxSquad - VehiclesGoing.Count * Rules.Vehicles.Places;
-
-    public int VehiclesMarked(string id) => VehiclesGoing.Count(v => v == id);
-
-    /// <summary>Marks one more vehicle of this kind to go, or one fewer.</summary>
-    public bool TakeVehicle(string id, int change)
-    {
-        var going = VehiclesGoing.ToList();
-        if (change > 0 && (going.Count >= Rules.Vehicles.Max || going.Count(v => v == id) >= Stock(id))) return false;
-        if (change > 0) going.Add(id);
-        else if (!going.Remove(id)) return false;
-        State.Vehicles = going;
-        return true;
-    }
+    public int SoldierPlaces => PlacesOn();
 
     /// <summary>
     /// Sends soldiers to a reported mission. They take what they took last time, as far as the stores allow;
@@ -41,9 +25,14 @@ public sealed partial class Campaign
     public Battle? Deploy(Offer offer, IReadOnlyList<int> numbers, MissionBook book, string terrainJson, UnitRoster roster,
         CombatRules combat, Armory armory)
     {
-        var vehicles = VehiclesGoing.ToList();
+        var carrier = Carrier(offer);
+        var home = offer.Mission == "base_defence";
+        // At home every tank that was marked for any transport stands ready.
+        var vehicles = home
+            ? Transports.SelectMany(c => VehiclesOn(IsFirstTransport(c) ? null : c)).Take(Rules.Vehicles.Max).ToList()
+            : VehiclesOn(carrier).ToList();
         var squad = numbers.Distinct().Select(n => Fit.FirstOrDefault(s => s.Number == n)).OfType<SoldierState>()
-            .Take(SoldierPlaces).ToList();
+            .Take(Rules.Personnel.MaxSquad - vehicles.Count * Rules.Vehicles.Places).ToList();
         if (State.Out is not null || squad.Count == 0 || !State.Offers.Contains(offer)) return null;
         var threat = ThreatFor(offer.Mission, combat);
 
@@ -53,7 +42,7 @@ public sealed partial class Campaign
             .ToList();
         var stored = State.Stores.Where(s => armory.Items.Items.Any(i => i.Id == s.Key)).ToList();
         // At home everything is to hand; elsewhere only what was loaded.
-        var supply = stored.ToDictionary(s => s.Key, s => offer.Mission == "base_defence" ? s.Value : CargoCount(s.Key));
+        var supply = stored.ToDictionary(s => s.Key, s => home ? s.Value : CargoCount(s.Key, carrier));
         var left = stored.Where(s => supply[s.Key] < s.Value).ToDictionary(s => s.Key, s => s.Value - supply[s.Key]);
         var locked = Rules.Goods.Where(g => g.Alien && !State.Researched.Contains(g.Id)).Select(g => g.Id).ToHashSet();
 
@@ -73,6 +62,7 @@ public sealed partial class Campaign
         {
             Offer = offer,
             Left = left,
+            Craft = carrier?.Number ?? 0,
             Soldiers = squad.Select(s => s.Number).ToList(),
             // Only those that found a place to start.
             Vehicles = vehicles.Take(battle.Units.Count(u => u.Faction == Faction.Player) - squad.Count).ToList(),
@@ -199,7 +189,10 @@ public sealed partial class Campaign
         // Vehicles stay in the stores while they are away; a wreck is struck off.
         for (int i = 0; i < squad.Vehicles.Count; i++)
             if (!Returns(soldiers[squad.Soldiers.Count + i]))
+            {
                 Store(squad.Vehicles[i], -1);
+                State.Craft.FirstOrDefault(c => c.Number == squad.Craft)?.Vehicles.Remove(squad.Vehicles[i]);
+            }
 
         // The stores that went along are replaced by what came back.
         foreach (var id in State.Stores.Keys.Where(id => battle.Armory.Items.Items.Any(i => i.Id == id)).ToList())
