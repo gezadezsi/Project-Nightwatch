@@ -73,5 +73,6 @@
   "countryHappy": 100,
   "countryUnhappy": -100,
   "fightLimit": 400,
+  "fightStepMs": 1000,
   "craftLost": 300
 }

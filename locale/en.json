@@ -446,5 +446,8 @@
   "audio.next": "Next",
   "audio.folder": "Open music folder",
   "audio.rescan": "Look for new files",
-  "audio.empty": "No music yet. Put MP3 files in {0}"
+  "audio.empty": "No music yet. Put MP3 files in {0}",
+  "fight.choose": "Choose how to attack. The fight starts when you do.",
+  "fight.go": "Start (Space)",
+  "fight.hold": "Pause (Space)"
 }

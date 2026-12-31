@@ -21,7 +21,7 @@ public sealed record WorldRules(int Version, List<Country> Countries, List<Craft
     List<UfoType> Ufos, List<double> StartBase, Dictionary<string, Radar> Radar, int CraftSensorRange, int EngageDistance, int InterceptKm,
     int ClosingKmPerTick, int UfoReload, int UfoAccuracy, Range CruisePercent, int SpawnPerDayPercent, int NearBasePercent,
     int NearBaseDistance, Dictionary<string, int> TypeWeights, Dictionary<string, int> MissionWeights, int LandPercent, Range LandedHours,
-    Range CrashHours, Range TerrorHours, int RearmHours, int RepairPerHour, int RefuelHours, int CountryHappy, int CountryUnhappy, int FightLimit, int CraftLost)
+    Range CrashHours, Range TerrorHours, int RearmHours, int RepairPerHour, int RefuelHours, int CountryHappy, int CountryUnhappy, int FightLimit, int CraftLost, int FightStepMs)
 {
     public static WorldRules Load(string json, string source)
     {
