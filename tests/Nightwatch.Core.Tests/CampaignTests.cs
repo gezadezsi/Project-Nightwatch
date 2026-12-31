@@ -127,6 +127,44 @@ public class CampaignTests
     }
 
     [Fact]
+    public void OnlyWhatIsLoadedGoesAndTheRestStaysInTheStores()
+    {
+        var campaign = New();
+        var rifles = campaign.Stock("rifle");
+        campaign.ChangeCargo("grenade", -(campaign.Stock("grenade") - 2));
+        campaign.ChangeCargo("flare", -campaign.Stock("flare"));
+        var flares = campaign.Stock("flare");
+
+        var save = Deploy(campaign, AnOffer(campaign))!.Save();
+        for (int i = 0; i < save.Units.Count; i++)
+            if (save.Units[i].Faction == Faction.Alien)
+                save.Units[i] = save.Units[i] with { Health = 0 };
+        var battle = Battle.Restore(save, Maps.Rules(), Maps.Armory());
+        var taken = battle.Supply.Concat(battle.Units.Where(u => u.Faction == Faction.Player).SelectMany(u => u.Inventory.Items.Select(p => p.Item)));
+        Assert.Equal(2, taken.Count(i => i.Def.Id == "grenade"));
+        Assert.Equal(0, taken.Count(i => i.Def.Id == "flare"));
+
+        var grenades = campaign.Stock("grenade");
+        campaign.Finish(battle);
+
+        Assert.Equal(grenades, campaign.Stock("grenade"));
+        Assert.Equal(flares, campaign.Stock("flare"));
+        Assert.Equal(rifles, campaign.Stock("rifle"));
+    }
+
+    [Fact]
+    public void ASoldierLeftBehindFreesAPlaceThatNobodyElseSlipsInto()
+    {
+        var campaign = New();
+        var first = campaign.State.Soldiers[0];
+        var going = campaign.Squad.Count;
+        campaign.SetAboard(first, false);
+        Assert.Equal(going - 1, campaign.Squad.Count);
+        Assert.True(campaign.SetAboard(first, true));
+        Assert.Equal(going, campaign.Squad.Count);
+    }
+
+    [Fact]
     public void UnresearchedAlienWeaponsCannotBeFired()
     {
         var campaign = New();
