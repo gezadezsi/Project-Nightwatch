@@ -98,7 +98,7 @@ A = F \times M \times K \times \max(0.10,\ a \times (b + c))
 | --- | --- |
 | F | Firing accuracy stat |
 | M | Accuracy of the weapon mode |
-| K | 1.15 kneeling, 1.00 standing |
+| K | 1.30 kneeling, 1.00 standing (Our call; the original has 1.15) |
 | a | 0.8 for a two-handed weapon with the other hand occupied, else 1 |
 | b | 0.75 + 0.25 × health ÷ maximum health |
 | c | −0.10 per wound to the head or firing arm(s) |
@@ -159,26 +159,26 @@ Firearms damage walls and objects at 25–75% of power, explosives at 50%. Terra
 
 ## Weapons and equipment
 
-Each cell shows accuracy % / TU %. Conventional and laser values are Checked against the [weapons field manual](https://temp.ufopaedia.org/Field_Manual:_Weapons).
+Each cell shows accuracy % / TU %. Conventional and laser values are Checked against the [weapons field manual](https://temp.ufopaedia.org/Field_Manual:_Weapons), except aimed TU: every aimed figure here is 90% of the original, rounded down (Our call).
 
 | Weapon | Power | Snap | Aimed | Auto | Ammo |
 | --- | --- | --- | --- | --- | --- |
-| Pistol | 26 | 60 / 18 | 78 / 30 | – | 12 |
-| Rifle | 30 | 60 / 25 | 110 / 80 | 35 / 35 | 20 |
-| Heavy cannon | 56 AP, 52 HE, 60 fire | 60 / 33 | 90 / 80 | – | 6 |
-| Auto cannon | 42 AP, 44 HE, 48 fire | 56 / 33 | 82 / 80 | 32 / 40 | 14 |
-| Rocket launcher | 75 or 100 HE, 90 fire | 55 / 45 | 115 / 75 | – | 1 |
-| Laser pistol | 46 | 40 / 20 | 68 / 55 | 28 / 25 | Unlimited |
-| Laser rifle | 60 | 65 / 25 | 100 / 50 | 46 / 34 | Unlimited |
-| Heavy laser | 85 | 50 / 33 | 84 / 75 | – | Unlimited |
+| Pistol | 26 | 60 / 18 | 78 / 27 | – | 12 |
+| Rifle | 30 | 60 / 25 | 110 / 72 | 35 / 35 | 20 |
+| Heavy cannon | 56 AP, 52 HE, 60 fire | 60 / 33 | 90 / 72 | – | 6 |
+| Auto cannon | 42 AP, 44 HE, 48 fire | 56 / 33 | 82 / 72 | 32 / 40 | 14 |
+| Rocket launcher | 75 or 100 HE, 90 fire | 55 / 45 | 115 / 67 | – | 1 |
+| Laser pistol | 46 | 40 / 20 | 68 / 49 | 28 / 25 | Unlimited |
+| Laser rifle | 60 | 65 / 25 | 100 / 45 | 46 / 34 | Unlimited |
+| Heavy laser | 85 | 50 / 33 | 84 / 67 | – | Unlimited |
 
 **Alien-tech tier:**
 
 | Weapon | Power | Snap | Aimed | Auto | Status |
 | --- | --- | --- | --- | --- | --- |
-| Plasma pistol | 52 | 65 / 30 | 85 / 60 | 50 / 30 | Checked, [plasma pistol](https://www.ufopaedia.org/index.php/Plasma_Pistol); 26 shots |
-| Plasma rifle | 80 | 86 / 30 | 100 / 60 | 55 / 36 | Memory |
-| Heavy plasma | 115 | 75 / 30 | 110 / 60 | 50 / 35 | Memory |
+| Plasma pistol | 52 | 65 / 30 | 85 / 54 | 50 / 30 | Checked, [plasma pistol](https://www.ufopaedia.org/index.php/Plasma_Pistol); 26 shots |
+| Plasma rifle | 80 | 86 / 30 | 100 / 54 | 55 / 36 | Memory |
+| Heavy plasma | 115 | 75 / 30 | 110 / 54 | 50 / 35 | Memory |
 
 **Other equipment** (Memory): hand grenade (50 HE), proximity grenade (70 HE), demolition charge (110 HE), smoke grenade, flare, stun baton, medikit, motion scanner, psi scanner, psi amplifier, guided missile launcher, stun launcher, combat drone.
 

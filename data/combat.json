@@ -9,7 +9,7 @@
   "standHeight": 0.8,
   "kneelHeight": 0.55,
   "unitRadius": 0.3,
-  "kneelAccuracy": 1.15,
+  "kneelAccuracy": 1.30,
   "healthAccuracyBase": 0.75,
   "healthAccuracyScale": 0.25,
   "spreadAtZero": 28.4,
