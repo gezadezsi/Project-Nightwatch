@@ -11,7 +11,8 @@ public partial class GlobeScene : Node3D
 {
     private const float Radius = 5;
     private static readonly int[] Speeds = [0, 5, 30, 180, 720];
-    private static ImageTexture? _texture;
+    private readonly ShaderMaterial _surface = new() { Shader = GD.Load<Shader>("res://globe.gdshader") };
+    private readonly ShaderMaterial _glow = new() { Shader = GD.Load<Shader>("res://globe_glow.gdshader") };
 
     private Campaign _campaign = null!;
     private Localizer _text = null!;
@@ -158,6 +159,7 @@ public partial class GlobeScene : Node3D
             + (State.Lost is { } lost ? "\n" + _text.Text(lost) : State.Won ? "\n" + _text.Text("won.final") : "");
         _final.Visible = _campaign.CanAssaultCore;
         ShowList(force: false);
+        Light();
         _overlay.QueueRedraw();
     }
 
@@ -378,36 +380,6 @@ public partial class GlobeScene : Node3D
 
     private Mesh Globe()
     {
-        if (_texture is null)
-        {
-            var image = Image.CreateEmpty(720, 360, false, Image.Format.Rgb8);
-            // Seeded noise gives the land its patches; it decides nothing.
-            var noise = new FastNoiseLite { Seed = 3, Frequency = 0.9f, FractalOctaves = 4 };
-            bool Land(double lat, double lon) => _campaign.Map.IsLand(new GeoPoint(Math.Clamp(lat, -89.9, 89.9), ((lon + 540) % 360) - 180));
-            for (int y = 0; y < 360; y++)
-                for (int x = 0; x < 720; x++)
-                {
-                    var at = new GeoPoint(90 - (y + 0.5) / 2, (x + 0.5) / 2 - 180);
-                    var on = OnGlobe(at);
-                    var patch = noise.GetNoise3D(on.X, on.Y, on.Z);
-                    var land = Land(at.Lat, at.Lon);
-                    var coast = false;
-                    foreach (var (dy, dx) in new[] { (1.2, 0.0), (-1.2, 0.0), (0.0, 1.2), (0.0, -1.2) })
-                        coast |= Land(at.Lat + dy, at.Lon + dx) != land;
-
-                    Color color;
-                    if (!land) color = coast ? new Color("2c5870") : new Color("122c42").Lerp(new Color("18384f"), patch + 0.5f);
-                    else if (Math.Abs(at.Lat) + patch * 8 > 64) color = new Color("c4c9c2").Darkened(Math.Max(0, -patch) * 0.3f);
-                    else color = new Color("4a5a30").Lerp(new Color("8a7a4a"), Math.Clamp(patch * 2 + (Math.Abs(Math.Abs(at.Lat) - 24) < 12 ? 0.6f : 0), 0, 1));
-                    if (land && coast) color = color.Lightened(0.22f);
-                    // Grid lines every 30 degrees.
-                    if (x % 60 == 0 || y % 60 == 0) color = color.Lerp(new Color("9fc09a"), 0.18f);
-                    image.SetPixel(x, y, color);
-                }
-
-            _texture = ImageTexture.CreateFromImage(image);
-        }
-
         var tool = new SurfaceTool();
         tool.Begin(Mesh.PrimitiveType.Triangles);
         const int rows = 60, columns = 120;
@@ -425,12 +397,9 @@ public partial class GlobeScene : Node3D
                 foreach (var index in new[] { a, a + 1, b, a + 1, b + 1, b }) tool.AddIndex(index);
             }
 
-        tool.SetMaterial(new StandardMaterial3D
-        {
-            AlbedoTexture = _texture,
-            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-            CullMode = BaseMaterial3D.CullModeEnum.Back,
-        });
+        _surface.SetShaderParameter("relief", GD.Load<Texture2D>("res://assets/globe/relief.jpg"));
+        _surface.SetShaderParameter("land", GD.Load<Texture2D>("res://assets/globe/land.png"));
+        tool.SetMaterial(_surface);
         return tool.Commit();
     }
 
@@ -455,24 +424,20 @@ public partial class GlobeScene : Node3D
         return new MeshInstance3D { Mesh = tool.Commit() };
     }
 
-    /// <summary>A thin glow round the rim of the world: the far side of a slightly larger ball.</summary>
-    private static MeshInstance3D Air() => new()
+    /// <summary>A thin glow round the rim of the world.</summary>
+    private MeshInstance3D Air() => new()
     {
-        Mesh = new SphereMesh
-        {
-            Radius = Radius * 1.035f,
-            Height = Radius * 2.07f,
-            RadialSegments = 96,
-            Rings = 48,
-            Material = new StandardMaterial3D
-            {
-                AlbedoColor = new Color(0.35f, 0.62f, 0.75f, 0.28f),
-                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                CullMode = BaseMaterial3D.CullModeEnum.Front,
-            },
-        },
+        Mesh = new SphereMesh { Radius = Radius * 1.1f, Height = Radius * 2.2f, RadialSegments = 128, Rings = 64, Material = _glow },
     };
+
+    /// <summary>Puts day and night where the game clock says they are.</summary>
+    private void Light()
+    {
+        var latitude = -23.44 * Math.Cos((_campaign.Date.DayOfYear + 10) * Math.PI * 2 / 365);
+        var sun = OnGlobe(new GeoPoint(latitude, 180 - State.Minute / 4.0)).Normalized();
+        _surface.SetShaderParameter("sun", sun);
+        _glow.SetShaderParameter("sun", sun);
+    }
 
     private void Aim()
     {

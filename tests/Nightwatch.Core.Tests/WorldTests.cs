@@ -34,6 +34,11 @@ public class WorldTests
         var map = New().Map;
         Assert.True(map.IsLand(budapest));
         Assert.False(map.IsLand(new GeoPoint(30, -40)));
+        // Lakes are not land, the date line does not smear coasts across the world, and the far south is land.
+        Assert.False(map.IsLand(new GeoPoint(42, 50.5)));
+        Assert.False(map.IsLand(new GeoPoint(62, -30)));
+        Assert.False(map.IsLand(new GeoPoint(58, -30)));
+        Assert.True(map.IsLand(new GeoPoint(-80, 0)));
     }
 
     [Fact]
