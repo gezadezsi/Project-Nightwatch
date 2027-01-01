@@ -228,6 +228,8 @@ public sealed partial class Campaign
         }
 
         State.Score += score;
+        Record(new Notice(won ? "history.won" : "history.lost", squad.Offer.Mission, score));
+        if (lost > 0) Record(new Notice("history.fallen", "", lost));
         if (won) TakeCaptives(battle, loot);
         CloseSite(squad.Offer, score, won);
         State.Out = null;

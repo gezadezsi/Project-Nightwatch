@@ -75,6 +75,7 @@ public partial class BaseScreen : Control
         column.AddChild(bottom);
         _news = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(400, 60) };
         bottom.AddChild(_news);
+        Press(bottom, _text.Text("history.title"), () => HistoryScreen.Open(GetTree(), "res://BaseScreen.tscn"), 160);
         Press(bottom, _text.Text("base.world"), () => GetTree().ChangeSceneToFile("res://GlobeScene.tscn"), 200);
         Press(bottom, _text.Text("result.menu"), () => GetTree().ChangeSceneToFile("res://TitleScreen.tscn"), 160);
 

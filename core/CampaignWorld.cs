@@ -54,6 +54,7 @@ public sealed partial class Campaign
         if (!CanBuyCraft(type)) return false;
         State.Money -= World.Craft(type).Price;
         AddCraft(type);
+        Record(new Notice("history.bought", type));
         return true;
     }
 
@@ -79,6 +80,7 @@ public sealed partial class Campaign
             }
 
         State.Craft.Remove(craft);
+        Record(new Notice("history.sold", craft.Type));
         if (first && Transports.FirstOrDefault() is { } next)
         {
             // The next one is now the first: it keeps its tanks and takes what is spare.
@@ -158,6 +160,13 @@ public sealed partial class Campaign
     }
 
     private void Minute(List<Notice> news)
+    {
+        var known = news.Count;
+        Live(news);
+        Record(news.Skip(known));
+    }
+
+    private void Live(List<Notice> news)
     {
         State.Minute++;
         MoveUfos(news);

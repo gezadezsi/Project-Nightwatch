@@ -158,6 +158,8 @@ public sealed class CampaignState
     public int Engineers { get; set; }
     public List<Arrival> Arrivals { get; set; } = new();
     public Dictionary<string, int> Stores { get; set; } = new();
+    public List<LogEntry> History { get; set; } = new();
+
     public HashSet<string> Researched { get; set; } = new();
     public List<Project> Projects { get; set; } = new();
     public List<Job> Jobs { get; set; } = new();

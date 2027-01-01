@@ -31,6 +31,7 @@ public sealed partial class Campaign
     public WorldMap Map { get; }
     public CampaignState State { get; }
     public DateOnly Date => Start.AddDays(State.Day);
+    public DateOnly DateOf(int day) => Start.AddDays(day);
 
     public static Campaign New(CampaignRules rules, RecruitStats recruit, WorldRules world, WorldMap map, ulong seed, bool eased = false, int difficulty = 1)
     {
