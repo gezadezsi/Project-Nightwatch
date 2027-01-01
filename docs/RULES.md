@@ -408,7 +408,7 @@ Small and large radar at one base add to 30% within 1,500. Duplicates add nothin
 - Your weapons deal 50–100% of listed damage; enemy weapons 0–100%.
 - Enemy accuracy is 60%. Yours is weapon accuracy × (1 + 3 ÷ target size) ÷ 2.
 
-**Craft** (Our call): a starting interceptor and troop transport (14 seats), then faster alien-tech craft. Fuel, repair and rearm take time.
+**Craft** (Our call): a starting interceptor and troop transport (14 seats), then faster alien-tech craft. Fuel, repair and rearm take time. A craft at home can be sold for nothing, which ends its monthly fee (Checked, [buying](https://temp.ufopaedia.org/Buying)); where its weapons and crew go is our call.
 
 ## Funding, score, winning and losing
 

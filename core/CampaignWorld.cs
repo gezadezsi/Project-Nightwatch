@@ -57,6 +57,40 @@ public sealed partial class Campaign
         return true;
     }
 
+    public bool CanSellCraft(CraftState craft) => craft.Status == CraftStatus.Home && State.Craft.Contains(craft);
+
+    /// <summary>
+    /// Gets rid of a craft at home. It pays nothing, as in the original, but its monthly fee stops. Weapons of
+    /// our own making go back to the stores; its crew and load stay at base.
+    /// </summary>
+    public bool SellCraft(CraftState craft)
+    {
+        if (!CanSellCraft(craft)) return false;
+        foreach (var pod in craft.Pods)
+            if (World.Weapons.First(w => w.Id == pod).Item is { } item) Store(item, 1);
+
+        var first = World.Craft(craft.Type).Seats > 0 && IsFirstTransport(craft);
+        // With another transport left, this crew stands down: they are not moved over to it unasked.
+        if (World.Craft(craft.Type).Seats > 0 && Transports.Count() > 1)
+            foreach (var soldier in State.Soldiers.Where(s => SquadOn(craft).Contains(s.Number)).ToList())
+            {
+                soldier.Reserve = true;
+                soldier.Craft = 0;
+            }
+
+        State.Craft.Remove(craft);
+        if (first && Transports.FirstOrDefault() is { } next)
+        {
+            // The next one is now the first: it keeps its tanks and takes what is spare.
+            State.Vehicles = next.Vehicles;
+            next.Vehicles = new();
+            next.Cargo.Clear();
+            State.Cargo.Clear();
+        }
+
+        return true;
+    }
+
     /// <summary>
     /// Swaps what hangs on a pod while the craft is at home, for the next weapon there is one of. Weapons of
     /// our own making come out of the stores and go back there.

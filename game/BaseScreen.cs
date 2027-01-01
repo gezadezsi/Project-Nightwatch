@@ -13,6 +13,7 @@ public partial class BaseScreen : Control
     private static string _tab = "base";
     /// <summary>The craft being loaded, or 0.</summary>
     private static int _loading;
+    private int _selling;
 
     /// <summary>Opens the base on this craft's loading sheet.</summary>
     public static void Load(int craft) => (_tab, _loading) = ("hangar", craft);
@@ -96,6 +97,7 @@ public partial class BaseScreen : Control
     {
         _tab = tab;
         _loading = 0;
+        _selling = 0;
         _building = null;
         _chosen = null;
         Redraw();
@@ -354,18 +356,30 @@ public partial class BaseScreen : Control
         {
             var row = Row();
             row.AddChild(Style.Image($"craft_{craft.Type}", 120, 75));
-            Cell(row, _text.Text($"craft.{craft.Type}") + " " + craft.Number, 180);
-            Cell(row, _text.Text($"craftStatus.{craft.Status.ToString().ToLowerInvariant()}"), 180);
-            Cell(row, _text.Text("base.damage", craft.Damage * 100 / _campaign.World.Craft(craft.Type).Hull), 160);
+            Cell(row, _text.Text($"craft.{craft.Type}") + " " + craft.Number, 170);
+            Cell(row, _text.Text($"craftStatus.{craft.Status.ToString().ToLowerInvariant()}"), 140);
+            Cell(row, _text.Text("base.damage", craft.Damage * 100 / _campaign.World.Craft(craft.Type).Hull), 130);
             DrawPods(row, craft);
             var number = craft.Number;
+            var orders = new VBoxContainer();
+            row.AddChild(orders);
             if (_campaign.World.Craft(craft.Type).Seats > 0)
-                Press(row, _text.Text("craft.equip"), () =>
+                Press(orders, _text.Text("craft.equip"), () =>
                 {
                     _loading = number;
                     Redraw();
-                }, 220);
+                }, 210);
+            // Selling cannot be undone, so it takes a second press.
+            var sold = craft;
+            Press(orders, _text.Text(_selling == number ? "craft.sellSure" : "craft.sell"), () =>
+            {
+                if (_selling == number) _campaign.SellCraft(sold);
+                _selling = _selling == number ? 0 : number;
+                Redraw();
+            }, 210, _campaign.CanSellCraft(craft));
         }
+
+        if (State.Craft.Count > 0) Line(_text.Text("craft.sellNote"));
 
         foreach (var type in _campaign.World.Crafts.Where(c => c.Price > 0))
             Do(Row(), _text.Text("base.buyCraft", _text.Text($"craft.{type.Id}"), Money(type.Price), Money(type.Monthly)),
@@ -377,7 +391,7 @@ public partial class BaseScreen : Control
         for (int i = 0; i < craft.Pods.Count; i++)
         {
             var pod = i;
-            Do(row, _text.Text($"weapon.{craft.Pods[i]}"), () => _campaign.NextWeapon(craft, pod), 180, craft.Status == CraftStatus.Home);
+            Do(row, _text.Text($"weapon.{craft.Pods[i]}"), () => _campaign.NextWeapon(craft, pod), 160, craft.Status == CraftStatus.Home);
         }
     }
 

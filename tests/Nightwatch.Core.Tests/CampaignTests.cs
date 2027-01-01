@@ -165,6 +165,24 @@ public class CampaignTests
     }
 
     [Fact]
+    public void ACraftCanBeSoldForNothing()
+    {
+        var campaign = New();
+        var money = campaign.State.Money;
+        var rent = campaign.CraftRent;
+        var first = campaign.Transports.First();
+
+        first.Status = CraftStatus.Returning;
+        Assert.False(campaign.SellCraft(first));
+        first.Status = CraftStatus.Home;
+        Assert.True(campaign.SellCraft(first));
+
+        Assert.Equal(money, campaign.State.Money);
+        Assert.Equal(rent - campaign.World.Craft(first.Type).Monthly, campaign.CraftRent);
+        Assert.False(campaign.SellCraft(first));
+    }
+
+    [Fact]
     public void NothingIsOnTwoTransports()
     {
         var campaign = New();
