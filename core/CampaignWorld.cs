@@ -323,7 +323,7 @@ public sealed partial class Campaign
         if (craft.Status == CraftStatus.Home && Stock(Fuel) < FuelFor(craft.Type)) return false;
         var type = World.Craft(craft.Type);
         if (type.Pods > 0 && ufo.Status == UfoStatus.Flying) return craft.Damage < type.Hull / 2;
-        return type.Seats > 0 && Squad.Count > 0 && State.Offers.Any(o => o.Ufo == ufo.Number);
+        return type.Seats > 0 && SquadOn(craft).Count > 0 && State.Offers.Any(o => o.Ufo == ufo.Number);
     }
 
     public bool Send(CraftState craft, UfoState ufo)

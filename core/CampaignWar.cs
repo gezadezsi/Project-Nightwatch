@@ -50,9 +50,12 @@ public sealed partial class Campaign
     }
 
     /// <summary>Who goes on a mission. To defend the base, reserves fight too if nobody else can.</summary>
-    public IReadOnlyList<int> SquadFor(Offer offer) => offer.Mission == "base_defence" && Squad.Count == 0
-        ? Fit.Take(Rules.Personnel.MaxSquad).Select(s => s.Number).ToList()
-        : Squad;
+    public IReadOnlyList<int> SquadFor(Offer offer)
+    {
+        if (offer.Mission != "base_defence") return SquadOn(Carrier(offer));
+        var ready = Fit.Where(s => !s.Reserve).ToList();
+        return (ready.Count > 0 ? ready : Fit.ToList()).Take(Rules.Personnel.MaxSquad).Select(s => s.Number).ToList();
+    }
 
     /// <summary>The base is attacked and not one soldier can stand: it falls without a fight.</summary>
     public void Overrun()
@@ -133,7 +136,7 @@ public sealed partial class Campaign
 
     /// <summary>With the alien command understood, the last mission can be flown.</summary>
     public bool CanAssaultCore => State.Researched.Contains("alien_command") && !Over && State.Out is null && State.Assault == 0
-        && ReadyFlagship is not null && Squad.Count > 0;
+        && ReadyFlagship is { } flagship && SquadOn(flagship).Count > 0;
 
     /// <summary>A flagship at home, fuelled and fit to fly: the only craft that can reach their source.</summary>
     private CraftState? ReadyFlagship => State.Craft.FirstOrDefault(c => World.Craft(c.Type).Flagship

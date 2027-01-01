@@ -38,6 +38,10 @@ public sealed class CraftState
     public int Turnaround { get; set; }
 
     public List<string> Pods { get; set; } = new();
+
+    /// <summary>Items and vehicles put aboard a transport other than the first.</summary>
+    public Dictionary<string, int> Cargo { get; set; } = new();
+    public List<string> Vehicles { get; set; } = new();
 }
 
 public sealed class CountryState

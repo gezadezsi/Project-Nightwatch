@@ -165,6 +165,38 @@ public class CampaignTests
     }
 
     [Fact]
+    public void NothingIsOnTwoTransports()
+    {
+        var campaign = New();
+        var first = campaign.Transports.First();
+        var second = new CraftState { Number = 99, Type = first.Type };
+        campaign.State.Craft.Add(second);
+        campaign.State.Stores["rifle"] = 10;
+        campaign.State.Stores["tank_cannon"] = 1;
+
+        // The second starts empty; what it is given comes off the first.
+        Assert.Equal(10, campaign.CargoCount("rifle", first));
+        Assert.Equal(0, campaign.CargoCount("rifle", second));
+        campaign.ChangeCargo("rifle", 8, second);
+        Assert.Equal(2, campaign.CargoCount("rifle", first));
+        Assert.Equal(8, campaign.CargoCount("rifle", second));
+        campaign.ChangeCargo("rifle", 8, first);
+        Assert.Equal(2, campaign.CargoCount("rifle", first));
+
+        // Selling takes from the loads too: never more aboard than there is.
+        campaign.State.Stores["rifle"] = 5;
+        Assert.Equal(5, campaign.CargoCount("rifle", first) + campaign.CargoCount("rifle", second));
+
+        Assert.True(campaign.TakeVehicle("tank_cannon", 1, second));
+        Assert.False(campaign.TakeVehicle("tank_cannon", 1, first));
+
+        var soldier = campaign.State.Soldiers[0];
+        Assert.True(campaign.SetAboard(soldier, true, second));
+        Assert.True(campaign.SquadOn(second).Contains(soldier.Number));
+        Assert.False(campaign.SquadOn(first).Contains(soldier.Number));
+    }
+
+    [Fact]
     public void UnresearchedAlienWeaponsCannotBeFired()
     {
         var campaign = New();

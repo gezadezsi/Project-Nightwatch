@@ -242,18 +242,18 @@ public partial class BaseScreen : Control
         }
     }
 
-    private void DrawVehicles()
+    private void DrawVehicles(CraftState? craft = null)
     {
         foreach (var vehicle in _campaign.Rules.Vehicles.Types.Where(v => _campaign.Stock(v.Id) > 0))
         {
             var row = Row();
             row.AddChild(Style.Image($"item_{vehicle.Id}", 72, 48));
             Cell(row, Item(vehicle.Id), 260);
-            var going = _campaign.VehiclesMarked(vehicle.Id);
+            var going = _campaign.VehiclesMarked(vehicle.Id, craft);
             Cell(row, _text.Text("base.vehicles", going, _campaign.Stock(vehicle.Id), _campaign.Rules.Vehicles.Places), 420);
-            Do(row, "-1", () => _campaign.TakeVehicle(vehicle.Id, -1), 60, going > 0);
-            Do(row, "+1", () => _campaign.TakeVehicle(vehicle.Id, 1), 60,
-                going < _campaign.Stock(vehicle.Id) && _campaign.VehiclesGoing.Count < _campaign.Rules.Vehicles.Max);
+            Do(row, "-1", () => _campaign.TakeVehicle(vehicle.Id, -1, craft), 60, going > 0);
+            Do(row, "+1", () => _campaign.TakeVehicle(vehicle.Id, 1, craft), 60,
+                going < _campaign.VehiclesFree(vehicle.Id, craft) && _campaign.VehiclesOn(craft).Count < _campaign.Rules.Vehicles.Max);
         }
     }
 
@@ -395,22 +395,27 @@ public partial class BaseScreen : Control
             _loading = 0;
             Redraw();
         }, 260);
-        if (_campaign.State.Craft.Count(c => _campaign.World.Craft(c.Type).Seats > 0) > 1) Line(_text.Text("craft.shared"));
+        if (!_campaign.IsFirstTransport(craft)) Line(_text.Text("craft.ownLoad"));
 
-        var going = _campaign.Squad.ToHashSet();
-        Heading(_text.Text("craft.crew", going.Count, _campaign.SoldierPlaces));
+        var going = _campaign.SquadOn(craft).ToHashSet();
+        var places = _campaign.PlacesOn(craft);
+        Heading(_text.Text("craft.crew", going.Count, places));
         var crew = new GridContainer { Columns = 4 };
         _content.AddChild(crew);
         foreach (var soldier in State.Soldiers)
         {
             var aboard = going.Contains(soldier.Number);
             var name = soldier.Name.Length > 0 ? soldier.Name : _text.Text("battle.unit", soldier.Number);
-            var note = soldier.WoundedDays > 0 ? _text.Text("base.wounded", soldier.WoundedDays) : _text.Text(aboard ? "craft.aboard" : "craft.atBase");
+            var elsewhere = _campaign.Transports.FirstOrDefault(c => c != craft && _campaign.SquadOn(c).Contains(soldier.Number));
+            var note = soldier.WoundedDays > 0 ? _text.Text("base.wounded", soldier.WoundedDays)
+                : aboard ? _text.Text("craft.aboard")
+                : elsewhere is not null ? _text.Text("craft.onOther", _text.Text($"craft.{elsewhere.Type}") + " " + elsewhere.Number)
+                : _text.Text("craft.atBase");
             var button = Press(crew, $"{name}\n{note}", () =>
             {
-                _campaign.SetAboard(soldier, !aboard);
+                _campaign.SetAboard(soldier, !aboard, craft);
                 Redraw();
-            }, 300, soldier.WoundedDays == 0 && (aboard || going.Count < _campaign.SoldierPlaces));
+            }, 300, soldier.WoundedDays == 0 && (aboard || going.Count < places));
             button.CustomMinimumSize = new Vector2(300, 56);
             button.ToggleMode = true;
             button.SetPressedNoSignal(aboard);
@@ -418,29 +423,34 @@ public partial class BaseScreen : Control
         }
 
         Heading(_text.Text("craft.tanks"));
-        if (_campaign.Rules.Vehicles.Types.Any(v => _campaign.Stock(v.Id) > 0)) DrawVehicles();
+        if (_campaign.Rules.Vehicles.Types.Any(v => _campaign.Stock(v.Id) > 0)) DrawVehicles(craft);
         else Line(_text.Text("craft.noTanks"));
 
         var items = GameFiles.LoadArmory().Items.Items.Select(i => i.Id).Where(id => _campaign.Stock(id) > 0).ToList();
         Heading(_text.Text("craft.cargo"));
         var all = Row();
-        Do(all, _text.Text("craft.all"), () => { State.Cargo.Clear(); return true; }, 240);
+        Do(all, _text.Text("craft.all"), () =>
+        {
+            foreach (var id in items) _campaign.ChangeCargo(id, _campaign.Stock(id), craft);
+            return true;
+        }, 240);
         Do(all, _text.Text("craft.none"), () =>
         {
-            foreach (var id in items) _campaign.ChangeCargo(id, -_campaign.Stock(id));
+            foreach (var id in items) _campaign.ChangeCargo(id, -_campaign.Stock(id), craft);
             return true;
         }, 240);
         foreach (var id in items)
         {
-            var (stock, loaded) = (_campaign.Stock(id), _campaign.CargoCount(id));
+            var (stock, loaded, room) = (_campaign.Stock(id), _campaign.CargoCount(id, craft), _campaign.CargoRoom(id, craft));
+            var others = _campaign.Transports.Where(c => c != craft).Sum(c => _campaign.CargoCount(id, c));
             var row = Row();
             row.AddChild(Style.Image($"item_{id}", 72, 36));
-            Cell(row, Item(id), 300);
-            Cell(row, _text.Text("craft.loaded", loaded, stock), 220);
-            Do(row, "-5", () => { _campaign.ChangeCargo(id, -5); return true; }, 60, loaded > 0);
-            Do(row, "-1", () => { _campaign.ChangeCargo(id, -1); return true; }, 60, loaded > 0);
-            Do(row, "+1", () => { _campaign.ChangeCargo(id, 1); return true; }, 60, loaded < stock);
-            Do(row, "+5", () => { _campaign.ChangeCargo(id, 5); return true; }, 60, loaded < stock);
+            Cell(row, Item(id), 220);
+            Cell(row, _text.Text("craft.loaded", loaded, others, stock - loaded - others), 420);
+            Do(row, "-5", () => { _campaign.ChangeCargo(id, -5, craft); return true; }, 60, loaded > 0);
+            Do(row, "-1", () => { _campaign.ChangeCargo(id, -1, craft); return true; }, 60, loaded > 0);
+            Do(row, "+1", () => { _campaign.ChangeCargo(id, 1, craft); return true; }, 60, loaded < room);
+            Do(row, "+5", () => { _campaign.ChangeCargo(id, 5, craft); return true; }, 60, loaded < room);
         }
     }
 
