@@ -100,6 +100,7 @@ public partial class BaseScreen : Control
         _selling = 0;
         _building = null;
         _chosen = null;
+        _listAt = 0;
         Redraw();
     }
 
@@ -291,53 +292,6 @@ public partial class BaseScreen : Control
             if (good.Buy > 0) Do(row, _text.Text("base.buy", Money(good.Buy)), () => _campaign.Buy(good.Id), 200, _campaign.CanBuy(good.Id));
             else Cell(row, "", 200);
             Do(row, _text.Text("base.sell", Money(good.Sell)), () => _campaign.Sell(good.Id), 200, stock > 0);
-        }
-    }
-
-    private void DrawResearch()
-    {
-        Line(_text.Text("base.scientists", _campaign.IdleScientists, _campaign.ScientistsAtWork, _campaign.LabSpace));
-        foreach (var topic in _campaign.OpenTopics.ToList())
-        {
-            var project = State.Projects.FirstOrDefault(p => p.Id == topic.Id);
-            var row = Row();
-            Cell(row, _text.Text($"research.{topic.Id}"), 300);
-            Cell(row, _text.Text("base.assigned", project?.Scientists ?? 0, project is null ? 0 : project.Progress * 100 / project.Cost), 320);
-            foreach (var step in new[] { -5, -1, 1, 5 })
-                Do(row, step.ToString("+0;-0"), () => _campaign.Assign(topic.Id, step), 60,
-                    step < 0 ? (project?.Scientists ?? 0) >= -step
-                        : step <= _campaign.IdleScientists && _campaign.ScientistsAtWork + step <= _campaign.LabSpace);
-        }
-
-        if (!_campaign.OpenTopics.Any()) Line(_text.Text("base.nothingToResearch"));
-        if (State.Researched.Count > 0)
-            _content.AddChild(new Label
-            {
-                Text = _text.Text("base.done", string.Join(", ", State.Researched.Select(id => _text.Text($"research.{id}")))),
-                AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            });
-    }
-
-    private void DrawWorkshop()
-    {
-        Line(_text.Text("base.engineers", _campaign.IdleEngineers, _campaign.WorkshopUsed, _campaign.WorkshopSpace));
-        if (!_campaign.OpenProducts.Any()) Line(_text.Text("base.nothingToMake"));
-        foreach (var product in _campaign.OpenProducts)
-        {
-            var job = State.Jobs.FirstOrDefault(j => j.Id == product.Id);
-            var materials = string.Concat((product.Materials ?? new()).Select(m => $" + {Item(m.Key)} x{m.Value} ({_campaign.Stock(m.Key)})"));
-            Line(Made(product) + ": " + _text.Text("base.cost", Money(product.Cost), product.Hours, product.Space) + materials);
-            var row = Row();
-            row.AddChild(Style.Image(product.Craft ? $"craft_{product.Id}" : $"item_{product.Id}", 72, 36));
-            Cell(row, _text.Text("base.ordered", job?.Remaining ?? 0), 160);
-            Do(row, "-1", () => _campaign.Produce(product.Id, -1), 60, job is not null);
-            Do(row, "+1", () => _campaign.Produce(product.Id, 1), 60, (job is not null || _campaign.WorkshopUsed + product.Space <= _campaign.WorkshopSpace)
-                && (!product.Craft || State.Craft.Count + _campaign.CraftOnOrder < _campaign.HangarSpace));
-            Cell(row, _text.Text("base.working", job?.Engineers ?? 0, (job?.Hours ?? 0) * 100 / product.Hours), 320);
-            foreach (var step in new[] { -5, -1, 1, 5 })
-                Do(row, step.ToString("+0;-0"), () => _campaign.Staff(product.Id, step), 60,
-                    job is not null && (step < 0 ? job.Engineers >= -step
-                        : step <= _campaign.IdleEngineers && _campaign.WorkshopUsed + step <= _campaign.WorkshopSpace));
         }
     }
 

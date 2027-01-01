@@ -28,6 +28,7 @@ public partial class GlobeScene : Node3D
     private int _speed;
     private double _owed, _fightClock;
     private readonly List<string> _log = new();
+    private readonly Queue<string> _articles = new();
     private Control? _popup;
     private Label? _fightLabel, _fightNews;
     private readonly List<Button> _modeButtons = new();
@@ -151,6 +152,7 @@ public partial class GlobeScene : Node3D
     public override void _Process(double delta)
     {
         if (State.Fight is not null) RunFight(delta);
+        else if (_popup is null && _articles.Count > 0) ShowArticle(_articles.Dequeue());
         else if (_popup is null && _campaign.SiteReached is { } site) AskToLand(site);
         else if (_popup is null && _speed > 0) RunClock(delta);
 
@@ -173,6 +175,7 @@ public partial class GlobeScene : Node3D
         var day = State.Day;
         var news = _campaign.Advance(minutes);
         foreach (var notice in news) Log(_text.Describe(notice));
+        foreach (var notice in news.Where(n => n.Key == "news.researched")) _articles.Enqueue(notice.Id);
         // Something happened: stop the clock so it can be dealt with.
         if (news.Any(n => n.Key is not ("news.stalled" or "news.contactLost" or "news.arrived")))
         {
@@ -261,6 +264,15 @@ public partial class GlobeScene : Node3D
     }
 
     // ---- Pop-ups ----
+
+    /// <summary>What has just been researched, and what it is good for.</summary>
+    private void ShowArticle(string topic)
+    {
+        var column = OpenPopup();
+        column.AddChild(new Label { Text = _text.Text("research.complete") });
+        column.AddChild(_text.Article(_campaign, topic, 560));
+        Press(column, _text.Text("research.continue"), ClosePopup, 300);
+    }
 
     private VBoxContainer OpenPopup()
     {

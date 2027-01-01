@@ -12,3 +12,4 @@ New ideas wait here until the current milestone closes.
 - Guided bombs with waypoints set by the player.
 - Vehicles filling four tiles, as in the original.
 - Check the Memory figures of the research tree against OpenXcom rules.
+- The deep-signal decoder can be researched and built but has no effect yet (the original showed a raider's type and mission).

@@ -19,6 +19,16 @@ public sealed partial class Campaign
         && (State.Projects.Any(p => p.Id == t.Id)
             || ((t.Needs is null || Stock(t.Needs) > 0) && (t.NeedsAny is null || t.NeedsAny.Any(n => Stock(n) > 0)))));
 
+    /// <summary>
+    /// What a finished topic has given so far: products now ready, facilities, and topics now open. What still
+    /// waits for something else is left out, so nothing is given away.
+    /// </summary>
+    public (List<Product> Products, List<string> Facilities, List<string> Topics) Unlocks(string topic) => (
+        OpenProducts.Where(p => p.Research == topic || (p.Also?.Contains(topic) ?? false)).ToList(),
+        Rules.Facilities.Where(f => f.Requires == topic).Select(f => f.Id).ToList(),
+        OpenTopics.Where(t => (t.Requires?.Contains(topic) ?? false) || (t.RequiresAny?.Contains(topic) ?? false))
+            .Select(t => t.Id).ToList());
+
     /// <summary>Puts one more scientist on a topic, or takes one off.</summary>
     public bool Assign(string topic, int change)
     {
