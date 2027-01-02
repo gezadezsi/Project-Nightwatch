@@ -16,6 +16,7 @@ python3 tools/art/pictures.py icons    # one job: icons, portraits, facilities, 
 | `pictures.py` | Item icons, portraits, base buildings, aircraft, panels and buttons |
 | `rig.py` | Skeleton, limb posing and baking the painted textures |
 | `figures.py` | Materials and the soldier's body and kit |
+| `armour.py` | The three armour suits |
 | `props.py` | Trees and rocks |
 | `kit.py`, `stage.py` | Shapes, materials and Blender setup |
 

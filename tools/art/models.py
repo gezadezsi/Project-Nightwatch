@@ -7,6 +7,7 @@ from stage import *
 from figures import materials
 from rig import *
 import props
+from armour import armoured, power, flight
 
 # ---------------------------------------------------------------- humanoid poses
 # A "hold" says what the hands are doing: a rifle, a pistol, or nothing.
@@ -185,29 +186,6 @@ def soldier(M, J, hat="helmet", pack=True, skin=None, hair=None):
     if skin: M["skin"] = mat("skin" + skin, skin, 12, .6, .05)
     if hair: M["hair"] = mat("hair" + hair, hair, 20, .7)
     return [(o, w) for o, w in build(M, J, hat, pack) if w != "gun"]
-
-def armoured(M, J):
-    """Personal armour: grey-green plates over the fatigues and a closed helmet."""
-    M = dict(M)
-    out = soldier(M, J, "none", False)
-    plate = mat("armour", ["4d5a58", "5b6a66", "3f4a49"], 5, .42, .2, .45)
-    dark = mat("armourdk", "252b2c", 9, .5, .2, .3)
-    visor = mat("visor", "c7862e", 3, .1, 0, .7)
-    hip, ch, hd = J["hip"], J["chest"], J["head"]; mid = hip.lerp(ch, .45)
-    out.append((ball(ch + V(0, -.1, -.04), .2, plate, scale=(1.15, .68, .95), sub=4), "spine"))
-    out.append((ball(ch + V(0, .1, -.03), .2, plate, scale=(1.15, .66, 1.05), sub=4), "spine"))
-    out.append((cyl(mid + V(0, 0, -.07), mid + V(0, 0, .04), .175, dark, seg=20), "spine"))
-    out.append((box((.3, .13, .26), mid.lerp(ch, .6) + V(0, .24, 0), dark, bevel=.05), "spine"))
-    for s, x in (("L", 1), ("R", -1)):
-        out.append((ball(J["sh" + s] + V(x * .035, 0, .035), .115, plate, scale=(1.1, 1.05, .8)), "spine"))
-        out.append((ball(J["el" + s].lerp(J["ha" + s], .5), .075, plate, scale=(1, 1, 1.25)), "fore" + s))
-        out.append((ball(J["hp" + s].lerp(J["kn" + s], .5) + V(0, -.04, 0), .105, plate, scale=(1, .9, 1.5)), "thigh" + s))
-        out.append((ball(J["kn" + s] + V(0, -.06, 0), .08, dark), "shin" + s))
-        out.append((ball(J["kn" + s].lerp(J["ft" + s], .55) + V(0, -.03, 0), .082, plate, scale=(1, .95, 1.5)), "shin" + s))
-    out.append((ball(hd + V(0, .005, .02), .155, plate, scale=(1, 1.08, .98), sub=4), "head"))
-    out.append((ball(hd + V(0, -.105, .012), .088, visor, scale=(1.25, .75, .6), sub=4), "head"))
-    out.append((box((.1, .06, .05), hd + V(0, -.12, -.075), dark, bevel=.015), "head"))
-    return out
 
 def limbs(out, J, M_arm, M_leg, M_hand, M_boot, arm, leg, wrinkle=.018):
     hip = J["hip"]
@@ -718,28 +696,7 @@ SOLDIERS = {
     "soldier_d": lambda M, J: soldier(M, J, "helmet", False, "6a432c", "140e0a"),
 }
 
-# ---------------------------------------------------------------- the heavy suits and the vehicles
-def power(M, J, jets=False):
-    """Powered armour: the armoured figure with heavier plates; flight armour adds jets on the back."""
-    out = armoured(M, J)
-    plate = mat("powerp" + str(jets), ["55606a", "65727d", "454f58"] if not jets else ["8a6a34", "9c7a40", "73582c"], 3, .35, .1, .6)
-    dark = mat("powerd", "1b1e22", 5, .5, 0, .4); lamp = mat("powerv" + str(jets), "ffb030" if not jets else "59d8ff", 2, .15, 0, .6)
-    ch = J["chest"]
-    out.append((box((.34, .09, .24), ch + V(0, -.23, -.04), plate, bevel=.05), "spine"))
-    out.append((box((.11, .03, .045), ch + V(0, -.285, -.01), lamp, bevel=.012), "spine"))
-    for s, x in (("L", 1), ("R", -1)):
-        out.append((box((.2, .25, .13), J["sh" + s] + V(x * .075, 0, .07), plate, bevel=.05, rot=(0, x * .3, 0)), "spine"))
-        out.append((cyl(J["el" + s].lerp(J["ha" + s], .15), J["el" + s].lerp(J["ha" + s], .8), .085, plate, seg=12), "fore" + s))
-        out.append((cyl(J["kn" + s].lerp(J["ft" + s], .2), J["kn" + s].lerp(J["ft" + s], .85), .105, plate, seg=12), "shin" + s))
-    if jets:
-        for x in (-1, 1):
-            out.append((cyl(ch + V(x * .13, .3, -.3), ch + V(x * .13, .3, .14), .085, plate, seg=12), "spine"))
-            out.append((cyl(ch + V(x * .13, .3, -.37), ch + V(x * .13, .3, -.3), .06, lamp, seg=12), "spine"))
-            out.append((box((.3, .04, .12), ch + V(x * .34, .27, .06), dark, bevel=.015), "spine"))
-    return out
-
-def flight(M, J): return power(M, J, True)
-
+# ---------------------------------------------------------------- the vehicles
 def tank(name, hover, turret):
     """A vehicle facing -Y, which the export turns to the game's forward."""
     setup(64, 64, 8); materials(); R.seed(hash_of(name))
