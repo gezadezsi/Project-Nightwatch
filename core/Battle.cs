@@ -392,6 +392,7 @@ public sealed partial class Battle
         };
         var alive = target.Alive;
         target.Health = Math.Max(0, target.Health - loss);
+        if (loss > 0 && by is not null) target.LastHitBy = by;
         Suffer(target, loss);
         if ((alive && !target.Alive) || (was && !target.Active)) Fall(target, by);
         return loss;

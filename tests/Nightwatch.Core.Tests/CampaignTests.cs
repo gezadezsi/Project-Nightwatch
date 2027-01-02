@@ -107,6 +107,27 @@ public class CampaignTests
     }
 
     [Fact]
+    public void KillsPromoteAndWoundsEarnAMedalOnce()
+    {
+        var campaign = New();
+        var save = Deploy(campaign, AnOffer(campaign))!.Save();
+        for (int i = 0; i < save.Units.Count; i++)
+            if (save.Units[i].Faction == Faction.Alien)
+                save.Units[i] = save.Units[i] with { Health = 0 };
+        save.Units[0] = save.Units[0] with { Kills = 5, Wounded = true };
+        var soldier = campaign.State.Soldiers.First(s => s.Number == campaign.State.Out!.Soldiers[0]);
+
+        var outcome = campaign.Finish(Battle.Restore(save, Maps.Rules(), Maps.Armory()));
+
+        // Five kills pass the first two marks, two and four.
+        Assert.Equal(2, soldier.Rank);
+        Assert.Equal(5, soldier.Kills);
+        Assert.True(soldier.PurpleHeart);
+        Assert.Equal(3, outcome.Honours.Count);
+        Assert.True(outcome.Honours.Where(h => h.Stat.Length > 0).All(h => h.Points is >= 1 and <= 3));
+    }
+
+    [Fact]
     public void AWonMissionBringsHomeAlloysAndTheSquad()
     {
         var campaign = New();

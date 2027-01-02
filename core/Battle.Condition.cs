@@ -18,6 +18,7 @@ public sealed partial class Battle
     private void Suffer(Unit target, int loss)
     {
         if (loss <= 0 || !target.Alive || target.Machine) return;
+        target.Wounded = true;
         Lose(target, (110 - target.Type.Bravery) * loss / 100);
         if (loss < Rules.SureWoundDamage && Random.Range(1, 100) > loss * Rules.WoundChancePerDamage) return;
 
@@ -36,6 +37,8 @@ public sealed partial class Battle
         if (unit.Machine) return;
         DropAll(unit);
         if (unit.Alive) return;
+        var slayer = killer ?? unit.LastHitBy;
+        if (unit.Faction == Faction.Alien && slayer?.Faction == Faction.Player) slayer.Kills++;
 
         foreach (var other in Units.Where(u => u.Alive && u != unit && !u.Machine))
             if (other.Faction == Faction.Civilian || (unit.Faction == Faction.Civilian && other.Faction == Faction.Player))

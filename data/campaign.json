@@ -227,6 +227,7 @@
   },
   "alloys": {"scout": 6, "harvester": 12, "destroyer": 24},
   "crashedAlloyPercent": 50,
+  "promotion": {"kills": [2, 4, 8, 16], "minBonus": 1, "maxBonus": 3, "stats": ["tu", "energy", "health", "reactions", "firing", "strength", "throwing"]},
   "score": {"monthlyBonus": 400, "kill": 10, "capture": 20, "civilianSaved": 30, "civilianLost": 30, "terrorIgnored": 300, "good": 200, "poor": 0},
   "grantChange": {"min": 5, "max": 20},
   "debtLimit": 1000000,

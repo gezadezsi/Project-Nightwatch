@@ -508,3 +508,5 @@ Believed to match the original, not confirmed:
 - The medical kit can still be bought.
 - Psionic attacks need a psi amplifier in hand. Vehicles cannot be affected.
 - The final mission needs the Albatross and 15 umbrite.
+
+**Ranks** (Our call): everyone starts as a private. 2, 4, 8 and 16 alien kills over a career make a corporal, sergeant, master sergeant and major; each promotion adds 1-3 to one stat at random. A soldier who comes home after losing health gets the Purple Heart, once.
