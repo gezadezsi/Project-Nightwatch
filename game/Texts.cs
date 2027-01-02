@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Linq;
+using Godot;
 using Nightwatch.Core;
 
 namespace Nightwatch.Game;
@@ -7,6 +9,31 @@ namespace Nightwatch.Game;
 public static class Texts
 {
     public static string Money(int amount) => (amount < 0 ? "-$" : "$") + System.Math.Abs(amount).ToString("#,0", CultureInfo.InvariantCulture);
+
+    /// <summary>The article on a finished topic: its name, what it is good for, and what it has opened.</summary>
+    public static VBoxContainer Article(this Localizer text, Campaign campaign, string topic, float width)
+    {
+        var box = new VBoxContainer();
+        box.AddThemeConstantOverride("separation", 10);
+        box.AddChild(Style.Title(text.Text($"research.{topic}"), 24));
+        Label Line(string line, Color colour)
+        {
+            var label = new Label { Text = line, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(width, 0) };
+            label.AddThemeColorOverride("font_color", colour);
+            box.AddChild(label);
+            return label;
+        }
+
+        Line(text.Text($"about.{topic}"), Style.Text);
+        var (products, facilities, topics) = campaign.Unlocks(topic);
+        if (products.Count > 0)
+            Line(text.Text("research.canMake", string.Join(", ", products.Select(p => text.Text(p.Craft ? $"craft.{p.Id}" : $"item.{p.Id}")))), Style.Brass);
+        if (facilities.Count > 0)
+            Line(text.Text("research.canBuild", string.Join(", ", facilities.Select(f => text.Text($"facility.{f}")))), Style.Brass);
+        if (topics.Count > 0)
+            Line(text.Text("research.canStudy", string.Join(", ", topics.Select(t => text.Text($"research.{t}")))), Style.Brass);
+        return box;
+    }
 
     public static string Describe(this Localizer text, Notice n)
     {

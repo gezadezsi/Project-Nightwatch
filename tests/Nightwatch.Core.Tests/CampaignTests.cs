@@ -165,6 +165,18 @@ public class CampaignTests
     }
 
     [Fact]
+    public void AFinishedTopicListsOnlyWhatIsNowOpen()
+    {
+        var campaign = New();
+        campaign.State.Researched.Add("laser_weapons");
+        Assert.True(campaign.Unlocks("laser_weapons").Topics.Contains("laser_pistol"));
+        Assert.Equal(0, campaign.Unlocks("laser_weapons").Products.Count);
+
+        campaign.State.Researched.Add("laser_pistol");
+        Assert.True(campaign.Unlocks("laser_pistol").Products.Any(p => p.Id == "laser_pistol"));
+    }
+
+    [Fact]
     public void ACraftCanBeSoldForNothing()
     {
         var campaign = New();
