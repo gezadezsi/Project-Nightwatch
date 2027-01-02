@@ -5,7 +5,8 @@ namespace Nightwatch.Core;
 public enum Faction { Player, Alien, Civilian }
 
 /// <summary>Armour points on each faction of a unit.</summary>
-public sealed record Armour(int Front, int Sides, int Rear, bool Fireproof = false, bool Flies = false, bool Sealed = false);
+public sealed record Armour(int Front, int Sides, int Rear, bool Fireproof = false, bool Flies = false, bool Sealed = false,
+    int MeleeThroughPercent = 0);
 
 public enum ArmourSide { Front, Sides, Rear }
 

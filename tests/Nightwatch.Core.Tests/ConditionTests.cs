@@ -13,6 +13,27 @@ public class ConditionTests
         ],
         Maps.Rules(), Maps.Armory(), new GameRandom(seed));
 
+    [Fact]
+    public void AClawAlwaysGetsALittleThroughASuit()
+    {
+        foreach (var (percent, most) in new[] { (10, 8), (5, 4) })
+            for (ulong seed = 1; seed <= 40; seed++)
+            {
+                var suit = new Armour(100, 100, 100, MeleeThroughPercent: percent);
+                var battle = new Battle(
+                    Maps.From(["...", "...", "..."]),
+                    [
+                        new Unit(1, Maps.Soldier(reactions: 0, health: 200) with { Armour = suit }, new(1, 1, 0)),
+                        new Unit(2, Maps.Soldier(reactions: 0) with { Melee = 50, Tu = 100 }, new(1, 0, 0), Faction.Alien),
+                    ],
+                    Maps.Rules(), Maps.Armory(), new GameRandom(seed));
+                battle.Strike(battle.Units[1], battle.Units[0]);
+                var lost = 200 - battle.Units[0].Health;
+                // 50 power rolls 50-150%, so the blow is 25 to 75.
+                Assert.True(lost >= 1 && lost <= most);
+            }
+    }
+
     private static void Hold(Battle battle, string id)
     {
         var unit = battle.Units[0];

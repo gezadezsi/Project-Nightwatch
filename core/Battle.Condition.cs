@@ -165,7 +165,7 @@ public sealed partial class Battle
 
     public int MeleeCost(Unit unit) => unit.Type.Tu * Rules.MeleeTuPercent / 100;
 
-    /// <summary>A natural weapon against an adjacent enemy. Armour protects as against bullets.</summary>
+    /// <summary>A natural weapon against an adjacent enemy. Armour protects as against bullets, but never wholly.</summary>
     public IReadOnlyList<BattleEvent> Strike(Unit unit, Unit target)
     {
         var events = new List<BattleEvent>();
@@ -176,7 +176,7 @@ public sealed partial class Battle
         TurnTo(unit, target.Position);
         if (unit.Tu < MeleeCost(unit)) return events;
         unit.Tu -= MeleeCost(unit);
-        var damage = Hurt(target, unit.Type.Melee, unit.Position, Rules.BlastDamage, unit);
+        var damage = Hurt(target, unit.Type.Melee, unit.Position, Rules.BlastDamage, unit, melee: true);
         Emit(events, new Struck(unit, target, damage, !target.Alive));
         React(unit, events);
         return events;

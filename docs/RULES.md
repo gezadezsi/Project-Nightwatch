@@ -510,3 +510,5 @@ Believed to match the original, not confirmed:
 - The final mission needs the Albatross and 15 umbrite.
 
 **Ranks** (Our call): everyone starts as a private. 2, 4, 8 and 16 alien kills over a career make a corporal, sergeant, master sergeant and major; each promotion adds 1-3 to one stat at random. A soldier who comes home after losing health gets the Purple Heart, once.
+
+**Melee against armour** (Our call): a claw or bite always gets something through a suit: at random 1% up to 10% of the blow (at least 1 health) through personal armour, up to 5% through the power and flight suits.

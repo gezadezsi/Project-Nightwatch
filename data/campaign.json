@@ -221,9 +221,9 @@
   ],
   "armour": {
     "none": {"front": 12, "sides": 8, "rear": 5},
-    "personal_armour": {"front": 50, "sides": 40, "rear": 30, "fireproof": true},
-    "power_suit": {"front": 100, "sides": 80, "rear": 70, "fireproof": true, "sealed": true},
-    "flight_suit": {"front": 110, "sides": 90, "rear": 80, "fireproof": true, "sealed": true, "flies": true}
+    "personal_armour": {"front": 50, "sides": 40, "rear": 30, "meleeThroughPercent": 10, "fireproof": true},
+    "power_suit": {"front": 100, "sides": 80, "rear": 70, "meleeThroughPercent": 5, "fireproof": true, "sealed": true},
+    "flight_suit": {"front": 110, "sides": 90, "rear": 80, "meleeThroughPercent": 5, "fireproof": true, "sealed": true, "flies": true}
   },
   "alloys": {"scout": 6, "harvester": 12, "destroyer": 24},
   "crashedAlloyPercent": 50,
