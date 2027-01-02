@@ -33,6 +33,15 @@ public sealed class Unit(int number, UnitType type, Position position, Faction f
     public int Health { get; internal set; } = type.Health;
     public bool Alive => Health > 0;
 
+    /// <summary>Aliens this soldier has killed in this battle.</summary>
+    public int Kills { get; internal set; }
+
+    /// <summary>Whether he has lost any health in this battle, healed since or not.</summary>
+    public bool Wounded { get; internal set; }
+
+    /// <summary>Who last hurt it, to be credited if it bleeds or burns to death.</summary>
+    internal Unit? LastHitBy { get; set; }
+
     /// <summary>A vehicle: no nerves, no wounds, nothing to carry or drop.</summary>
     public bool Machine => Type.Machine;
 

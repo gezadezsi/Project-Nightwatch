@@ -10,7 +10,7 @@ public sealed record SavedItem(string Id, int Rounds, int Timer, int Heals, int 
 
 public sealed record SavedUnit(int Number, UnitType Type, Faction Faction, Position Position, Facing Facing, bool Kneeling, int Tu, int Energy,
     int Health, int Stun, int Morale, List<BodyPart> Wounds, int Soothed, Armour Armour, List<SavedItem> Items, bool Dazed = false, string Name = "",
-    bool HoldFire = false);
+    bool HoldFire = false, int Kills = 0, bool Wounded = false, int? LastHitBy = null);
 
 public sealed record SavedPile(Position At, List<SavedItem> Items);
 
@@ -34,7 +34,8 @@ public sealed partial class Battle
 
         return new SavedBattle(1, map,
             Units.Select(u => new SavedUnit(u.Number, u.Type, u.Faction, u.Position, u.Facing, u.Kneeling, u.Tu, u.Energy, u.Health, u.Stun,
-                u.Morale, u.Wounds.ToList(), u.Soothed, u.Armour, u.Inventory.Items.Select(p => Write(p.Item, p.Slot, p.X, p.Y)).ToList(), u.Dazed, u.Name, u.HoldFire)).ToList(),
+                u.Morale, u.Wounds.ToList(), u.Soothed, u.Armour, u.Inventory.Items.Select(p => Write(p.Item, p.Slot, p.X, p.Y)).ToList(), u.Dazed, u.Name, u.HoldFire, u.Kills,
+                u.Wounded, u.LastHitBy is { } by ? Units.ToList().IndexOf(by) : null)).ToList(),
             _supply.Select(i => Write(i)).ToList(),
             _ground.Select(g => new SavedPile(g.Key, g.Value.Select(i => Write(i)).ToList())).ToList(),
             _smoke.Select(c => new SavedCloud(c.Key, c.Value)).ToList(),
@@ -89,11 +90,17 @@ public sealed partial class Battle
                 Dazed = saved.Dazed,
                 Name = saved.Name,
                 HoldFire = saved.HoldFire,
+                Kills = saved.Kills,
+                Wounded = saved.Wounded,
             };
             foreach (var part in saved.Wounds) unit.AddWound(part);
             foreach (var item in saved.Items) unit.Inventory.Put(Read(item), item.Slot, item.X, item.Y);
             units.Add(unit);
         }
+
+        for (int i = 0; i < save.Units.Count; i++)
+            if (save.Units[i].LastHitBy is { } by)
+                units[i].LastHitBy = units[by];
 
         battle._moved.UnionWith(save.Moved ?? []);
         battle._supply.AddRange(save.Supply.Select(Read));

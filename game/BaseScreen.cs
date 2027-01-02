@@ -231,7 +231,18 @@ public partial class BaseScreen : Control
         {
             var row = Row();
             row.AddChild(Style.Image($"face_{Style.Soldier(s.Number, _campaign.Rules.Armour[s.Armour])}", 48, 48));
-            Cell(row, s.Name.Length > 0 ? s.Name : _text.Text("battle.unit", s.Number), 135);
+            var who = new VBoxContainer { CustomMinimumSize = new Vector2(135, 0) };
+            who.AddThemeConstantOverride("separation", 0);
+            row.AddChild(who);
+            who.AddChild(new Label { Text = s.Name.Length > 0 ? s.Name : _text.Text("battle.unit", s.Number) });
+            var standing = new HBoxContainer();
+            who.AddChild(standing);
+            var rank = Note(_text.Text($"rank.{s.Rank}"));
+            rank.TooltipText = _text.Text("rank.kills", s.Kills);
+            rank.MouseFilter = MouseFilterEnum.Stop;
+            rank.AddThemeFontSizeOverride("font_size", 13);
+            standing.AddChild(rank);
+            if (s.PurpleHeart) standing.AddChild(new PurpleHeart { TooltipText = _text.Text("rank.heart") });
             Cell(row, _text.Text("equip.stats", s.Tu, s.Health, s.Strength, s.Reactions, s.Firing, s.Throwing, s.Bravery) + (s.PsiSkill > 0 ? "\n" + _text.Text("base.psi", s.PsiStrength, s.PsiSkill) : ""), 610);
             if (s.WoundedDays > 0) Cell(row, _text.Text("base.wounded", s.WoundedDays), 170);
             else

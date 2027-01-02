@@ -5,7 +5,13 @@ using System.Linq;
 namespace Nightwatch.Core;
 
 /// <summary>What a finished mission brought back.</summary>
-public sealed record Outcome(bool Won, int Score, int Lost, int Returned, IReadOnlyDictionary<string, int> Loot);
+public sealed record Outcome(bool Won, int Score, int Lost, int Returned, IReadOnlyDictionary<string, int> Loot)
+{
+    public IReadOnlyList<Honour> Honours { get; init; } = [];
+}
+
+/// <summary>A promotion with what it improved, or, with no stat, the Purple Heart.</summary>
+public sealed record Honour(string Name, int Rank, string Stat = "", int Points = 0);
 
 public sealed partial class Campaign
 {
@@ -166,6 +172,7 @@ public sealed partial class Campaign
         var soldiers = battle.Units.Where(u => u.Faction == Faction.Player).ToList();
         var lost = 0;
         var returned = new List<Item>();
+        var honours = new List<Honour>();
         for (int i = 0; i < squad.Soldiers.Count; i++)
         {
             var unit = soldiers[i];
@@ -179,6 +186,7 @@ public sealed partial class Campaign
 
             returned.AddRange(unit.Inventory.Items.Select(p => p.Item));
             soldier.Missions++;
+            Decorate(soldier, unit, honours);
             soldier.WoundedDays = (unit.Type.Health - unit.Health) / 2 + unit.Wounds.Count * 5;
             // Experience.
             soldier.Firing = Math.Min(120, soldier.Firing + _random.Range(0, 3));
@@ -234,6 +242,8 @@ public sealed partial class Campaign
         CloseSite(squad.Offer, score, won);
         State.Out = null;
         Sync();
-        return new Outcome(won, score, lost, squad.Soldiers.Count - lost, loot);
+        foreach (var h in honours)
+            Record(new Notice(h.Stat.Length > 0 ? $"history.rank{h.Rank}" : "history.heart", h.Name));
+        return new Outcome(won, score, lost, squad.Soldiers.Count - lost, loot) { Honours = honours };
     }
 }

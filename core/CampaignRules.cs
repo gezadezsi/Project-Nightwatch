@@ -38,12 +38,15 @@ public sealed record VehicleRules(int Places, int Max, List<VehicleType> Types);
 public sealed record ScoreRules(int MonthlyBonus, int Kill, int Capture, int CivilianSaved, int CivilianLost, int TerrorIgnored,
     int Good, int Poor);
 
+/// <summary>The total kills each rank above private takes, and what a promotion may add to one stat.</summary>
+public sealed record PromotionRules(int[] Kills, int MinBonus, int MaxBonus, List<string> Stats);
+
 /// <summary>The numbers of the strategy layer, read from data/campaign.json.</summary>
 public sealed record CampaignRules(int Version, int StartMoney, int BaseSize, List<Placement> StartBase,
     int StartSoldiers, int StartScientists, int StartEngineers, Dictionary<string, int> StartStores,
     List<FacilityType> Facilities, Personnel Personnel, List<Good> Goods, List<ResearchTopic> Research, int ResearchVariancePercent,
     List<Product> Manufacture, Dictionary<string, Armour> Armour, Dictionary<string, int> Alloys, int CrashedAlloyPercent, ScoreRules Score, Range GrantChange, int DebtLimit, List<Difficulty> Difficulties, Escalation Escalation,
-    Dictionary<string, Dictionary<string, int>> Salvage, int CrashSurvivalPercent, Dictionary<string, int> CraftFuel, VehicleRules Vehicles)
+    Dictionary<string, Dictionary<string, int>> Salvage, int CrashSurvivalPercent, Dictionary<string, int> CraftFuel, VehicleRules Vehicles, PromotionRules Promotion)
 {
     public static CampaignRules Load(string json, string source)
     {

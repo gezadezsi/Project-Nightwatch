@@ -48,6 +48,13 @@ public sealed class SoldierState
     public bool Reserve { get; set; }
     public int Missions { get; set; }
 
+    /// <summary>0 private, 1 corporal, 2 sergeant, 3 master sergeant, 4 major.</summary>
+    public int Rank { get; set; }
+
+    /// <summary>Aliens killed over the whole career.</summary>
+    public int Kills { get; set; }
+    public bool PurpleHeart { get; set; }
+
     /// <summary>What the soldier took last time, to be handed out again.</summary>
     public List<CarriedItem> Loadout { get; set; } = new();
 }

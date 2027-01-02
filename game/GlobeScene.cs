@@ -29,6 +29,7 @@ public partial class GlobeScene : Node3D
     private double _owed, _fightClock;
     private readonly List<string> _log = new();
     private readonly Queue<string> _articles = new();
+    private IReadOnlyList<Honour> _honours = [];
     private Control? _popup;
     private Label? _fightLabel, _fightNews;
     private readonly List<Button> _modeButtons = new();
@@ -115,6 +116,7 @@ public partial class GlobeScene : Node3D
             var loot = string.Join(", ", outcome.Loot.Select(l => $"{_text.Text($"item.{l.Key}")} x{l.Value}"));
             Log(_text.Text(outcome.Won ? "base.won" : "base.lost", outcome.Score, outcome.Returned, outcome.Lost));
             if (loot.Length > 0) Log(_text.Text("base.loot", loot));
+            _honours = outcome.Honours;
         }
 
         if (_campaign.CanPlaceBase) Log(_text.Text("globe.placeBase"));
@@ -157,6 +159,7 @@ public partial class GlobeScene : Node3D
     public override void _Process(double delta)
     {
         if (State.Fight is not null) RunFight(delta);
+        else if (_popup is null && _honours.Count > 0) ShowHonours();
         else if (_popup is null && _articles.Count > 0) ShowArticle(_articles.Dequeue());
         else if (_popup is null && _campaign.SiteReached is { } site) AskToLand(site);
         else if (_popup is null && _speed > 0) RunClock(delta);
@@ -269,6 +272,34 @@ public partial class GlobeScene : Node3D
     }
 
     // ---- Pop-ups ----
+
+    /// <summary>Promotions and medals won in the battle just fought.</summary>
+    private void ShowHonours()
+    {
+        var column = OpenPopup();
+        column.AddChild(Style.Title(_text.Text("rank.honours"), 24));
+        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(560, Math.Min(260, _honours.Count * 30)) };
+        column.AddChild(scroll);
+        var lines = new VBoxContainer();
+        scroll.AddChild(lines);
+        foreach (var h in _honours)
+        {
+            var row = new HBoxContainer();
+            lines.AddChild(row);
+            if (h.Stat.Length == 0) row.AddChild(new PurpleHeart());
+            row.AddChild(new Label
+            {
+                Text = h.Stat.Length == 0 ? _text.Text("history.heart", h.Name)
+                    : _text.Text("rank.raised", _text.Text($"history.rank{h.Rank}", h.Name), _text.Text($"stat.{h.Stat}"), h.Points),
+            });
+        }
+
+        Press(column, _text.Text("research.continue"), () =>
+        {
+            _honours = [];
+            ClosePopup();
+        }, 300);
+    }
 
     /// <summary>What has just been researched, and what it is good for.</summary>
     private void ShowArticle(string topic)
