@@ -243,7 +243,7 @@ public partial class BaseScreen : Control
             rank.AddThemeFontSizeOverride("font_size", 13);
             standing.AddChild(rank);
             if (s.PurpleHeart) standing.AddChild(new PurpleHeart { TooltipText = _text.Text("rank.heart") });
-            Cell(row, _text.Text("equip.stats", s.Tu, s.Health, s.Strength, s.Reactions, s.Firing, s.Throwing, s.Bravery) + (s.PsiSkill > 0 ? "\n" + _text.Text("base.psi", s.PsiStrength, s.PsiSkill) : ""), 610);
+            Stats(row, s);
             if (s.WoundedDays > 0) Cell(row, _text.Text("base.wounded", s.WoundedDays), 170);
             else
                 Do(row, _text.Text(s.Reserve ? "base.stays" : "base.goes"), () => { s.Reserve = !s.Reserve; return true; }, 170);
@@ -254,6 +254,39 @@ public partial class BaseScreen : Control
             var spare = kinds.Where(a => a != "none").Sum(_campaign.Stock);
             Do(row, s.Armour != "none" ? Item(s.Armour) : _text.Text("base.noArmour", spare),
                 () => next is not null && _campaign.SetArmour(s, next), 200, next is not null);
+        }
+    }
+
+    /// <summary>Two rows of pictograms with their numbers; pointing at one names it.</summary>
+    private void Stats(Container row, SoldierState s)
+    {
+        var grid = new GridContainer { Columns = s.PsiSkill > 0 ? 5 : 4, CustomMinimumSize = new Vector2(440, 0) };
+        grid.AddThemeConstantOverride("h_separation", 12);
+        grid.AddThemeConstantOverride("v_separation", 4);
+        row.AddChild(grid);
+        var stats = new List<(string Name, int Value)>
+        {
+            ("tu", s.Tu), ("energy", s.Energy), ("health", s.Health), ("bravery", s.Bravery),
+            ("reactions", s.Reactions), ("firing", s.Firing), ("throwing", s.Throwing), ("strength", s.Strength),
+        };
+        if (s.PsiSkill > 0)
+        {
+            // A fifth column, one on each row.
+            stats.Insert(4, ("psiStrength", s.PsiStrength));
+            stats.Add(("psiSkill", s.PsiSkill));
+        }
+
+        foreach (var (name, value) in stats)
+        {
+            var pair = new HBoxContainer
+            {
+                TooltipText = _text.Text($"stat.{name}"),
+                MouseFilter = MouseFilterEnum.Stop,
+                CustomMinimumSize = new Vector2(76, 22),
+            };
+            grid.AddChild(pair);
+            pair.AddChild(new StatIcon(name));
+            pair.AddChild(new Label { Text = value.ToString(), MouseFilter = MouseFilterEnum.Ignore });
         }
     }
 
