@@ -369,7 +369,7 @@ public sealed partial class Battle
         }
     }
 
-    private int Hurt(Unit target, int power, Position from, Range roll, Unit? by)
+    private int Hurt(Unit target, int power, Position from, Range roll, Unit? by, bool melee = false)
     {
         var was = target.Active;
         var impact = power * roll.Roll(Random) / 100;
@@ -382,6 +382,9 @@ public sealed partial class Battle
         };
 
         var loss = Math.Max(0, impact - armour);
+        // Claws and teeth find the joints: a little of a melee blow gets through any suit.
+        if (melee && target.Armour.MeleeThroughPercent > 0)
+            loss = Math.Max(loss, Math.Max(1, impact * Random.Range(1, target.Armour.MeleeThroughPercent) / 100));
         // Armour wears down by a tenth of the health lost, rounded up.
         var left = Math.Max(0, armour - (loss + 9) / 10);
         target.Armour = side switch
