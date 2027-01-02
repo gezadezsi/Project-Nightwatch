@@ -40,6 +40,14 @@ public sealed partial class Campaign
     /// <summary>One moment of an air fight. Returns a message when something worth telling happens.</summary>
     public Notice? FightTick()
     {
+        var told = Exchange();
+        // The blow by blow stays out of the log; how it ended goes in.
+        if (told is not null && !told.Key.StartsWith("fight.")) Record(told);
+        return told;
+    }
+
+    private Notice? Exchange()
+    {
         if (State.Fight is not { } fight) return null;
         var (craft, ufo) = (FightCraft, FightUfo);
         var (ship, enemy) = (World.Craft(craft.Type), World.Ufo(ufo.Type));

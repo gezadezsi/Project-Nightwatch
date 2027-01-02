@@ -88,8 +88,13 @@ public partial class GlobeScene : Node3D
 
         var buttons = new HBoxContainer();
         panel.AddChild(buttons);
-        Press(buttons, _text.Text("base.base"), () => Leave("res://BaseScreen.tscn"), 214);
-        Press(buttons, _text.Text("result.menu"), () => Leave("res://TitleScreen.tscn"), 214);
+        Press(buttons, _text.Text("base.base"), () => Leave("res://BaseScreen.tscn"), 140);
+        Press(buttons, _text.Text("history.title"), () =>
+        {
+            Saves.Write();
+            HistoryScreen.Open(GetTree(), "res://GlobeScene.tscn");
+        }, 140);
+        Press(buttons, _text.Text("result.menu"), () => Leave("res://TitleScreen.tscn"), 140);
         _final = Press(panel, _text.Text("globe.final"), () =>
         {
             if (_campaign.AssaultCore()) ShowList(force: true);

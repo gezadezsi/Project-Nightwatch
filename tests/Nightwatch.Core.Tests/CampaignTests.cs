@@ -177,6 +177,21 @@ public class CampaignTests
     }
 
     [Fact]
+    public void WhatHappensIsLoggedWithItsDay()
+    {
+        var campaign = New();
+        var topic = campaign.OpenTopics.First().Id;
+        campaign.Assign(topic, 5);
+        campaign.State.Projects[0].Cost = 1;
+        campaign.Advance(24 * 60);
+        Assert.True(campaign.State.History.Any(e => e.Key == "news.researched" && e.Id == topic && e.Day == campaign.State.Day));
+
+        var craft = campaign.State.Craft[0];
+        campaign.SellCraft(craft);
+        Assert.Equal("history.sold", campaign.State.History[^1].Key);
+    }
+
+    [Fact]
     public void ACraftCanBeSoldForNothing()
     {
         var campaign = New();

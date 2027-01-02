@@ -48,6 +48,8 @@ public static class Texts
             "news.fundingUp" or "news.fundingDown" or "news.pact" => text.Text($"country.{n.Id}"),
             "news.destroyed" or "news.downed" or "news.sank" => text.Text($"ufo.{n.Id}"),
             "news.craftLost" or "news.recalled" => text.Text($"craft.{n.Id}"),
+            "history.won" or "history.lost" => text.Text($"mission.{n.Id}"),
+            "history.bought" or "history.sold" => text.Text($"craft.{n.Id}"),
             "fight.hit" => text.Text($"weapon.{n.Id}"),
             _ => "",
         };
